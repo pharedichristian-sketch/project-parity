@@ -306,3 +306,46 @@ The new integration tests cover one tampered parity shard being rejected and
 reconstructed, and recovery failing when rejected parity plus missing data
 exceed the four-erasure budget. These are executable tests of the prototype,
 not a production-profile assurance claim.
+
+
+### 12.5 Merkle-verified stripe recovery
+
+The new `recover_verified_block_record_stripe_10_4` API connects the
+authenticated parity recovery path to the RR-001-M01 Merkle proof verifier.
+It accepts:
+
+- the RS(14,10) stripe buffers and availability flags;
+- expected Archive_ID, first sequence number and stripe index;
+- four trusted individual parity-shard commitments;
+- total archive leaf count and the trusted Merkle root; and
+- one Merkle sibling-hash proof for each of the ten data records.
+
+For each recovered data record, the API first validates its physical
+block-record structure and CRC-32C, then verifies the record's payload against
+the trusted root. The global leaf index is the record's sequence number;
+sibling ordering and odd-width duplication are derived by the existing
+`verify_proof` implementation. Proofs contain only sibling hashes, and
+malformed or overlong proofs are rejected.
+
+The operation is transactional. It works on a fixed-size candidate copy of
+the stripe and copies the candidate back to the caller's buffer only after
+parity authentication, erasure recovery, record validation and all ten
+Merkle proofs succeed. On any error, the caller's original shard buffer
+remains unchanged. This has a bounded stack-memory cost proportional to
+fourteen shard lengths, which must be included in target-device memory
+budgets.
+
+A successful result establishes that every data record in this stripe is
+included in the supplied trusted archive root. It does not by itself prove
+that the caller has processed every stripe in the archive, that stripe ranges
+are complete and non-overlapping, or that the expected root and parity
+commitments are authentic. Those conditions depend on a trusted manifest and
+archive-level orchestration, which remain future work. In particular, the
+manifest trust mechanism must bind Archive_ID, total leaf count, Merkle root,
+stripe layout and parity commitments together.
+
+Tests exercise successful recovery of a CRC-damaged data record with three
+unavailable parity shards, and rejection of a CRC-valid forged record whose
+proof does not match the trusted root. The rejection test also confirms the
+transactional no-mutation guarantee. These tests cover the small RS(14,10)
+profile only.
