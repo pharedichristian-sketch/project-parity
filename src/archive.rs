@@ -7,8 +7,8 @@
 use crate::{
     hash_stripe_commitment_from_parity_hashes, recover_verified_block_record_stripe_10_4,
     verify_stripe_commitment_proof, AuthenticatedStripeRecoveryReport, Digest, FormatError,
-    ParityMerkleError, StripeDescriptor, VerifiedStripeContext,
-    VerifiedStripeRecoveryError, DATA_SHARDS, PARITY_SHARDS, TOTAL_SHARDS,
+    ParityMerkleError, StripeDescriptor, VerifiedStripeContext, VerifiedStripeRecoveryError,
+    DATA_SHARDS, PARITY_SHARDS, TOTAL_SHARDS,
 };
 
 /// Errors produced by archive-level verification.
@@ -132,8 +132,9 @@ impl<'a> ArchiveVerificationSession<'a> {
         )
         .map_err(ArchiveVerificationError::ParityCommitmentProof)?;
 
-        let shard_len = u32::try_from(L)
-            .map_err(|_| ArchiveVerificationError::StripeCommitmentFormat(FormatError::InvalidShardLength))?;
+        let shard_len = u32::try_from(L).map_err(|_| {
+            ArchiveVerificationError::StripeCommitmentFormat(FormatError::InvalidShardLength)
+        })?;
         let original_data_bytes = u64::try_from(L)
             .ok()
             .and_then(|length| length.checked_mul(DATA_SHARDS as u64))
@@ -148,9 +149,11 @@ impl<'a> ArchiveVerificationSession<'a> {
             shard_len,
             original_data_bytes,
         };
-        let calculated_commitment =
-            hash_stripe_commitment_from_parity_hashes::<D>(&descriptor, expected_parity_commitments)
-                .map_err(ArchiveVerificationError::StripeCommitmentFormat)?;
+        let calculated_commitment = hash_stripe_commitment_from_parity_hashes::<D>(
+            &descriptor,
+            expected_parity_commitments,
+        )
+        .map_err(ArchiveVerificationError::StripeCommitmentFormat)?;
         if &calculated_commitment != stripe_commitment {
             return Err(ArchiveVerificationError::StripeCommitmentMismatch);
         }
