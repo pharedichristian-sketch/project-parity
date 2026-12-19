@@ -175,7 +175,6 @@ fn archive_session_verifies_complete_ordered_archive() {
     let proof_refs0 = std::array::from_fn(|i| proofs0[i].as_slice());
     let proof_refs1 = std::array::from_fn(|i| proofs1[i].as_slice());
     let commitments0 = parity_commitments(&stripe0, &archive_id, 0);
-    let commitments0 = parity_commitments(&stripe0, &archive_id, 0);
     let commitments1 = parity_commitments(&stripe1, &archive_id, 1);
     let stripe_commitment0 = stripe_commitment(&stripe0, &archive_id, 0);
     let stripe_commitment1 = stripe_commitment(&stripe1, &archive_id, 1);
@@ -243,6 +242,7 @@ fn archive_session_rejects_out_of_order_stripes_and_incomplete_finish() {
     let root = merkle_root(&records);
     let proofs1 = proofs_for_stripe(&records, 10);
     let proof_refs1 = std::array::from_fn(|i| proofs1[i].as_slice());
+    let commitments0 = parity_commitments(&stripe0, &archive_id, 0);
     let commitments1 = parity_commitments(&stripe1, &archive_id, 1);
     let stripe_commitment0 = stripe_commitment(&stripe0, &archive_id, 0);
     let stripe_commitment1 = stripe_commitment(&stripe1, &archive_id, 1);
