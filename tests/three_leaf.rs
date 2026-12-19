@@ -44,15 +44,33 @@ fn frozen_three_leaf_interoperability_vector() {
     let node22 = decode("ef4276e67478816c60b2bac968875cf8bed2f528946d7b5684d4bd82e31283fb");
     let root = decode("493e8dd99765a5afe54af39d3e2c2fc9ddbebb34e887f809c8ca9ef9e98ace2e");
 
-    assert_eq!(hash_leaf::<Sha256Provider>(&archive_id, 0, b"HELLO").unwrap(), leaf0);
-    assert_eq!(hash_leaf::<Sha256Provider>(&archive_id, 1, b"WORLD").unwrap(), leaf1);
-    assert_eq!(hash_leaf::<Sha256Provider>(&archive_id, 2, b"PARITY").unwrap(), leaf2);
+    assert_eq!(
+        hash_leaf::<Sha256Provider>(&archive_id, 0, b"HELLO").unwrap(),
+        leaf0
+    );
+    assert_eq!(
+        hash_leaf::<Sha256Provider>(&archive_id, 1, b"WORLD").unwrap(),
+        leaf1
+    );
+    assert_eq!(
+        hash_leaf::<Sha256Provider>(&archive_id, 2, b"PARITY").unwrap(),
+        leaf2
+    );
 
     // The third leaf is duplicated at the first level; it is not supplied
     // as a proof sibling. Its parent is then combined with node01.
-    assert_eq!(rr001_core::hash_node::<Sha256Provider>(&leaf0, &leaf1), node01);
-    assert_eq!(rr001_core::hash_node::<Sha256Provider>(&leaf2, &leaf2), node22);
-    assert_eq!(rr001_core::hash_node::<Sha256Provider>(&node01, &node22), root);
+    assert_eq!(
+        rr001_core::hash_node::<Sha256Provider>(&leaf0, &leaf1),
+        node01
+    );
+    assert_eq!(
+        rr001_core::hash_node::<Sha256Provider>(&leaf2, &leaf2),
+        node22
+    );
+    assert_eq!(
+        rr001_core::hash_node::<Sha256Provider>(&node01, &node22),
+        root
+    );
 
     verify_proof::<Sha256Provider>(&archive_id, 0, 3, b"HELLO", &[leaf1, node22], &root).unwrap();
     verify_proof::<Sha256Provider>(&archive_id, 1, 3, b"WORLD", &[leaf0, node22], &root).unwrap();
@@ -74,7 +92,10 @@ fn metadata_archive_id_is_deterministic_and_distinct_from_zero_id_vector() {
     assert_ne!(first, [0u8; 32]);
 
     let leaf = hash_leaf::<Sha256Provider>(&first, 0, b"HELLO").unwrap();
-    assert_ne!(leaf, decode("5ca7570e1734f79653e5d1908648921a3448eab09489cc05e1674139fccabcac"));
+    assert_ne!(
+        leaf,
+        decode("5ca7570e1734f79653e5d1908648921a3448eab09489cc05e1674139fccabcac")
+    );
 }
 
 #[test]
@@ -111,7 +132,14 @@ fn malformed_merkle_proofs_are_rejected() {
         Err(MerkleError::InvalidProofLength)
     );
     assert_eq!(
-        verify_proof::<Sha256Provider>(&archive_id, 0, 3, b"HELLO", &[leaf1, node22, node22], &root),
+        verify_proof::<Sha256Provider>(
+            &archive_id,
+            0,
+            3,
+            b"HELLO",
+            &[leaf1, node22, node22],
+            &root
+        ),
         Err(MerkleError::InvalidProofLength)
     );
     assert_eq!(
