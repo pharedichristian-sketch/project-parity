@@ -21,14 +21,16 @@ Current contents:
 
 - A `no_std` Rust library core.
 - Domain-separated SHA-256 hashing for metadata, leaves and internal Merkle nodes.
+- CRC-32C (Castagnoli) calculation and physical block-record validation, including strict length checks.
 - Length-prefixed canonical metadata encoding for deriving a 32-byte Archive_ID.
 - Merkle inclusion-proof verification with deterministic odd-width leaf duplication.
 - Frozen three-leaf interoperability vectors and malformed-proof tests.
+- CRC-32C standard check vector, block-record parsing, corruption detection and recomputed-CRC demonstration tests.
 - GitHub Actions checks for formatting, Clippy, debug tests, no_std library compilation and release tests.
 
 ## Scope and limitations
 
-This milestone does **not** yet implement CRC-32C triage, Reed–Solomon recovery, physical block records, manifest parsing, manifest signatures, storage drivers or archive migration.
+This milestone now includes CRC-32C block-record triage. It does **not** yet implement Reed–Solomon recovery, manifest parsing, manifest signatures, storage drivers or archive migration.
 
 The core delegates SHA-256 to an implementation supplied by the caller. RR-001-M01 conformance requires SHA-256.
 
