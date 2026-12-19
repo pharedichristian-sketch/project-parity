@@ -187,3 +187,18 @@ Not frozen:
 - production signing-key custody and rotation procedures.
 
 No production signature code or cryptographic dependency should be added until these items have been reviewed and the independent test-vector path is established.
+
+
+### Two-signer executable gate (current CI candidate)
+
+The test harness now generates two independent ephemeral OpenSSL ML-DSA-65 key pairs. Each signer receives a `kid` derived from its own public-key DER. Signers are ordered by unsigned lexicographic `kid` bytes, and each signature is made over a separately constructed detached `Sig_structure` containing that signer's exact protected-header bytes.
+
+The two-signer gate requires:
+- two distinct, strictly increasing `kid` values;
+- two valid ML-DSA-65 signatures over their corresponding detached structures;
+- OpenSSL verification of both signatures;
+- independent RustCrypto verification of both OpenSSL signatures;
+- independent `coset` parsing, reconstruction of both detached structures and byte-identical envelope round-trip;
+- rejection of duplicate kids, reversed signer order, embedded payloads, non-empty unprotected maps and incorrect signature counts.
+
+This remains a test-only fixture. It does not establish signer authorization, signer roles, threshold semantics, revocation, delegation, or production key custody. Those are separate protocol layers and must not be inferred from the fact that two signatures verify.
