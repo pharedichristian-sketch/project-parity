@@ -175,6 +175,7 @@ fn archive_session_verifies_complete_ordered_archive() {
     let proof_refs0 = std::array::from_fn(|i| proofs0[i].as_slice());
     let proof_refs1 = std::array::from_fn(|i| proofs1[i].as_slice());
     let commitments0 = parity_commitments(&stripe0, &archive_id, 0);
+    let commitments0 = parity_commitments(&stripe0, &archive_id, 0);
     let commitments1 = parity_commitments(&stripe1, &archive_id, 1);
     let stripe_commitment0 = stripe_commitment(&stripe0, &archive_id, 0);
     let stripe_commitment1 = stripe_commitment(&stripe1, &archive_id, 1);
@@ -265,6 +266,24 @@ fn archive_session_rejects_out_of_order_stripes_and_incomplete_finish() {
         })
     );
     assert_eq!(out_of_order, stripe1);
+
+    let mut bad_proof_stripe = stripe0;
+    let forged_sibling = [[0x44; 32]];
+    assert_eq!(
+        session.verify_next_stripe::<RECORD_LEN, Sha256Provider>(
+            0,
+            &mut bad_proof_stripe,
+            [true; TOTAL_SHARDS],
+            &stripe_commitment0,
+            &forged_sibling,
+            &commitments0,
+            std::array::from_fn(|_| &[][..]),
+        ),
+        Err(ArchiveVerificationError::ParityCommitmentProof(
+            rr001_core::ParityMerkleError::RootMismatch
+        ))
+    );
+    assert_eq!(bad_proof_stripe, stripe0);
 
     assert_eq!(
         session.finish(),
