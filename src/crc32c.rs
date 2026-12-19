@@ -48,9 +48,7 @@ pub enum BlockRecordError {
 ///
 /// The encoded length must exactly match the payload bytes present. Trailing
 /// bytes and truncated payloads are rejected rather than silently ignored.
-pub fn validate_block_record(
-    bytes: &[u8],
-) -> Result<BlockRecordView<'_>, BlockRecordError> {
+pub fn validate_block_record(bytes: &[u8]) -> Result<BlockRecordView<'_>, BlockRecordError> {
     const HEADER_LEN: usize = 40;
     const CRC_LEN: usize = 4;
     if bytes.len() < HEADER_LEN + CRC_LEN {
