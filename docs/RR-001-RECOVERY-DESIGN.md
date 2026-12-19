@@ -93,8 +93,9 @@ policy and must not be silently treated as erasures.
 For a small test profile (10 data + 4 parity):
 - Encode a deterministic payload and verify systematic data shards.
 - Recover every single-shard erasure position.
-- Recover representative combinations up to four erasures, including all
-  parity shards and mixed data/parity losses.
+- Recover every possible erasure pattern of one through four missing positions
+  in the 14-shard prototype (1,470 patterns), including parity-only and mixed
+  data/parity losses.
 - Reject five erasures.
 - Reject inconsistent shard lengths and duplicate positions.
 - Reject a corrupted shard whose CRC fails after triage.
@@ -125,9 +126,28 @@ The first executable reference profile, RS(14,10), uses:
   giving the Cauchy matrix its MDS property.
 
 This is a prototype profile, not yet a frozen RR-001 interoperability profile.
-It must be accompanied by published deterministic encode vectors and checked
-against an independent implementation before being promoted. The production
-RS(140,100) profile must define its own exact matrix dimensions and vectors.
+The production RS(140,100) profile must define its own exact matrix dimensions
+and vectors.
+
+### 9.1 Deterministic RS(14,10) reference vector
+
+The 10 data shards are each 32 bytes. For data shard index d (0..9) and byte
+index b (0..31), the input byte is:
+
+`(d * 29 + b * 17 + 3) mod 256`.
+
+The four expected parity shards, in parity-index order 0..3, are:
+
+- P0: `49e105fb4002d549f9d1b8f426b8e98a7946f09fd2bab45ef089fd5ba37d8050`
+- P1: `be39330c7ce5420a179743e3c31c64a5e639bde462453bf7ddbe778ddf6de65f`
+- P2: `12287c78654cdb4a0d387ccc6667207e356d4e6bbb03b155271843078834d4bd`
+- P3: `1ae290dfc8cc7f09914234c223ae1ef5ec3a5ed57ff86d7e69cfd638c291e4f0`
+
+These values are currently checked by the Rust test suite. They were calculated
+in a separate Python implementation of the same field arithmetic and matrix
+formula. This is useful cross-language checking, but it is not yet a comparison
+against an established third-party Reed-Solomon library; independent
+interoperability validation remains open.
 
 ## 10. Remaining interoperability decisions
 
