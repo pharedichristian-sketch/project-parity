@@ -43,13 +43,8 @@ fn crc_triage_and_rs_recovery_restore_data_records() {
     present[11] = false;
     present[13] = false;
 
-    let report = recover_block_record_stripe_10_4(
-        &mut damaged,
-        present,
-        &archive_id,
-        1000,
-    )
-    .unwrap();
+    let report =
+        recover_block_record_stripe_10_4(&mut damaged, present, &archive_id, 1000).unwrap();
 
     assert_eq!(report.recovered_data_records, 2);
     assert_eq!(report.recovered_parity_shards, 2);
@@ -85,12 +80,7 @@ fn valid_crc_does_not_make_a_modified_record_authentic() {
     damaged[0][48..52].copy_from_slice(&replacement.to_be_bytes());
 
     assert_eq!(
-        recover_block_record_stripe_10_4(
-            &mut damaged,
-            [true; TOTAL_SHARDS],
-            &archive_id,
-            500,
-        ),
+        recover_block_record_stripe_10_4(&mut damaged, [true; TOTAL_SHARDS], &archive_id, 500,),
         Err(StripeRecoveryError::Recovery(
             rr001_core::RecoveryError::InconsistentShard
         ))
@@ -104,13 +94,9 @@ fn wrong_archive_and_sequence_records_are_triaged_as_erasures() {
     let mut damaged = original;
     damaged[3] = make_record(&[0xD2; 32], 703);
 
-    let report = recover_block_record_stripe_10_4(
-        &mut damaged,
-        [true; TOTAL_SHARDS],
-        &archive_id,
-        700,
-    )
-    .unwrap();
+    let report =
+        recover_block_record_stripe_10_4(&mut damaged, [true; TOTAL_SHARDS], &archive_id, 700)
+            .unwrap();
 
     assert_eq!(report.recovered_data_records, 1);
     assert_eq!(damaged, original);
