@@ -546,9 +546,8 @@ This closes the previous gap between the parity-tree proof API and the
 archive coordinator. It does not authenticate the two roots themselves:
 both roots, the Archive_ID, leaf count and coding profile still depend on the
 exact manifest header being authenticated by a future detached trust
-envelope. The archive coordinator also relies on the caller to supply the
-individual parity-shard commitments that are covered by the proved aggregate
-stripe commitment; implementations must ensure these are the exact
-per-shard values used to construct that aggregate. A future manifest reader
-should derive or validate this relationship rather than accept unrelated
-commitment arrays from an untrusted caller.
+envelope. The coordinator recomputes the aggregate stripe commitment from the supplied
+ordered individual parity hashes and the canonical stripe descriptor, then
+compares it with the proved stripe commitment. Thus an unrelated commitment
+array is rejected before recovery. The helper uses the fixed RS(14,10)
+dimensions and the compile-time shard length to reconstruct the descriptor.
