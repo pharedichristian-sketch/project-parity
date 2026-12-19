@@ -323,7 +323,7 @@ pub fn decode_manifest_header_v1(
     bytes: &[u8],
 ) -> Result<ManifestHeaderV1, FormatError> {
     if bytes.len() != MANIFEST_HEADER_V1_LEN
-        || bytes.get(..16) != Some(&DOMAIN_MANIFEST)
+        || bytes.get(..16) != Some(DOMAIN_MANIFEST.as_slice())
     {
         return Err(FormatError::InvalidManifestHeader);
     }
