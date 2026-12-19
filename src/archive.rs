@@ -5,8 +5,8 @@
 //! and stripes must be supplied exactly once in ascending order.
 
 use crate::{
-    recover_verified_block_record_stripe_10_4, AuthenticatedStripeRecoveryReport, Digest,
-    verify_stripe_commitment_proof, ParityMerkleError, VerifiedStripeContext,
+    recover_verified_block_record_stripe_10_4, verify_stripe_commitment_proof,
+    AuthenticatedStripeRecoveryReport, Digest, ParityMerkleError, VerifiedStripeContext,
     VerifiedStripeRecoveryError, DATA_SHARDS, PARITY_SHARDS, TOTAL_SHARDS,
 };
 
