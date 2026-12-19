@@ -102,6 +102,39 @@ def validate(encoded: bytes, root: pathlib.Path) -> None:
         raise ValueError("duplicate or unsorted signer kids")
 
 
+def negative_tests(root: pathlib.Path) -> None:
+    encoded = (root / "two-signer-detached-cose-sign.cbor").read_bytes()
+    item = cbor2.loads(encoded)
+    body, unprotected, payload, signers = item.value
+    cases = []
+
+    cases.append(("duplicate kid", cbor2.CBORTag(
+        TAG, [body, unprotected, payload,
+              [signers[0], [signers[1][0], {}, signers[1][2]]]]
+    )))
+    cases.append(("unsorted signers", cbor2.CBORTag(
+        TAG, [body, unprotected, payload, list(reversed(signers))]
+    )))
+    cases.append(("embedded payload", cbor2.CBORTag(
+        TAG, [body, unprotected, b"not detached", signers]
+    )))
+    cases.append(("non-empty signer unprotected", cbor2.CBORTag(
+        TAG, [body, unprotected, payload,
+              [[signers[0][0], {100: 1}, signers[0][2]], signers[1]]]
+    )))
+    cases.append(("one signature only", cbor2.CBORTag(
+        TAG, [body, unprotected, payload, signers[:1]]
+    )))
+
+    for label, candidate in cases:
+        try:
+            validate(cbor2.dumps(candidate, canonical=True), root)
+        except (ValueError, TypeError):
+            continue
+        raise SystemExit(f"negative two-signer envelope case was accepted: {label}")
+    print(f"PASS: rejected {len(cases)} malformed two-signer envelope variants")
+
+
 def main() -> None:
     if len(sys.argv) != 3:
         raise SystemExit("usage: cose_multisigner.py prepare|build DIRECTORY")
