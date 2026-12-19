@@ -1,6 +1,4 @@
-use rr001_core::{
-    hash_stripe_commitment, Digest, DigestState, FormatError, StripeDescriptor,
-};
+use rr001_core::{hash_stripe_commitment, Digest, DigestState, FormatError, StripeDescriptor};
 use sha2::{Digest as Sha2Digest, Sha256};
 
 struct Sha256Provider;
@@ -51,12 +49,7 @@ fn parity() -> [[u8; 16]; 4] {
 }
 
 fn refs(shards: &[[u8; 16]; 4]) -> [&[u8]; 4] {
-    [
-        &shards[0],
-        &shards[1],
-        &shards[2],
-        &shards[3],
-    ]
+    [&shards[0], &shards[1], &shards[2], &shards[3]]
 }
 
 #[test]
