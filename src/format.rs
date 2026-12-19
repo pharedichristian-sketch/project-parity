@@ -1,4 +1,4 @@
-use crate::{Digest, FormatError};
+use crate::{Digest, DigestState, FormatError};
 
 /// 16-byte domain separator: "PARITY_META_V01\\0".
 pub const DOMAIN_META: [u8; 16] = *b"PARITY_META_V01\0";
