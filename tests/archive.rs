@@ -215,8 +215,6 @@ fn archive_session_verifies_complete_ordered_archive() {
             [true; TOTAL_SHARDS],
             &stripe_commitment1,
             &parity_proofs[1..2].concat(),
-            &stripe_commitment1,
-            &parity_proofs[1..2].concat(),
             &commitments1,
             proof_refs1,
         )
@@ -256,6 +254,8 @@ fn archive_session_rejects_out_of_order_stripes_and_incomplete_finish() {
             1,
             &mut out_of_order,
             [true; TOTAL_SHARDS],
+            &stripe_commitment1,
+            &parity_proofs[1..2].concat(),
             &commitments1,
             proof_refs1,
         ),
