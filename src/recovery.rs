@@ -370,7 +370,6 @@ pub fn recover_authenticated_block_record_stripe_10_4<const L: usize, D: Digest>
     })
 }
 
-
 /// Failure while recovering a stripe and authenticating every data record
 /// against the archive's trusted Merkle root.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -404,10 +403,7 @@ impl From<crate::MerkleError> for VerifiedStripeRecoveryError {
 /// A successful return means all ten data records are individually bound to
 /// `expected_root`; callers must still verify that the supplied proof set
 /// covers the intended archive/stripe sequence range.
-pub fn recover_verified_block_record_stripe_10_4<
-    const L: usize,
-    D: Digest,
->(
+pub fn recover_verified_block_record_stripe_10_4<const L: usize, D: Digest>(
     shards: &mut [[u8; L]; TOTAL_SHARDS],
     present: [bool; TOTAL_SHARDS],
     expected_archive_id: &[u8; 32],
@@ -429,10 +425,11 @@ pub fn recover_verified_block_record_stripe_10_4<
     )?;
 
     for data_index in 0..DATA_SHARDS {
-        let record = crate::validate_block_record(&candidate[data_index])
-            .map_err(|_| VerifiedStripeRecoveryError::Stripe(
-                StripeRecoveryError::Recovery(RecoveryError::InconsistentShard),
-            ))?;
+        let record = crate::validate_block_record(&candidate[data_index]).map_err(|_| {
+            VerifiedStripeRecoveryError::Stripe(StripeRecoveryError::Recovery(
+                RecoveryError::InconsistentShard,
+            ))
+        })?;
         let leaf_index = u64::from(record.sequence);
         crate::verify_proof::<D>(
             expected_archive_id,
