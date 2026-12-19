@@ -1,6 +1,6 @@
 use rr001_core::{
-    hash_parity_tree_node, hash_stripe_commitment_leaf, verify_stripe_commitment_proof,
-    Digest, DigestState, ParityMerkleError,
+    hash_parity_tree_node, hash_stripe_commitment_leaf, verify_stripe_commitment_proof, Digest,
+    DigestState, ParityMerkleError,
 };
 use sha2::{Digest as Sha2Digest, Sha256};
 
@@ -38,11 +38,9 @@ fn commitments() -> [[u8; 32]; 5] {
 
 fn levels() -> Vec<Vec<[u8; 32]>> {
     let commitments = commitments();
-    let mut levels = vec![
-        (0..commitments.len())
-            .map(|i| hash_stripe_commitment_leaf::<Sha256Provider>(i as u64, &commitments[i]))
-            .collect::<Vec<_>>(),
-    ];
+    let mut levels = vec![(0..commitments.len())
+        .map(|i| hash_stripe_commitment_leaf::<Sha256Provider>(i as u64, &commitments[i]))
+        .collect::<Vec<_>>()];
 
     while levels.last().unwrap().len() > 1 {
         let current = levels.last().unwrap();
@@ -107,7 +105,11 @@ fn parity_tree_binds_stripe_position_and_commitment() {
 
     assert_eq!(
         verify_stripe_commitment_proof::<Sha256Provider>(
-            2, values.len() as u64, &values[3], &proof, &root
+            2,
+            values.len() as u64,
+            &values[3],
+            &proof,
+            &root
         ),
         Err(ParityMerkleError::RootMismatch)
     );
@@ -116,7 +118,11 @@ fn parity_tree_binds_stripe_position_and_commitment() {
     changed[0] ^= 0x80;
     assert_eq!(
         verify_stripe_commitment_proof::<Sha256Provider>(
-            3, values.len() as u64, &changed, &proof, &root
+            3,
+            values.len() as u64,
+            &changed,
+            &proof,
+            &root
         ),
         Err(ParityMerkleError::RootMismatch)
     );
