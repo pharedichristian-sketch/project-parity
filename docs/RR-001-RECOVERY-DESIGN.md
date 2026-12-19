@@ -1,0 +1,125 @@
+# RR-001 Recovery Layer Design (Engineering Draft)
+
+Status: design baseline for implementation; not yet a frozen interoperability specification.
+
+## 1. Scope
+
+The recovery layer reconstructs missing or rejected data shards within a stripe.
+It does not decide whether a shard is authentic. CRC-32C is used for accidental
+corruption triage; the reconstructed archive is subsequently checked against
+the independently trusted RR-001 Merkle root.
+
+## 2. Terminology
+
+- Data shard: a fixed-length byte sequence containing archive data.
+- Parity shard: a Reed-Solomon redundancy shard.
+- Stripe: an ordered group of k data shards and m parity shards.
+- Erasure: a shard explicitly marked unavailable or rejected before decoding.
+- Codeword: all k+m shards satisfying the selected Reed-Solomon code.
+
+## 3. Initial profile
+
+The initial target profile is RS(140,100):
+
+- k = 100 data shards.
+- m = 40 parity shards.
+- n = 140 total shards.
+- All shards in a stripe have exactly the same byte length.
+- The code is systematic: the first 100 shards are the original data shards.
+- The remaining 40 shards are parity.
+- The decoder accepts a stripe only when at least 100 valid shard positions
+  remain and the erasure pattern is within the code's capability.
+
+For an MDS Reed-Solomon code, any 100 of the 140 shard positions are sufficient
+to reconstruct the stripe. This means any 40 known erasures can be recovered.
+It does not mean any arbitrary 40% of physical-media damage can be recovered:
+physical placement and interleaving determine how damage maps to shard loss.
+
+## 4. Shard and stripe layout
+
+Each shard is a fixed-length byte array. A stripe descriptor must bind:
+
+- Archive_ID (32 bytes)
+- stripe index (u64 big-endian)
+- data shard count k (u16 big-endian)
+- parity shard count m (u16 big-endian)
+- shard byte length (u32 big-endian)
+- original unpadded data byte count for the stripe (u64 big-endian)
+
+The descriptor encoding and its cryptographic commitment must be finalized
+before independent implementations claim wire compatibility.
+
+The last data shard may contain zero padding. The original unpadded length is
+mandatory so padding is never exposed as archive content after reconstruction.
+
+Shard identity is positional within the stripe. Implementations must not infer
+shard positions from arrival order.
+
+## 5. Encode and decode behavior
+
+Encoding:
+1. Split the archive stream into data shards of the configured fixed size.
+2. Pad only the final data shard/stripe with zero bytes as needed.
+3. Generate parity using the specified systematic RS generator matrix.
+4. Persist the shard position and stripe descriptor with every shard.
+
+Decoding:
+1. Validate record structure and CRC-32C.
+2. Mark missing or CRC-rejected shards as erasures.
+3. Reject duplicate positions, inconsistent lengths, or mismatched descriptors.
+4. Require at least k available shards.
+5. Reconstruct erased shards.
+6. Re-encode the recovered stripe and compare all supplied surviving shards
+   against the regenerated codeword. A mismatch is a hard failure.
+7. Reassemble data shards in positional order and remove only the declared
+   final padding.
+8. Verify reconstructed archive leaves and the complete Merkle root against
+   the trusted manifest. Only then accept the recovered archive.
+
+## 6. Corruption and adversarial cases
+
+CRC-32C is unkeyed. An attacker can modify a shard and recompute its CRC.
+Such a shard may pass CRC triage while being inconsistent with the original
+codeword. Reed-Solomon consistency checks can detect many such cases, but a
+decoder must not treat codeword consistency as cryptographic authenticity.
+The trusted Merkle root remains the final content-integrity gate.
+
+The first implementation will support known erasures, not general unknown-error
+correction. Unknown errors require a separately specified error/erasure decoding
+policy and must not be silently treated as erasures.
+
+## 7. Required test matrix
+
+For a small test profile (10 data + 4 parity):
+- Encode a deterministic payload and verify systematic data shards.
+- Recover every single-shard erasure position.
+- Recover representative combinations up to four erasures, including all
+  parity shards and mixed data/parity losses.
+- Reject five erasures.
+- Reject inconsistent shard lengths and duplicate positions.
+- Reject a corrupted shard whose CRC fails after triage.
+- Demonstrate that a modified shard with recomputed CRC is not thereby trusted.
+- Verify reconstructed payload against an independently held expected digest
+  or Merkle root.
+
+For the production target (100+40), add randomized/property tests and benchmark
+encoding, decoding, memory use, and recovery latency.
+
+## 8. Resource constraints
+
+Recovery should operate stripe-by-stripe. Peak working memory should be bounded
+by the configured stripe size and implementation buffers, not total archive
+size. Measure this property in CI benchmarks or a reproducible benchmark
+harness before making memory-efficiency claims.
+
+## 9. Open interoperability decisions
+
+Before freezing this profile, specify:
+- Exact GF(2^8) primitive polynomial and field-element convention.
+- Exact systematic generator matrix construction.
+- Exact shard descriptor byte encoding and commitment.
+- Maximum shard byte length and stripe count limits.
+- Empty archive and final partial stripe behavior.
+- Whether parity shards receive their own Merkle commitments or are covered
+  through a separate stripe-level integrity structure.
+- How manifests bind stripe layout and coding parameters.
