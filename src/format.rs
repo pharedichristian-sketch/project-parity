@@ -278,7 +278,6 @@ pub fn encode_manifest_header_v1(
     Ok(output)
 }
 
-
 /// Recompute a stripe commitment from its ordered individual parity hashes.
 ///
 /// This is used when the parity hashes are obtained from a manifest index:
