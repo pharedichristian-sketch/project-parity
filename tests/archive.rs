@@ -178,11 +178,11 @@ fn archive_session_verifies_complete_ordered_archive() {
     let commitments1 = parity_commitments(&stripe1, &archive_id, 1);
     let stripe_commitment0 = stripe_commitment(&stripe0, &archive_id, 0);
     let stripe_commitment1 = stripe_commitment(&stripe1, &archive_id, 1);
-    let (parity_root, parity_proofs) = parity_tree_material(&stripe_commitment0, &stripe_commitment1);
+    let (parity_root, parity_proofs) =
+        parity_tree_material(&stripe_commitment0, &stripe_commitment1);
 
-    let mut session = ArchiveVerificationSession::new(
-        &archive_id, LEAVES as u64, &root, &parity_root
-    ).unwrap();
+    let mut session =
+        ArchiveVerificationSession::new(&archive_id, LEAVES as u64, &root, &parity_root).unwrap();
 
     let mut damaged0 = stripe0;
     damaged0[3][44] ^= 0x31;
@@ -246,8 +246,10 @@ fn archive_session_rejects_out_of_order_stripes_and_incomplete_finish() {
     let commitments1 = parity_commitments(&stripe1, &archive_id, 1);
     let stripe_commitment0 = stripe_commitment(&stripe0, &archive_id, 0);
     let stripe_commitment1 = stripe_commitment(&stripe1, &archive_id, 1);
-    let (parity_root, parity_proofs) = parity_tree_material(&stripe_commitment0, &stripe_commitment1);
-    let mut session = ArchiveVerificationSession::new(&archive_id, 20, &root, &parity_root).unwrap();
+    let (parity_root, parity_proofs) =
+        parity_tree_material(&stripe_commitment0, &stripe_commitment1);
+    let mut session =
+        ArchiveVerificationSession::new(&archive_id, 20, &root, &parity_root).unwrap();
     let mut out_of_order = stripe1;
 
     assert_eq!(
@@ -309,7 +311,8 @@ fn archive_session_rejects_unsupported_archive_shapes() {
         Some(ArchiveVerificationError::PartialFinalStripeUnsupported)
     );
     assert_eq!(
-        ArchiveVerificationSession::new(&archive_id, u64::from(u32::MAX) + 2, &root, &parity_root).err(),
+        ArchiveVerificationSession::new(&archive_id, u64::from(u32::MAX) + 2, &root, &parity_root)
+            .err(),
         Some(ArchiveVerificationError::LeafCountExceedsSequenceSpace)
     );
 }
