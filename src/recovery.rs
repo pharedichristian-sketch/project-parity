@@ -203,7 +203,6 @@ pub fn recover_10_4<const L: usize>(
     Ok(())
 }
 
-
 /// Failure while triaging and recovering a stripe of physical data records.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StripeRecoveryError {
