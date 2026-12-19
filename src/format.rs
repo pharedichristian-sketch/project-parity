@@ -161,7 +161,6 @@ pub fn hash_stripe_commitment<D: Digest>(
     Ok(state.finalize())
 }
 
-
 /// Verify one parity shard against its independently stored trusted commitment.
 ///
 /// Per-shard commitments permit surviving parity shards to be authenticated
