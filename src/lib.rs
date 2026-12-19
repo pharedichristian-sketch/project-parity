@@ -10,7 +10,9 @@ pub mod format;
 pub mod merkle;
 
 pub use error::{FormatError, MerkleError};
-pub use format::{hash_archive_id, hash_leaf, hash_node, CanonicalMetadata, DOMAIN_LEAF, DOMAIN_META, DOMAIN_NODE};
+pub use format::{
+    hash_archive_id, hash_leaf, hash_node, CanonicalMetadata, DOMAIN_LEAF, DOMAIN_META, DOMAIN_NODE,
+};
 pub use merkle::verify_proof;
 
 /// Incremental digest state used by the no_std core.
