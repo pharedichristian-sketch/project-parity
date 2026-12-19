@@ -1,0 +1,13 @@
+[package]
+name = "rr001-core"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "no_std canonical encoding and Merkle verification core for Project Parity RR-001"
+
+[lib]
+path = "src/lib.rs"
+
+[dev-dependencies]
+sha2 = "0.10"
+hex = "0.4"
