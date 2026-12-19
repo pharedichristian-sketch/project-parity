@@ -25,7 +25,10 @@ fn manifest_header_v1_round_trips_exactly() {
     assert_eq!(&encoded[..16], b"PARITY_MAN_V1\0\0\0");
     assert_eq!(u16::from_be_bytes(encoded[48..50].try_into().unwrap()), 1);
     assert_eq!(decode_manifest_header_v1(&encoded), Ok(expected));
-    assert_eq!(encode_manifest_header_v1(&decode_manifest_header_v1(&encoded).unwrap()).unwrap(), encoded);
+    assert_eq!(
+        encode_manifest_header_v1(&decode_manifest_header_v1(&encoded).unwrap()).unwrap(),
+        encoded
+    );
 }
 
 #[test]
