@@ -50,7 +50,7 @@ The top-level map has exactly these integer keys:
 | 9 | allowed_cose_algorithms | array of int | Sorted ascending, unique; version 1 permits only `-49` (ML-DSA-65) |
 | 10 | threshold | uint | Minimum number of distinct authorized signer keys; at least 1 |
 | 11 | signer_records | array | Non-empty; sorted by full key fingerprint, strictly ascending |
-| 12 | required_roles | array of uint | Sorted ascending, unique; empty means no role quorum |
+| 12 | required_roles | array of uint | Sorted ascending, unique; opaque policy-local role identifiers; empty means no role quorum |
 | 13 | revocation_mode | uint | Exact value 1: authenticated revocation evidence required |
 | 14 | time_evidence_mode | uint | Exact value 1: trusted signing-time evidence required |
 
@@ -66,7 +66,7 @@ Each item in `signer_records` is a map with exactly these integer keys:
 |---:|---|---|---|
 | 0 | key_fingerprint | bstr(32) | Domain-separated SHA-256 fingerprint defined below |
 | 1 | kid | bstr(16) | Exactly the first 16 bytes of key_fingerprint |
-| 2 | roles | array of uint | Sorted ascending, unique; empty if key has no role |
+| 2 | roles | array of uint | Sorted ascending, unique; opaque policy-local role identifiers; empty if key has no role |
 | 3 | valid_from | uint | Claimed Unix time in seconds |
 | 4 | valid_until | uint or null | Exclusive upper bound; null means no scheduled expiry |
 
@@ -109,7 +109,7 @@ The threshold is met only when at least `threshold` distinct authorized fingerpr
 
 If `required_roles` is non-empty, every required role must be assigned to a different counted signer whose signer record contains that role. One key MUST NOT satisfy two required roles in the same evaluation. The verifier must establish a valid one-to-one assignment; it must not greedily assume that the first matching signer is the only possible assignment.
 
-Both the distinct-key threshold and every required role must be satisfied. Unknown roles, duplicate role values, or a required role absent from all signer records make the policy invalid.
+Both the distinct-key threshold and every required role must be satisfied. Duplicate role values or a required role absent from all signer records make the policy invalid. Role identifiers are opaque within this policy; their organizational meaning must be established by the independently trusted governance process. A verifier must not infer real-world independence merely from different numeric role identifiers.
 
 ## 6. Time semantics
 
