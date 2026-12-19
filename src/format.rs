@@ -242,7 +242,7 @@ pub fn encode_manifest_header_v1(
 ) -> Result<[u8; MANIFEST_HEADER_V1_LEN], FormatError> {
     if header.total_leaves == 0
         || header.total_leaves > u64::from(u32::MAX) + 1
-        || header.total_leaves % 10 != 0
+        || !header.total_leaves.is_multiple_of(10)
         || header.profile_id != PROFILE_RS_14_10_V1
         || header.data_shards != 10
         || header.parity_shards != 4
