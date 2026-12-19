@@ -57,8 +57,7 @@ pub fn verify_stripe_commitment_proof<D: Digest>(
         return Err(ParityMerkleError::IndexOutOfRange);
     }
 
-    let mut current =
-        hash_stripe_commitment_leaf::<D>(stripe_index, stripe_commitment);
+    let mut current = hash_stripe_commitment_leaf::<D>(stripe_index, stripe_commitment);
     let mut index = stripe_index;
     let mut width = total_stripes;
     let mut proof_pos = 0usize;
