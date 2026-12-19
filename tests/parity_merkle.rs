@@ -78,6 +78,10 @@ fn parity_tree_verifies_every_stripe_in_odd_width_tree() {
     let values = commitments();
     let levels = levels();
     let root = levels.last().unwrap()[0];
+    assert_eq!(
+        hex::encode(root),
+        "bc4052f021c03e6ea76e97596afa95a4d3f7b7b5ff3da5ec3af7fe11dae3bc99"
+    );
 
     for index in 0..values.len() {
         let proof = proof_for(index, &levels);
