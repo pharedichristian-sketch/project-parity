@@ -1,7 +1,7 @@
 use rr001_core::{
     crc32c, encode_10_4, hash_leaf, hash_node, hash_parity_shard,
-    recover_authenticated_block_record_stripe_10_4, recover_block_record_stripe_10_4, Digest,
-    DigestState, StripeRecoveryError, TOTAL_SHARDS,
+    recover_authenticated_block_record_stripe_10_4, recover_block_record_stripe_10_4,\n    recover_verified_block_record_stripe_10_4, Digest,
+    DigestState, StripeRecoveryError, VerifiedStripeRecoveryError, TOTAL_SHARDS,
 };
 use sha2::{Digest as Sha2Digest, Sha256};
 
@@ -189,7 +189,49 @@ fn merkle_root_rejects_crc_valid_forgery_when_exactly_ten_shards_survive() {
     assert_ne!(archive_root(&forged), trusted_root);
 }
 
-fn parity_commitments(
+
+
+fn proof_for(
+    shards: &[[u8; RECORD_LEN]; TOTAL_SHARDS],
+    leaf_index: usize,
+) -> Vec<[u8; 32]> {
+    let mut level: Vec<[u8; 32]> = shards
+        .iter()
+        .take(10)
+        .map(|record| {
+            let sequence =
+                u32::from_be_bytes([record[32], record[33], record[34], record[35]]);
+            hash_leaf::<Sha256Provider>(
+                &record[..32].try_into().unwrap(),
+                sequence,
+                &record[40..48],
+            )
+            .unwrap()
+        })
+        .collect();
+
+    let mut index = leaf_index;
+    let mut proof = Vec::new();
+    while level.len() > 1 {
+        if index & 1 == 0 {
+            if index + 1 < level.len() {
+                proof.push(level[index + 1]);
+            }
+        } else {
+            proof.push(level[index - 1]);
+        }
+
+        let mut next = Vec::with_capacity(level.len().div_ceil(2));
+        for pair in level.chunks(2) {
+            let right = pair.get(1).unwrap_or(&pair[0]);
+            next.push(hash_node::<Sha256Provider>(&pair[0], right));
+        }
+        index /= 2;
+        level = next;
+    }
+    proof
+}
+\nfn parity_commitments(
     shards: &[[u8; RECORD_LEN]; TOTAL_SHARDS],
     archive_id: &[u8; 32],
     stripe_index: u64,
@@ -257,4 +299,81 @@ fn authenticated_recovery_rejects_when_total_erasures_exceed_budget() {
             rr001_core::RecoveryError::TooManyErasures
         ))
     );
+}
+
+
+#[test]
+fn verified_recovery_accepts_only_records_bound_to_trusted_archive_root() {
+    let archive_id = [0xA1; 32];
+    let stripe_index = 61;
+    let original = fixture(&archive_id, 0);
+    let trusted_root = archive_root(&original);
+    let commitments = parity_commitments(&original, &archive_id, stripe_index);
+    let proof_storage: Vec<Vec<[u8; 32]>> =
+        (0..10).map(|index| proof_for(&original, index)).collect();
+    let proofs: [&[[u8; 32]]; 10] =
+        std::array::from_fn(|index| proof_storage[index].as_slice());
+
+    let mut damaged = original;
+    damaged[3][44] ^= 0x22; // CRC triage marks this data record as an erasure.
+    let mut present = [true; TOTAL_SHARDS];
+    present[11] = false;
+    present[12] = false;
+    present[13] = false;
+
+    let report = recover_verified_block_record_stripe_10_4::<RECORD_LEN, Sha256Provider>(
+        &mut damaged,
+        present,
+        &archive_id,
+        0,
+        stripe_index,
+        &commitments,
+        10,
+        &trusted_root,
+        proofs,
+    )
+    .unwrap();
+
+    assert_eq!(report.recovery.recovered_data_records, 1);
+    assert_eq!(report.recovery.recovered_parity_shards, 3);
+    assert_eq!(damaged, original);
+}
+
+#[test]
+fn verified_recovery_rejects_crc_valid_forgery_without_mutating_input() {
+    let archive_id = [0xA2; 32];
+    let stripe_index = 62;
+    let original = fixture(&archive_id, 0);
+    let trusted_root = archive_root(&original);
+    let commitments = parity_commitments(&original, &archive_id, stripe_index);
+    let proof_storage: Vec<Vec<[u8; 32]>> =
+        (0..10).map(|index| proof_for(&original, index)).collect();
+    let proofs: [&[[u8; 32]]; 10] =
+        std::array::from_fn(|index| proof_storage[index].as_slice());
+
+    let mut forged = original;
+    forged[4][42] ^= 0x7B;
+    let replacement_crc = crc32c(&forged[4][..48]);
+    forged[4][48..52].copy_from_slice(&replacement_crc.to_be_bytes());
+    let before = forged;
+    let mut present = [true; TOTAL_SHARDS];
+    present[10..].fill(false);
+
+    assert_eq!(
+        recover_verified_block_record_stripe_10_4::<RECORD_LEN, Sha256Provider>(
+            &mut forged,
+            present,
+            &archive_id,
+            0,
+            stripe_index,
+            &commitments,
+            10,
+            &trusted_root,
+            proofs,
+        ),
+        Err(VerifiedStripeRecoveryError::Merkle(
+            rr001_core::MerkleError::RootMismatch
+        ))
+    );
+    assert_eq!(forged, before);
 }
