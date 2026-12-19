@@ -1,0 +1,3 @@
+# Test-only dependency pinned to an immutable upstream commit.
+# Do not treat this as a production dependency selection.
+pycose @ git+https://github.com/TimothyClaeys/pycose.git@1458ddf14efffbd00bc4052d9026b63da725098e
