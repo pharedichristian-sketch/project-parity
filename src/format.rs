@@ -320,7 +320,8 @@ pub fn hash_stripe_commitment_from_parity_hashes<D: Digest>(
 /// the same rules as the encoder. No trailing bytes or alternate encodings
 /// are accepted.
 pub fn decode_manifest_header_v1(bytes: &[u8]) -> Result<ManifestHeaderV1, FormatError> {
-    if bytes.len() != MANIFEST_HEADER_V1_LEN || bytes.get(..16) != Some(DOMAIN_MANIFEST.as_slice()) {
+    if bytes.len() != MANIFEST_HEADER_V1_LEN || bytes.get(..16) != Some(DOMAIN_MANIFEST.as_slice())
+    {
         return Err(FormatError::InvalidManifestHeader);
     }
 
