@@ -22,9 +22,9 @@ Both implementations must reject a mutated Sig_structure payload and a mutated s
 
 ## What this does not yet prove
 
-This is a Sig_structure encoding and primitive-signature interoperability gate. It does **not** yet construct or parse a complete tagged COSE_Sign envelope, establish a production signer trust policy, prove key custody or revocation, or approve a production cryptographic dependency.
+This now includes a test-only complete detached COSE_Sign envelope fixture: Python/cbor2 emits tag 98 and the four-element COSE_Sign array with a null payload, and validates the signed envelope's protected headers, empty unprotected maps, signature size, canonical CBOR representation and reconstructed Sig_structure. It rejects malformed variants including wrong tags, wrong array shape, embedded payloads, non-empty unprotected maps, empty/malformed signature entries, trailing bytes and non-deterministic protected-map encoding. This is a strict structural test harness, not yet a production parser or a cross-test against an independent COSE-specific library.
 
-The Rust and Python code independently encode the Sig_structure data item, but the protected-header byte strings are passed in as exact inputs. The Python fixture independently creates the protected maps and checks the body-protected encoding against the fixed profile bytes. A complete independent COSE_Sign parser/encoder test using separate COSE libraries remains a later gate.
+The Rust and Python code independently encode the Sig_structure data item, but the protected-header byte strings are passed in as exact inputs. The Python fixture independently creates the protected maps and checks the body-protected encoding against the fixed profile bytes. A complete independent COSE_Sign parser/encoder test using separate COSE-specific libraries (for example, coset and PyCOSE) remains a later gate.
 
 ## Key handling
 
