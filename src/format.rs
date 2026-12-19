@@ -311,3 +311,69 @@ pub fn hash_stripe_commitment_from_parity_hashes<D: Digest>(
     }
     Ok(state.finalize())
 }
+
+
+/// Decode a manifest header v1, rejecting non-canonical or unsupported bytes.
+///
+/// The decoder requires the exact fixed length, domain separator and format
+/// version. It then validates every profile and archive-shape invariant using
+/// the same rules as the encoder. No trailing bytes or alternate encodings
+/// are accepted.
+pub fn decode_manifest_header_v1(
+    bytes: &[u8],
+) -> Result<ManifestHeaderV1, FormatError> {
+    if bytes.len() != MANIFEST_HEADER_V1_LEN
+        || bytes.get(..16) != Some(&DOMAIN_MANIFEST)
+    {
+        return Err(FormatError::InvalidManifestHeader);
+    }
+
+    let mut offset = 16usize;
+
+    fn take<const N: usize>(bytes: &[u8], offset: &mut usize) -> Result<[u8; N], FormatError> {
+        let end = offset
+            .checked_add(N)
+            .ok_or(FormatError::InvalidManifestHeader)?;
+        let slice = bytes
+            .get(*offset..end)
+            .ok_or(FormatError::InvalidManifestHeader)?;
+        let mut value = [0u8; N];
+        value.copy_from_slice(slice);
+        *offset = end;
+        Ok(value)
+    }
+
+    let archive_id = take::<32>(bytes, &mut offset)?;
+    let format_version = u16::from_be_bytes(take::<2>(bytes, &mut offset)?);
+    if format_version != 1 {
+        return Err(FormatError::InvalidManifestHeader);
+    }
+    let total_leaves = u64::from_be_bytes(take::<8>(bytes, &mut offset)?);
+    let merkle_root = take::<32>(bytes, &mut offset)?;
+    let profile_id = u16::from_be_bytes(take::<2>(bytes, &mut offset)?);
+    let data_shards = u16::from_be_bytes(take::<2>(bytes, &mut offset)?);
+    let parity_shards = u16::from_be_bytes(take::<2>(bytes, &mut offset)?);
+    let shard_len = u32::from_be_bytes(take::<4>(bytes, &mut offset)?);
+    let stripe_count = u64::from_be_bytes(take::<8>(bytes, &mut offset)?);
+    let parity_commitment_root = take::<32>(bytes, &mut offset)?;
+
+    if offset != MANIFEST_HEADER_V1_LEN {
+        return Err(FormatError::InvalidManifestHeader);
+    }
+
+    let header = ManifestHeaderV1 {
+        archive_id,
+        total_leaves,
+        merkle_root,
+        profile_id,
+        data_shards,
+        parity_shards,
+        shard_len,
+        stripe_count,
+        parity_commitment_root,
+    };
+
+    // Reuse the encoder as the single source of truth for profile invariants.
+    encode_manifest_header_v1(&header)?;
+    Ok(header)
+}
