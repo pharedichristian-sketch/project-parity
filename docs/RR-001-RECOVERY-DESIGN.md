@@ -840,3 +840,106 @@ Before implementation, produce:
 The signature envelope authenticates the manifest header under a trust
 policy. It does not establish the factual truth of archive content, and it
 does not replace the archive Merkle proofs or parity recovery checks.
+
+
+### 18.7 Candidate wire schema and serialization clarification
+
+The following is the current restricted-profile CDDL candidate. It is
+illustrative until the RR-001 profile version, content-type value, external
+context bytes and resource limits are frozen:
+
+```cddl
+rr001-manifest-auth = #6.98([
+  body_protected   : bstr,
+  body_unprotected : {},
+  payload          : null,
+  signatures       : [+ rr001-signature]
+])
+
+rr001-signature = [
+  sign_protected   : bstr,
+  sign_unprotected : {},
+  signature        : bstr
+]
+```
+
+The body protected byte string is the deterministic CBOR encoding of exactly
+this map:
+
+```cddl
+rr001-body-protected = {
+  3 : "application/vnd.pharedi.rr001-manifest-header.v1"
+}
+```
+
+Each signer's protected byte string is the deterministic CBOR encoding of
+exactly this map:
+
+```cddl
+rr001-signer-protected = {
+  1 : int,   ; COSE algorithm identifier
+  4 : bstr   ; signer key identifier (kid)
+}
+```
+
+For the initial restricted profile, both unprotected maps MUST be empty.
+The body protected map MUST contain only the content-type parameter shown
+above. Each signer protected map MUST contain exactly one algorithm
+identifier and one non-empty kid. No critical-header parameter is currently
+defined; therefore a critical parameter is rejected rather than ignored.
+The signature is an opaque byte string whose exact length is checked against
+the selected algorithm before verification.
+
+The outer object MUST use COSE_Sign tag 98. The payload MUST be CBOR null,
+which indicates detached content. The detached payload supplied to every
+signature verification is exactly the 140-byte canonical manifest header.
+No header parsing, normalization or re-serialization occurs before
+verification.
+
+The application external_aad is proposed as the exact ASCII byte string:
+
+`PHAREDI-RR001-MANIFEST-HEADER-V1`
+
+These bytes are included as the external_aad field when constructing each
+COSE Sig_structure. The literal is a candidate constant, not yet frozen.
+It must be versioned if the signed object or semantics change.
+
+For deterministic envelope production, the RR-001 profile proposes RFC 8949
+Core Deterministic Encoding Requirements for the outer CBOR object and for
+the two protected-header maps before they are wrapped in byte strings.
+Signature entries are ordered by the unsigned lexicographic byte ordering
+of kid; duplicate kid values are rejected. This ordering makes the envelope
+reproducible and prevents ambiguous duplicate signer entries. The profile
+must still preserve the exact protected-header byte strings received when
+constructing the COSE Sig_structure.
+
+**Important standards clarification:** RFC 9052 requires deterministic CBOR
+encoding when constructing the Sig_structure that is independently created
+by signer and verifier. It does not, by itself, require every transmitted
+COSE message or every protected-header map to use deterministic encoding.
+The stricter deterministic-envelope rule above is an RR-001 interoperability
+constraint proposed on top of COSE, not a claim about a universal COSE
+requirement. RFC 9052 also defines detached COSE_Sign payloads as a null
+payload field with the application supplying the payload separately. The
+profile must follow the exact COSE Sig_structure construction rules, not
+invent a parallel signature preimage.
+
+This schema deliberately does not include signer roles, trust thresholds,
+certificate chains, validity periods or revocation state. Those belong to
+the separately versioned trust-policy and evidence model. A kid is a
+bounded opaque lookup identifier; trust decisions must be made using the
+resolved key and applicable policy, not the kid string alone.
+
+### 18.8 Current standards references
+
+- RFC 9052, Sections 3, 4.1, 4.3, 4.4 and 9: COSE header buckets,
+  multi-signer COSE_Sign, detached payloads, Sig_structure construction
+  and deterministic encoding of the signature structure.
+- RFC 8949, Section 4.2.1: Core Deterministic Encoding Requirements.
+- RFC 9964: standardized COSE algorithm identifiers for ML-DSA-44
+  (-48), ML-DSA-65 (-49) and ML-DSA-87 (-50), including exact public-key
+  and signature sizes and the requirement to use an empty ML-DSA context
+  string in these COSE registrations.
+
+RFC 9964 makes ML-DSA available in the COSE ecosystem; it does not select
+an RR-001 parameter set or approve any particular Rust implementation.
