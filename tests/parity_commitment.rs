@@ -1,7 +1,7 @@
 use rr001_core::{
     hash_parity_shard, hash_stripe_commitment, hash_stripe_commitment_from_parity_hashes,
-    verify_parity_shard, verify_stripe_commitment,
-    CommitmentError, Digest, DigestState, FormatError, StripeDescriptor,
+    verify_parity_shard, verify_stripe_commitment, CommitmentError, Digest, DigestState,
+    FormatError, StripeDescriptor,
 };
 use sha2::{Digest as Sha2Digest, Sha256};
 
@@ -267,8 +267,7 @@ fn aggregate_from_individual_hashes_matches_aggregate_from_parity_bytes() {
         )
         .unwrap()
     });
-    let from_bytes =
-        hash_stripe_commitment::<Sha256Provider>(&descriptor, &refs(&shards)).unwrap();
+    let from_bytes = hash_stripe_commitment::<Sha256Provider>(&descriptor, &refs(&shards)).unwrap();
     let from_hashes =
         hash_stripe_commitment_from_parity_hashes::<Sha256Provider>(&descriptor, &individual)
             .unwrap();
