@@ -1,6 +1,6 @@
 use rr001_core::{
-    crc32c, encode_10_4, hash_leaf, hash_node, hash_parity_shard,
-    ArchiveVerificationError, ArchiveVerificationSession, Digest, DigestState, TOTAL_SHARDS,
+    crc32c, encode_10_4, hash_leaf, hash_node, hash_parity_shard, ArchiveVerificationError,
+    ArchiveVerificationSession, Digest, DigestState, TOTAL_SHARDS,
 };
 use sha2::{Digest as Sha2Digest, Sha256};
 
@@ -124,10 +124,7 @@ fn parity_commitments(
     })
 }
 
-fn proofs_for_stripe(
-    records: &[[u8; RECORD_LEN]],
-    first_index: usize,
-) -> [Vec<[u8; 32]>; 10] {
+fn proofs_for_stripe(records: &[[u8; RECORD_LEN]], first_index: usize) -> [Vec<[u8; 32]>; 10] {
     std::array::from_fn(|offset| merkle_proof(records, first_index + offset))
 }
 
