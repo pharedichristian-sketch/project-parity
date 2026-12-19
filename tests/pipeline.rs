@@ -1,7 +1,7 @@
 use rr001_core::{
-    crc32c, encode_10_4, hash_leaf, hash_node,
-    recover_authenticated_block_record_stripe_10_4, recover_block_record_stripe_10_4,
-    hash_parity_shard, Digest, DigestState, StripeRecoveryError, TOTAL_SHARDS,
+    crc32c, encode_10_4, hash_leaf, hash_node, hash_parity_shard,
+    recover_authenticated_block_record_stripe_10_4, recover_block_record_stripe_10_4, Digest,
+    DigestState, StripeRecoveryError, TOTAL_SHARDS,
 };
 use sha2::{Digest as Sha2Digest, Sha256};
 
