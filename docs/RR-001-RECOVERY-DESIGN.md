@@ -633,3 +633,73 @@ by this section. The next implementation step is to compare established
 signature libraries and their `no_std`/allocation requirements, then write
 a threat model and envelope interoperability vectors before adding signing
 or verification code.
+
+
+## 17. Preliminary Rust signature-library assessment (research only)
+
+A first library scan was performed on 2026-12-19. This is a shortlist for
+controlled evaluation, not a cryptographic selection or an endorsement for
+production use.
+
+### 17.1 Post-quantum candidate: RustCrypto `ml-dsa`
+
+The RustCrypto `ml-dsa` crate describes a pure-Rust implementation of
+FIPS 204 and supports ML-DSA-44, ML-DSA-65 and ML-DSA-87. Its source is
+`#![no_std]`, and its public API implements the common signer/verifier
+traits. The crate documentation identifies ML-DSA-65 as its recommended
+balance of security and performance. However, the same documentation
+explicitly warns that the implementation has **never been independently
+audited**. It must therefore remain an evaluation candidate, not be treated
+as production-approved merely because it implements a standardized
+algorithm.
+
+The crate's own size tests report ML-DSA-65 encoded sizes of 1,952 bytes
+for a public key, 4,032 bytes for a signing key representation and 3,309
+bytes for a signature. Those values materially affect detached-envelope
+size, QR/optical-media density and constrained recovery readers. The
+signing-key representation is not a recommendation to store private signing
+keys in an archive; archives should normally preserve public verification
+material and the trust evidence required to interpret signatures.
+
+References:
+- https://docs.rs/ml-dsa/latest/ml_dsa/
+- https://docs.rs/ml-dsa/latest/src/ml_dsa/lib.rs.html
+
+### 17.2 Classical interoperability candidate: Ed25519
+
+The `ed25519-compact` crate documents a `no_std`-friendly implementation
+with an incremental signing and verification API. Incremental verification
+is useful when the signed byte sequence grows beyond a small in-memory
+buffer. Ed25519 is a classical signature scheme, not a post-quantum
+signature scheme, so it cannot be the sole long-term signature assumption
+for an archive explicitly designed to survive future cryptographic change.
+
+RustCrypto also provides a provider-neutral signature trait ecosystem and
+lists Ed25519 and post-quantum signature crates in separate packages. This
+abstraction may help keep the manifest verifier independent of one
+implementation, but the project must still pin exact algorithm identifiers,
+encoding rules and conformance vectors in its own envelope specification.
+
+References:
+- https://docs.rs/ed25519-compact/latest/ed25519_compact/
+- https://github.com/RustCrypto/signatures
+
+### 17.3 Decision
+
+No dependency is added to `Cargo.toml` at this stage. Before choosing a
+provider, run a reproducible evaluation covering:
+
+- exact `no_std` build with the intended feature set and target triples;
+- whether verification requires `alloc`, and measured stack/heap use;
+- standardized known-answer tests and malformed-key/signature rejection;
+- independent audit status, maintenance activity and vulnerability response;
+- deterministic signature encoding and strict parser behavior;
+- public-key and signature sizes in the actual envelope;
+- streaming verification of the exact canonical header bytes;
+- independent implementation interoperability;
+- support for future suite migration without changing the content-header
+  format.
+
+The near-term engineering objective is to define a provider-neutral
+verification interface and envelope threat model. Do not embed a concrete
+signature suite in the archive core until this evaluation is complete.
