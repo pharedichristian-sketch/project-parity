@@ -35,7 +35,7 @@ Current contents:
 - An allocation-free archive verification session that enforces ascending, gap-free stripe coverage and emits a success report only after every expected stripe is verified.
 - Exhaustive recovery tests for every erasure pattern of up to four positions in the 14-shard prototype, plus deterministic parity-output vectors.
 - GitHub Actions checks for formatting, Clippy, debug tests, no_std library compilation and release tests.
-- An isolated COSE Sig_structure interoperability harness: Rust/Ciborium and Python/cbor2 independently encode the detached-signature structure, then OpenSSL 3.5.10 and RustCrypto ML-DSA-65 cross-verify real ephemeral signatures.
+- An isolated COSE interoperability harness: Rust/Ciborium and Python/cbor2 independently encode the detached-signature structure; OpenSSL 3.5.10 and RustCrypto ML-DSA-65 cross-verify real ephemeral signatures; and the pinned Rust coset library independently parses, reconstructs and round-trips the tagged detached COSE_Sign envelope.
 
 ## Scope and limitations
 
