@@ -100,9 +100,13 @@ jobs:
           message[0] ^= 1
           (root / "mutated-message.bin").write_bytes(message)
 
-          signature = bytearray((root / "openssl-signature.bin").read_bytes())
-          signature[0] ^= 1
-          (root / "mutated-signature.bin").write_bytes(signature)
+          openssl_signature = bytearray((root / "openssl-signature.bin").read_bytes())
+          openssl_signature[0] ^= 1
+          (root / "mutated-openssl-signature.bin").write_bytes(openssl_signature)
+
+          rustcrypto_signature = bytearray((root / "rustcrypto-signature.bin").read_bytes())
+          rustcrypto_signature[0] ^= 1
+          (root / "mutated-rustcrypto-signature.bin").write_bytes(rustcrypto_signature)
           PY
 
           if interop/ml-dsa/target/release/rr001-mldsa-interop verify \
@@ -112,7 +116,7 @@ jobs:
           fi
 
           if interop/ml-dsa/target/release/rr001-mldsa-interop verify \
-            "$work/openssl-public.der" "$work/message.bin" "$work/mutated-signature.bin"; then
+            "$work/openssl-public.der" "$work/message.bin" "$work/mutated-openssl-signature.bin"; then
             echo "RustCrypto accepted a mutated signature"
             exit 1
           fi
@@ -124,7 +128,7 @@ jobs:
           fi
 
           if openssl pkeyutl -verify -pubin -keyform DER -inkey "$work/rustcrypto-public.der" \
-            -in "$work/message.bin" -sigfile "$work/mutated-signature.bin"; then
+            -in "$work/message.bin" -sigfile "$work/mutated-rustcrypto-signature.bin"; then
             echo "OpenSSL accepted a mutated signature"
             exit 1
           fi
