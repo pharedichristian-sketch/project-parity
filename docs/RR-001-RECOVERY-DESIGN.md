@@ -703,3 +703,140 @@ provider, run a reproducible evaluation covering:
 The near-term engineering objective is to define a provider-neutral
 verification interface and envelope threat model. Do not embed a concrete
 signature suite in the archive core until this evaluation is complete.
+
+
+## 18. Detached manifest authentication: COSE profile investigation
+
+### 18.1 Design direction
+
+The preferred direction for the first interoperable envelope is to profile an
+existing signed-message standard rather than invent a new signature container.
+COSE is the leading candidate because RFC 9052 already defines detached
+payload signing and both single-signer and multi-signer structures. RFC 9964
+now registers ML-DSA algorithms for COSE, which gives the project a
+standardized post-quantum algorithm integration path without inventing
+algorithm identifiers or signature encodings.
+
+This is a design direction for evaluation, not a frozen RR-001 wire
+specification. The project must still evaluate parser footprint, deterministic
+CBOR requirements, no_std support, implementation maturity and long-term
+interoperability before adoption.
+
+### 18.2 Candidate restricted profile
+
+If COSE is adopted, the initial envelope should be a restricted COSE_Sign
+object with detached content:
+
+- The detached payload is the exact 140 bytes emitted by
+  encode_manifest_header_v1. No parse-and-reserialize step is permitted
+  between reading those bytes and signature verification.
+- The COSE_Sign payload field is detached (CBOR null). The verifier supplies
+  the exact header bytes as the detached payload.
+- The external_aad value is a fixed, versioned RR-001 context byte string,
+  distinct from every other use of COSE in the ecosystem. Its exact bytes
+  must be specified as a constant and covered by conformance vectors before
+  implementation.
+- The body protected header carries a fixed content-type identifier for an
+  RR-001 manifest header. Each COSE_Signature protected header carries the
+  algorithm identifier and signer key identifier (kid).
+- Unprotected header maps are empty in the initial restricted profile.
+  Security-relevant parameters must not be accepted from unprotected fields.
+- One or more signatures may be present. Signatures are independent
+  endorsements of the same exact header bytes; their presence does not
+  establish a threshold or satisfy any role policy by itself.
+- The trust-policy evaluator, not the envelope parser, decides which signer
+  keys are trusted and whether a required threshold or role combination has
+  been met.
+
+COSE_Sign is preferred over COSE_Sign1 for this candidate because the
+protocol may need multiple independent endorsements (for example, archive
+producer, preservation institution and independent auditor). A deployment
+that requires only one signer may still carry one COSE_Signature in the
+same structure; it must not silently reinterpret a COSE_Sign object as
+COSE_Sign1.
+
+### 18.3 Canonical and defensive parsing requirements
+
+The RR-001 profile must require deterministic CBOR encoding and strict
+validation. At minimum, the parser must:
+
+1. Reject indefinite-length items, non-minimal integer encodings, duplicate
+   map keys, unexpected tags, trailing bytes and unsupported structure
+   variants.
+2. Require the exact expected COSE_Sign array shape and detached-payload
+   marker; reject an embedded payload in this profile.
+3. Require exactly one protected algorithm identifier and one protected
+   signer key identifier per signature.
+4. Reject duplicate signer key identifiers within one envelope unless a
+   future profile explicitly defines a safe multi-key identity model.
+5. Reject unknown critical parameters, unknown algorithms and algorithms
+   not explicitly allowed by the active verifier policy.
+6. Apply hard limits to envelope byte length, signature count, protected
+   header size, key-identifier length and signature byte length before
+   allocation or cryptographic verification.
+7. Verify every signature over the same detached header bytes and fixed
+   external context. A verifier must not accept a valid signature over a
+   different content type, context, header version or payload.
+8. Treat kid only as a lookup hint. A matching key identifier does not
+   confer trust or authority.
+
+Initial resource limits should be selected from measured target-device
+constraints and standardized signature sizes, not guessed and then frozen.
+The parser must be able to reject oversized input before allocating memory.
+A no-allocation or bounded-allocation parsing path is preferred.
+
+### 18.4 Algorithm and transition policy
+
+The COSE algorithm identifier is part of the signed protected data. The
+verifier must enforce an explicit allowlist and fail closed on unknown or
+disallowed algorithms. There is no fallback from a failed post-quantum
+signature to a classical signature unless a separately versioned policy
+explicitly requires and evaluates both.
+
+RFC 9964 defines COSE identifiers for ML-DSA-44, ML-DSA-65 and ML-DSA-87.
+This makes ML-DSA a concrete standards-based candidate, but does not settle
+which parameter set RR-001 should require. The project must compare security
+policy, verification cost, memory use, public-key and signature sizes,
+implementation audit status and independent interoperability. Hybrid
+signatures may be considered as a transition policy, but the exact meaning
+of hybrid acceptance (both required, either accepted, or role-separated
+endorsements) must be explicit; it must never be inferred from the mere
+presence of two signatures.
+
+### 18.5 Trust policy remains external
+
+The envelope carries cryptographic assertions. A separate trust-policy
+document or trust-store configuration defines:
+
+- trusted root keys and how they are provisioned offline;
+- authorized signer roles and scope;
+- required signature threshold and independence rules;
+- delegation, key rotation, expiry and revocation;
+- compromise response and historical validation rules; and
+- the evidence required to establish when a key was trusted.
+
+A signed creation timestamp is not trusted time. Long-term validation
+requires preserving relevant policy versions, public keys, delegation
+statements and revocation evidence alongside the archive or in a separately
+preserved trust-evidence package.
+
+### 18.6 Decision status and next validation work
+
+No COSE dependency, signature suite, envelope encoding or trust-policy
+format is added by this section. The proposal is to reuse COSE's established
+structures and restrict them for RR-001, rather than create a proprietary
+signature envelope.
+
+Before implementation, produce:
+- a precise CDDL/schema profile and byte-level external_aad constant;
+- deterministic-CBOR and malformed-input test vectors;
+- positive and negative detached-signature vectors for at least two
+  independent implementations;
+- a parser resource-limit and no_std/alloc assessment;
+- ML-DSA verification measurements on the intended constrained target; and
+- a threat-model review covering key substitution, duplicate signers,
+  downgrade, context confusion, replay and trust-policy rollback.
+
+The signature envelope authenticates the manifest header under a trust
+policy. It does not establish the factual truth of archive content, and it
+does not replace the archive Merkle proofs or parity recovery checks.
