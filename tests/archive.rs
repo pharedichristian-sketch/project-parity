@@ -1,7 +1,8 @@
 use rr001_core::{
     crc32c, encode_10_4, hash_leaf, hash_node, hash_parity_shard, hash_parity_tree_node,
     hash_stripe_commitment, hash_stripe_commitment_leaf, ArchiveVerificationError,
-    ArchiveVerificationSession, Digest, DigestState, StripeDescriptor, TOTAL_SHARDS,
+    ArchiveStripeVerificationContext, ArchiveVerificationSession, Digest, DigestState,
+    StripeDescriptor, TOTAL_SHARDS,
 };
 use sha2::{Digest as Sha2Digest, Sha256};
 
@@ -192,13 +193,15 @@ fn archive_session_verifies_complete_ordered_archive() {
 
     let first = session
         .verify_next_stripe::<RECORD_LEN, Sha256Provider>(
-            0,
             &mut damaged0,
             present0,
-            &stripe_commitment0,
-            &parity_proofs[0..1].concat(),
-            &commitments0,
-            proof_refs0,
+            &ArchiveStripeVerificationContext {
+                stripe_index: 0,
+                stripe_commitment: &stripe_commitment0,
+                parity_tree_proof: &parity_proofs[0..1],
+                expected_parity_commitments: &commitments0,
+                proofs: proof_refs0,
+            },
         )
         .unwrap();
 
@@ -210,13 +213,15 @@ fn archive_session_verifies_complete_ordered_archive() {
     let mut second = stripe1;
     let second_report = session
         .verify_next_stripe::<RECORD_LEN, Sha256Provider>(
-            1,
             &mut second,
             [true; TOTAL_SHARDS],
-            &stripe_commitment1,
-            &parity_proofs[1..2].concat(),
-            &commitments1,
-            proof_refs1,
+            &ArchiveStripeVerificationContext {
+                stripe_index: 1,
+                stripe_commitment: &stripe_commitment1,
+                parity_tree_proof: &parity_proofs[1..2],
+                expected_parity_commitments: &commitments1,
+                proofs: proof_refs1,
+            },
         )
         .unwrap();
     assert_eq!(second_report.recovery.recovered_data_records, 0);
@@ -254,13 +259,15 @@ fn archive_session_rejects_out_of_order_stripes_and_incomplete_finish() {
 
     assert_eq!(
         session.verify_next_stripe::<RECORD_LEN, Sha256Provider>(
-            1,
             &mut out_of_order,
             [true; TOTAL_SHARDS],
-            &stripe_commitment1,
-            &parity_proofs[1..2].concat(),
-            &commitments1,
-            proof_refs1,
+            &ArchiveStripeVerificationContext {
+                stripe_index: 1,
+                stripe_commitment: &stripe_commitment1,
+                parity_tree_proof: &parity_proofs[1..2],
+                expected_parity_commitments: &commitments1,
+                proofs: proof_refs1,
+            },
         ),
         Err(ArchiveVerificationError::UnexpectedStripe {
             expected: 0,
@@ -273,13 +280,15 @@ fn archive_session_rejects_out_of_order_stripes_and_incomplete_finish() {
     let forged_sibling = [[0x44; 32]];
     assert_eq!(
         session.verify_next_stripe::<RECORD_LEN, Sha256Provider>(
-            0,
             &mut bad_proof_stripe,
             [true; TOTAL_SHARDS],
-            &stripe_commitment0,
-            &forged_sibling,
-            &commitments0,
-            std::array::from_fn(|_| &[][..]),
+            &ArchiveStripeVerificationContext {
+                stripe_index: 0,
+                stripe_commitment: &stripe_commitment0,
+                parity_tree_proof: &forged_sibling,
+                expected_parity_commitments: &commitments0,
+                proofs: std::array::from_fn(|_| &[][..]),
+            },
         ),
         Err(ArchiveVerificationError::ParityCommitmentProof(
             rr001_core::ParityMerkleError::RootMismatch
@@ -292,13 +301,15 @@ fn archive_session_rejects_out_of_order_stripes_and_incomplete_finish() {
     let mut mismatched_stripe = stripe0;
     assert_eq!(
         session.verify_next_stripe::<RECORD_LEN, Sha256Provider>(
-            0,
             &mut mismatched_stripe,
             [true; TOTAL_SHARDS],
-            &stripe_commitment0,
-            &parity_proofs[0..1].concat(),
-            &mismatched_hashes,
-            std::array::from_fn(|_| &[][..]),
+            &ArchiveStripeVerificationContext {
+                stripe_index: 0,
+                stripe_commitment: &stripe_commitment0,
+                parity_tree_proof: &parity_proofs[0..1],
+                expected_parity_commitments: &mismatched_hashes,
+                proofs: std::array::from_fn(|_| &[][..]),
+            },
         ),
         Err(ArchiveVerificationError::StripeCommitmentMismatch)
     );
