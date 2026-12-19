@@ -66,6 +66,19 @@ jobs:
       - name: Build the isolated RustCrypto test harness
         run: cargo build --release --manifest-path interop/ml-dsa/Cargo.toml
 
+      - name: Independent Rust and Python trust-policy deterministic-CBOR agreement
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/rr001-policy-fixture"
+          mkdir -m 700 "$work"
+          python3 interop/ml-dsa/trust_policy_fixture.py "$work"
+          interop/ml-dsa/target/release/rr001-mldsa-interop policy-fixture "$work"
+          cmp "$work/python-policy-body.bin" "$work/rust-policy-body.bin"
+          cmp "$work/python-policy-digest.bin" "$work/rust-policy-digest.bin"
+          test "$(wc -c < "$work/python-policy-digest.bin")" -eq 32
+          echo "PASS: Python cbor2 and Rust ciborium produced byte-identical policy bodies and SHA-256 policy digests."
+
       - name: OpenSSL signs; independent CBOR encoders agree; RustCrypto verifies
         shell: bash
         run: |
