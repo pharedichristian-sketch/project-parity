@@ -157,7 +157,7 @@ impl<'a> ArchiveVerificationSession<'a> {
         };
         let calculated_commitment = hash_stripe_commitment_from_parity_hashes::<D>(
             &descriptor,
-            expected_parity_commitments,
+            context.expected_parity_commitments,
         )
         .map_err(ArchiveVerificationError::StripeCommitmentFormat)?;
         if &calculated_commitment != context.stripe_commitment {
