@@ -1,7 +1,6 @@
 use rr001_core::{
     hash_parity_shard, hash_stripe_commitment, verify_parity_shard, verify_stripe_commitment,
-    CommitmentError, Digest, DigestState,
-    FormatError, StripeDescriptor,
+    CommitmentError, Digest, DigestState, FormatError, StripeDescriptor,
 };
 use sha2::{Digest as Sha2Digest, Sha256};
 
@@ -212,13 +211,7 @@ fn individual_parity_commitment_verifies_and_rejects_tampering() {
         hash_parity_shard::<Sha256Provider>(&d.archive_id, d.stripe_index, 2, &p[2]).unwrap();
 
     assert_eq!(
-        verify_parity_shard::<Sha256Provider>(
-            &d.archive_id,
-            d.stripe_index,
-            2,
-            &p[2],
-            &expected
-        ),
+        verify_parity_shard::<Sha256Provider>(&d.archive_id, d.stripe_index, 2, &p[2], &expected),
         Ok(())
     );
 
@@ -254,13 +247,7 @@ fn individual_parity_commitment_binds_archive_stripe_and_position() {
         Err(CommitmentError::Mismatch)
     );
     assert_eq!(
-        verify_parity_shard::<Sha256Provider>(
-            &d.archive_id,
-            d.stripe_index,
-            1,
-            &p[2],
-            &expected
-        ),
+        verify_parity_shard::<Sha256Provider>(&d.archive_id, d.stripe_index, 1, &p[2], &expected),
         Err(CommitmentError::Mismatch)
     );
 }
