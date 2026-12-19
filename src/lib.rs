@@ -12,7 +12,10 @@ pub mod format;
 pub mod merkle;
 pub mod recovery;
 
-pub use archive::{\n    ArchiveVerificationError, ArchiveVerificationReport, ArchiveVerificationSession,\n};\npub use crc32c::{crc32c, validate_block_record, BlockRecordError, BlockRecordView};
+pub use archive::{
+    ArchiveVerificationError, ArchiveVerificationReport, ArchiveVerificationSession,
+};
+pub use crc32c::{crc32c, validate_block_record, BlockRecordError, BlockRecordView};
 pub use error::{CommitmentError, FormatError, MerkleError};
 pub use format::{
     hash_archive_id, hash_leaf, hash_node, hash_parity_shard, hash_stripe_commitment,
