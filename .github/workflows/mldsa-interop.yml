@@ -55,8 +55,13 @@ jobs:
           openssl version | grep -F "3.5.10"
           openssl list -signature-algorithms | grep -i "ML-DSA-65"
 
+      - name: Install Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - name: Install independent Python CBOR encoder
-        run: python3 -m pip install --disable-pip-version-check cbor2==5.6.5
+        run: python -m pip install --disable-pip-version-check cbor2==5.6.5
 
       - name: Build the isolated RustCrypto test harness
         run: cargo build --release --manifest-path interop/ml-dsa/Cargo.toml
