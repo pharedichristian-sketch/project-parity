@@ -1,8 +1,8 @@
 use rr001_core::{
     crc32c, encode_10_4, hash_leaf, hash_node, hash_parity_shard,
     recover_authenticated_block_record_stripe_10_4, recover_block_record_stripe_10_4,
-    recover_verified_block_record_stripe_10_4, Digest,
-    DigestState, StripeRecoveryError, VerifiedStripeRecoveryError, TOTAL_SHARDS,
+    recover_verified_block_record_stripe_10_4, Digest, DigestState, StripeRecoveryError,
+    VerifiedStripeRecoveryError, TOTAL_SHARDS,
 };
 use sha2::{Digest as Sha2Digest, Sha256};
 
@@ -191,17 +191,12 @@ fn merkle_root_rejects_crc_valid_forgery_when_exactly_ten_shards_survive() {
 }
 
 
-
-fn proof_for(
-    shards: &[[u8; RECORD_LEN]; TOTAL_SHARDS],
-    leaf_index: usize,
-) -> Vec<[u8; 32]> {
+fn proof_for(shards: &[[u8; RECORD_LEN]; TOTAL_SHARDS], leaf_index: usize) -> Vec<[u8; 32]> {
     let mut level: Vec<[u8; 32]> = shards
         .iter()
         .take(10)
         .map(|record| {
-            let sequence =
-                u32::from_be_bytes([record[32], record[33], record[34], record[35]]);
+            let sequence = u32::from_be_bytes([record[32], record[33], record[34], record[35]]);
             hash_leaf::<Sha256Provider>(
                 &record[..32].try_into().unwrap(),
                 sequence,
@@ -303,7 +298,6 @@ fn authenticated_recovery_rejects_when_total_erasures_exceed_budget() {
     );
 }
 
-
 #[test]
 fn verified_recovery_accepts_only_records_bound_to_trusted_archive_root() {
     let archive_id = [0xA1; 32];
@@ -313,8 +307,7 @@ fn verified_recovery_accepts_only_records_bound_to_trusted_archive_root() {
     let commitments = parity_commitments(&original, &archive_id, stripe_index);
     let proof_storage: Vec<Vec<[u8; 32]>> =
         (0..10).map(|index| proof_for(&original, index)).collect();
-    let proofs: [&[[u8; 32]]; 10] =
-        std::array::from_fn(|index| proof_storage[index].as_slice());
+    let proofs: [&[[u8; 32]]; 10] = std::array::from_fn(|index| proof_storage[index].as_slice());
 
     let mut damaged = original;
     damaged[3][44] ^= 0x22; // CRC triage marks this data record as an erasure.
