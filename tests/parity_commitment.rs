@@ -1,0 +1,126 @@
+use rr001_core::{
+    hash_stripe_commitment, Digest, DigestState, FormatError, StripeDescriptor,
+};
+use sha2::{Digest as Sha2Digest, Sha256};
+
+struct Sha256Provider;
+struct Sha256State(Sha256);
+
+impl Digest for Sha256Provider {
+    type State = Sha256State;
+
+    fn new() -> Self::State {
+        Sha256State(Sha256::new())
+    }
+}
+
+impl DigestState for Sha256State {
+    fn update(&mut self, bytes: &[u8]) {
+        Sha2Digest::update(&mut self.0, bytes);
+    }
+
+    fn finalize(self) -> [u8; 32] {
+        let digest = Sha2Digest::finalize(self.0);
+        let mut output = [0u8; 32];
+        output.copy_from_slice(&digest);
+        output
+    }
+}
+
+fn descriptor() -> StripeDescriptor {
+    StripeDescriptor {
+        archive_id: [0x5A; 32],
+        stripe_index: 7,
+        data_shards: 10,
+        parity_shards: 4,
+        shard_len: 16,
+        original_data_bytes: 160,
+    }
+}
+
+fn parity() -> [[u8; 16]; 4] {
+    let mut shards = [[0u8; 16]; 4];
+    for (index, shard) in shards.iter_mut().enumerate() {
+        for (byte_index, byte) in shard.iter_mut().enumerate() {
+            *byte = (index as u8)
+                .wrapping_mul(31)
+                .wrapping_add((byte_index as u8).wrapping_mul(11));
+        }
+    }
+    shards
+}
+
+fn refs(shards: &[[u8; 16]; 4]) -> [&[u8]; 4] {
+    [
+        &shards[0],
+        &shards[1],
+        &shards[2],
+        &shards[3],
+    ]
+}
+
+#[test]
+fn stripe_commitment_is_deterministic() {
+    let d = descriptor();
+    let p = parity();
+    let first = hash_stripe_commitment::<Sha256Provider>(&d, &refs(&p)).unwrap();
+    let second = hash_stripe_commitment::<Sha256Provider>(&d, &refs(&p)).unwrap();
+    assert_eq!(first, second);
+}
+
+#[test]
+fn stripe_commitment_binds_parity_bytes_and_order() {
+    let d = descriptor();
+    let p = parity();
+    let original = hash_stripe_commitment::<Sha256Provider>(&d, &refs(&p)).unwrap();
+
+    let mut changed = p;
+    changed[1][3] ^= 0x80;
+    assert_ne!(
+        original,
+        hash_stripe_commitment::<Sha256Provider>(&d, &refs(&changed)).unwrap()
+    );
+
+    let reordered = [&p[1][..], &p[0][..], &p[2][..], &p[3][..]];
+    assert_ne!(
+        original,
+        hash_stripe_commitment::<Sha256Provider>(&d, &reordered).unwrap()
+    );
+}
+
+#[test]
+fn stripe_commitment_binds_descriptor_fields() {
+    let p = parity();
+    let original = hash_stripe_commitment::<Sha256Provider>(&descriptor(), &refs(&p)).unwrap();
+
+    let mut changed = descriptor();
+    changed.stripe_index += 1;
+    assert_ne!(
+        original,
+        hash_stripe_commitment::<Sha256Provider>(&changed, &refs(&p)).unwrap()
+    );
+
+    let mut changed = descriptor();
+    changed.original_data_bytes -= 1;
+    assert_ne!(
+        original,
+        hash_stripe_commitment::<Sha256Provider>(&changed, &refs(&p)).unwrap()
+    );
+}
+
+#[test]
+fn stripe_commitment_rejects_wrong_parity_count_and_length() {
+    let d = descriptor();
+    let p = parity();
+    assert_eq!(
+        hash_stripe_commitment::<Sha256Provider>(&d, &refs(&p)[..3]),
+        Err(FormatError::InvalidStripeParameters)
+    );
+
+    let short = [0u8; 15];
+    let wrong_length = [&p[0][..], &p[1][..], &p[2][..], &short[..]];
+    assert_eq!(
+        hash_stripe_commitment::<Sha256Provider>(&d, &wrong_length),
+        Err(FormatError::InvalidShardLength)
+    );
+}
