@@ -202,3 +202,110 @@ pub fn recover_10_4<const L: usize>(
     }
     Ok(())
 }
+
+
+/// Failure while triaging and recovering a stripe of physical data records.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StripeRecoveryError {
+    Recovery(RecoveryError),
+    ArchiveIdMismatch,
+    SequenceMismatch { data_index: usize },
+}
+
+impl From<RecoveryError> for StripeRecoveryError {
+    fn from(value: RecoveryError) -> Self {
+        Self::Recovery(value)
+    }
+}
+
+/// Summary of a successful block-record stripe recovery.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StripeRecoveryReport {
+    /// Number of data records rejected by CRC or metadata triage and rebuilt.
+    pub recovered_data_records: u8,
+    /// Number of unavailable parity shards reconstructed.
+    pub recovered_parity_shards: u8,
+}
+
+/// Triage, reconstruct, and revalidate one RS(14,10) stripe.
+///
+/// The first ten shards must contain complete, fixed-length physical block
+/// records (Archive_ID || Sequence || Length || Payload || CRC-32C).
+/// The final four shards are raw Reed-Solomon parity bytes, not block records.
+/// All fourteen shard buffers must have the same length.
+///
+/// Data records that are absent, structurally invalid, CRC-invalid, bound to a
+/// different archive, or carry an unexpected sequence are treated as erasures.
+/// Parity availability is supplied by the caller; parity integrity must be
+/// protected by a separately specified parity commitment or trusted storage
+/// metadata. After reconstruction, all ten data records are validated again.
+///
+/// This function does not authenticate the recovered archive. The caller MUST
+/// subsequently verify the reconstructed payloads against the trusted
+/// RR-001 Merkle root.
+pub fn recover_block_record_stripe_10_4<const L: usize>(
+    shards: &mut [[u8; L]; TOTAL_SHARDS],
+    present: [bool; TOTAL_SHARDS],
+    expected_archive_id: &[u8; 32],
+    first_sequence: u32,
+) -> Result<StripeRecoveryReport, StripeRecoveryError> {
+    let mut usable = present;
+    let mut rejected_data = 0u8;
+    let mut unavailable_parity = 0u8;
+
+    for data_index in 0..DATA_SHARDS {
+        if !present[data_index] {
+            rejected_data += 1;
+            continue;
+        }
+
+        let expected_sequence = first_sequence
+            .checked_add(data_index as u32)
+            .ok_or(StripeRecoveryError::SequenceMismatch { data_index })?;
+
+        let valid = match crate::validate_block_record(&shards[data_index]) {
+            Ok(record) => {
+                if record.archive_id != expected_archive_id {
+                    return Err(StripeRecoveryError::ArchiveIdMismatch);
+                }
+                if record.sequence != expected_sequence {
+                    return Err(StripeRecoveryError::SequenceMismatch { data_index });
+                }
+                true
+            }
+            Err(_) => false,
+        };
+
+        if !valid {
+            usable[data_index] = false;
+            rejected_data += 1;
+        }
+    }
+
+    for parity_index in 0..PARITY_SHARDS {
+        if !present[DATA_SHARDS + parity_index] {
+            unavailable_parity += 1;
+        }
+    }
+
+    recover_10_4(shards, usable)?;
+
+    for data_index in 0..DATA_SHARDS {
+        let record = crate::validate_block_record(&shards[data_index])
+            .map_err(|_| StripeRecoveryError::Recovery(RecoveryError::InconsistentShard))?;
+        if record.archive_id != expected_archive_id {
+            return Err(StripeRecoveryError::ArchiveIdMismatch);
+        }
+        let expected_sequence = first_sequence
+            .checked_add(data_index as u32)
+            .ok_or(StripeRecoveryError::SequenceMismatch { data_index })?;
+        if record.sequence != expected_sequence {
+            return Err(StripeRecoveryError::SequenceMismatch { data_index });
+        }
+    }
+
+    Ok(StripeRecoveryReport {
+        recovered_data_records: rejected_data,
+        recovered_parity_shards: unavailable_parity,
+    })
+}
