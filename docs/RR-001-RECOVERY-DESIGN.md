@@ -188,3 +188,65 @@ The integration tests cover CRC-detected damage, missing data and parity
 shards, excessive erasures, metadata mismatch, and a changed record whose CRC
 has been recomputed. These tests establish the behavior of the small
 RS(14,10) pipeline only, not the production RS(140,100) profile.
+
+
+## 12. Parity integrity commitment (implemented candidate)
+
+The prototype now includes a domain-separated cryptographic commitment for
+parity shards. This is an integrity mechanism only when the resulting
+commitment is obtained from a trusted manifest or other trusted channel.
+
+### 12.1 Canonical parity-shard hash
+
+For each parity shard, calculate:
+
+`SHA256(DOMAIN_PARITY || Archive_ID || Stripe_Index || Parity_Index || Shard_Length || Shard_Bytes)`
+
+Fields are encoded as follows:
+
+- `DOMAIN_PARITY`: 16 bytes, ASCII `PARITY_PAR_V1` followed by three NUL bytes.
+- `Archive_ID`: 32 bytes.
+- `Stripe_Index`: u64 big-endian.
+- `Parity_Index`: u16 big-endian, zero-based within the parity region.
+- `Shard_Length`: u32 big-endian.
+- `Shard_Bytes`: exactly the declared number of bytes.
+
+### 12.2 Canonical stripe commitment
+
+The stripe commitment is:
+
+`SHA256(DOMAIN_STRIPE || Descriptor || Parity_Hash_0 || ... || Parity_Hash_(m-1))`
+
+where `DOMAIN_STRIPE` is the exact 16-byte ASCII string
+`PARITY_STRIPE_V1`, and Descriptor is the concatenation:
+
+- Archive_ID (32 bytes)
+- Stripe_Index (u64 big-endian)
+- Data_Shard_Count k (u16 big-endian)
+- Parity_Shard_Count m (u16 big-endian)
+- Shard_Length (u32 big-endian)
+- Original_Data_Bytes (u64 big-endian)
+
+Parity hashes are included in ascending parity-index order. The implementation
+rejects zero data/parity counts, a parity count that does not match the supplied
+hash inputs, and shard lengths that differ from the descriptor.
+
+The descriptor and parity hashes are therefore bound to the commitment. A
+parity shard copied from another archive, stripe or parity position hashes
+differently. Reordering parity shards also changes the stripe commitment.
+
+### 12.3 Trust boundary and limitations
+
+The commitment does not authenticate itself. If an attacker can replace both
+parity bytes and the stripe commitment in an untrusted manifest, the attacker
+can create a new internally consistent pair. The stripe commitment must itself
+be bound by a trusted manifest signature, a separately trusted manifest hash,
+or another defined trust mechanism.
+
+The current API computes commitments; it does not yet parse a manifest, verify
+a manifest signature, or integrate parity-commitment verification into the
+recovery helper. The implementation is a candidate encoding pending review and
+frozen test vectors. It must not yet be treated as a released wire standard.
+
+Tests cover deterministic output, parity-byte mutation, parity reordering,
+descriptor mutation, parity-count mismatch and shard-length mismatch.
