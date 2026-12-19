@@ -84,7 +84,7 @@ Candidate role: optional third-party verification-only cross-check using public 
 5. Confirm both expose the same exact body-protected and signer-protected bytes.
 6. Verify the real signature independently and reject the malformed cases listed in `COSE-INTEROPERABILITY-TESTS.md`.
 
-No dummy, placeholder, zero-filled or fabricated signature values are permitted anywhere in the repository or CI fixtures. A COSE envelope test must contain a signature produced by a real implementation from a generated test key. The key and signature remain ephemeral CI artifacts unless a separately reviewed, provenance-documented test vector is intentionally published.
+No dummy, zero-filled or fabricated signature values are permitted anywhere in the repository or CI fixtures. A COSE envelope test must contain a signature produced by a real implementation from a generated test key. The key and signature remain ephemeral CI artifacts unless a separately reviewed, provenance-documented test vector is intentionally published.
 
 ### Stage B — Sig_structure agreement
 
@@ -144,7 +144,7 @@ The first structural test fixture may use `-49` to exercise the protected algori
 - No claim of FIPS 140-3 validation made.
 - No claim of independent security audit made for RustCrypto `ml-dsa`.
 - No claim that serializer defaults meet RR-001 deterministic encoding.
-- No dummy, placeholder, zero-filled or fabricated signature values are allowed in repository files or CI fixtures.
+- No dummy, zero-filled or fabricated signature values are allowed in repository files or CI fixtures.
 - No trust threshold, signer role or key lifecycle policy is defined here.
 
 ## 7. Acceptance gate
