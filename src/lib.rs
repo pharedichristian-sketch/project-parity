@@ -9,6 +9,7 @@ pub mod crc32c;
 pub mod error;
 pub mod format;
 pub mod merkle;
+pub mod recovery;
 
 pub use crc32c::{crc32c, validate_block_record, BlockRecordError, BlockRecordView};
 pub use error::{FormatError, MerkleError};
@@ -16,6 +17,7 @@ pub use format::{
     hash_archive_id, hash_leaf, hash_node, CanonicalMetadata, DOMAIN_LEAF, DOMAIN_META, DOMAIN_NODE,
 };
 pub use merkle::verify_proof;
+pub use recovery::{encode_10_4, recover_10_4, RecoveryError, DATA_SHARDS, PARITY_SHARDS, TOTAL_SHARDS};
 
 /// Incremental digest state used by the no_std core.
 pub trait DigestState {
