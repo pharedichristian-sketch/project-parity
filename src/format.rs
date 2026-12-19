@@ -1,4 +1,4 @@
-use crate::{Digest, DigestState, FormatError};
+use crate::{CommitmentError, Digest, DigestState, FormatError};
 
 /// 16-byte domain separator: "PARITY_META_V01\\0".
 pub const DOMAIN_META: [u8; 16] = *b"PARITY_META_V01\0";
@@ -170,11 +170,11 @@ pub fn verify_stripe_commitment<D: Digest>(
     descriptor: &StripeDescriptor,
     parity: &[&[u8]],
     expected: &[u8; 32],
-) -> Result<(), crate::CommitmentError> {
+) -> Result<(), CommitmentError> {
     let actual = hash_stripe_commitment::<D>(descriptor, parity)?;
     if &actual == expected {
         Ok(())
     } else {
-        Err(crate::CommitmentError::Mismatch)
+        Err(CommitmentError::Mismatch)
     }
 }
