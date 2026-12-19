@@ -1,5 +1,6 @@
 use rr001_core::{
-    hash_stripe_commitment, verify_stripe_commitment, CommitmentError, Digest, DigestState,
+    hash_parity_shard, hash_stripe_commitment, verify_parity_shard, verify_stripe_commitment,
+    CommitmentError, Digest, DigestState,
     FormatError, StripeDescriptor,
 };
 use sha2::{Digest as Sha2Digest, Sha256};
@@ -200,5 +201,66 @@ fn trusted_commitment_verifier_preserves_format_errors() {
     assert_eq!(
         verify_stripe_commitment::<Sha256Provider>(&d, &refs(&p), &expected),
         Err(CommitmentError::Format(FormatError::InvalidShardLength))
+    );
+}
+
+#[test]
+fn individual_parity_commitment_verifies_and_rejects_tampering() {
+    let d = descriptor();
+    let p = parity();
+    let expected =
+        hash_parity_shard::<Sha256Provider>(&d.archive_id, d.stripe_index, 2, &p[2]).unwrap();
+
+    assert_eq!(
+        verify_parity_shard::<Sha256Provider>(
+            &d.archive_id,
+            d.stripe_index,
+            2,
+            &p[2],
+            &expected
+        ),
+        Ok(())
+    );
+
+    let mut changed = p[2];
+    changed[0] ^= 0x40;
+    assert_eq!(
+        verify_parity_shard::<Sha256Provider>(
+            &d.archive_id,
+            d.stripe_index,
+            2,
+            &changed,
+            &expected
+        ),
+        Err(CommitmentError::Mismatch)
+    );
+}
+
+#[test]
+fn individual_parity_commitment_binds_archive_stripe_and_position() {
+    let d = descriptor();
+    let p = parity();
+    let expected =
+        hash_parity_shard::<Sha256Provider>(&d.archive_id, d.stripe_index, 2, &p[2]).unwrap();
+
+    assert_eq!(
+        verify_parity_shard::<Sha256Provider>(
+            &d.archive_id,
+            d.stripe_index + 1,
+            2,
+            &p[2],
+            &expected
+        ),
+        Err(CommitmentError::Mismatch)
+    );
+    assert_eq!(
+        verify_parity_shard::<Sha256Provider>(
+            &d.archive_id,
+            d.stripe_index,
+            1,
+            &p[2],
+            &expected
+        ),
+        Err(CommitmentError::Mismatch)
     );
 }
