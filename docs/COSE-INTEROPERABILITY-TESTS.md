@@ -161,7 +161,21 @@ Before the envelope profile is frozen:
 
 The implementations should not share the same COSE encoder/parser implementation. Record versions, build features, platform, and test-vector provenance. A single implementation passing self-tests is not interoperability evidence.
 
-## 7. Decision log
+## 7. Current executable harness (candidate, CI-gated)
+
+The isolated `interop/ml-dsa` harness now contains an executable Stage B candidate:
+
+- Rust/Ciborium encodes the five-element Sig_structure array.
+- Python/cbor2 independently encodes the same array using canonical CBOR.
+- The fixture contains the exact 140-byte output shape of `encode_manifest_header_v1`, the fixed body-protected content-type bytes, the 32-byte external AAD and a signer-protected map containing algorithm -49 plus an ephemeral-key-derived eight-byte kid.
+- OpenSSL and RustCrypto sign/verify the agreed Sig_structure in opposite directions.
+- Mutated detached-payload bytes and mutated signatures must be rejected.
+
+The harness is not a complete COSE_Sign envelope implementation. The two CBOR encoders receive the protected-header byte strings as inputs; the Python fixture independently derives the signer-protected map and checks the fixed body-protected bytes. The complete COSE parser/encoder, strict envelope validation and trust-policy evaluation remain separate gates.
+
+This executable harness is considered passing only when the GitHub Actions run for the exact commit containing these changes completes successfully. A successful build alone is insufficient.
+
+## 8. Decision log
 
 Not frozen:
 - signature algorithm and parameter set;
