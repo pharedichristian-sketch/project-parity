@@ -42,11 +42,11 @@ jobs:
           tar -xzf openssl-3.5.10.tar.gz
           cd openssl-3.5.10
           ./Configure linux-x86_64 no-shared no-tests no-docs \
-            --prefix="$RUNNER_TEMP/openssl-3.5.10" \
-            --openssldir="$RUNNER_TEMP/openssl-3.5.10/ssl"
+            --prefix="$RUNNER_TEMP/openssl-install-3.5.10" \
+            --openssldir="$RUNNER_TEMP/openssl-install-3.5.10/ssl"
           make -j2
           make install_sw
-          echo "$RUNNER_TEMP/openssl-3.5.10/bin" >> "$GITHUB_PATH"
+          echo "$RUNNER_TEMP/openssl-install-3.5.10/bin" >> "$GITHUB_PATH"
 
       - name: Confirm OpenSSL version and ML-DSA support
         run: |
