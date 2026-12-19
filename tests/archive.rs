@@ -287,6 +287,23 @@ fn archive_session_rejects_out_of_order_stripes_and_incomplete_finish() {
     );
     assert_eq!(bad_proof_stripe, stripe0);
 
+    let mut mismatched_hashes = commitments0;
+    mismatched_hashes[2][0] ^= 0x01;
+    let mut mismatched_stripe = stripe0;
+    assert_eq!(
+        session.verify_next_stripe::<RECORD_LEN, Sha256Provider>(
+            0,
+            &mut mismatched_stripe,
+            [true; TOTAL_SHARDS],
+            &stripe_commitment0,
+            &parity_proofs[0..1].concat(),
+            &mismatched_hashes,
+            std::array::from_fn(|_| &[][..]),
+        ),
+        Err(ArchiveVerificationError::StripeCommitmentMismatch)
+    );
+    assert_eq!(mismatched_stripe, stripe0);
+
     assert_eq!(
         session.finish(),
         Err(ArchiveVerificationError::IncompleteCoverage {
