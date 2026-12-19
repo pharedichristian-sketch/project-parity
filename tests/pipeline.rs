@@ -1,6 +1,7 @@
 use rr001_core::{
     crc32c, encode_10_4, hash_leaf, hash_node, hash_parity_shard,
-    recover_authenticated_block_record_stripe_10_4, recover_block_record_stripe_10_4,\n    recover_verified_block_record_stripe_10_4, Digest,
+    recover_authenticated_block_record_stripe_10_4, recover_block_record_stripe_10_4,
+    recover_verified_block_record_stripe_10_4, Digest,
     DigestState, StripeRecoveryError, VerifiedStripeRecoveryError, TOTAL_SHARDS,
 };
 use sha2::{Digest as Sha2Digest, Sha256};
@@ -231,7 +232,8 @@ fn proof_for(
     }
     proof
 }
-\nfn parity_commitments(
+
+fn parity_commitments(
     shards: &[[u8; RECORD_LEN]; TOTAL_SHARDS],
     archive_id: &[u8; 32],
     stripe_index: u64,
