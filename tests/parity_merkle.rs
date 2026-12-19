@@ -38,8 +38,12 @@ fn commitments() -> [[u8; 32]; 5] {
 
 fn levels() -> Vec<Vec<[u8; 32]>> {
     let commitments = commitments();
-    let mut levels = vec![(0..commitments.len())
-        .map(|i| hash_stripe_commitment_leaf::<Sha256Provider>(i as u64, &commitments[i]))
+    let mut levels = vec![commitments
+        .iter()
+        .enumerate()
+        .map(|(i, commitment)| {
+            hash_stripe_commitment_leaf::<Sha256Provider>(i as u64, commitment)
+        })
         .collect::<Vec<_>>()];
 
     while levels.last().unwrap().len() > 1 {
