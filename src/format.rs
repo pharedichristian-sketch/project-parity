@@ -312,7 +312,6 @@ pub fn hash_stripe_commitment_from_parity_hashes<D: Digest>(
     Ok(state.finalize())
 }
 
-
 /// Decode a manifest header v1, rejecting non-canonical or unsupported bytes.
 ///
 /// The decoder requires the exact fixed length, domain separator and format
