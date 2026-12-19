@@ -88,3 +88,36 @@ fn recomputed_crc_cannot_hide_inconsistent_surviving_shard() {
         Err(RecoveryError::InconsistentShard)
     );
 }
+
+fn decode_hex(value: &str) -> [u8; 32] {
+    let bytes = hex::decode(value).expect("valid hexadecimal vector");
+    let mut output = [0u8; 32];
+    output.copy_from_slice(&bytes);
+    output
+}
+
+#[test]
+fn rs_14_10_reference_encoding_vector() {
+    let mut shards = [[0u8; 32]; TOTAL_SHARDS];
+    for data in 0..10 {
+        for byte in 0..32 {
+            shards[data][byte] = (data as u8)
+                .wrapping_mul(29)
+                .wrapping_add((byte as u8).wrapping_mul(17))
+                .wrapping_add(3);
+        }
+    }
+
+    encode_10_4(&mut shards);
+
+    let expected = [
+        "49e105fb4002d549f9d1b8f426b8e98a7946f09fd2bab45ef089fd5ba37d8050",
+        "be39330c7ce5420a179743e3c31c64a5e639bde462453bf7ddbe778ddf6de65f",
+        "12287c78654cdb4a0d387ccc6667207e356d4e6bbb03b155271843078834d4bd",
+        "1ae290dfc8cc7f09914234c223ae1ef5ec3a5ed57ff86d7e69cfd638c291e4f0",
+    ];
+
+    for parity in 0..4 {
+        assert_eq!(shards[10 + parity], decode_hex(expected[parity]));
+    }
+}
