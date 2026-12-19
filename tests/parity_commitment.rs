@@ -258,7 +258,7 @@ fn individual_parity_commitment_binds_archive_stripe_and_position() {
 fn aggregate_from_individual_hashes_matches_aggregate_from_parity_bytes() {
     let descriptor = descriptor();
     let shards = parity();
-    let individual = std::array::from_fn(|index| {
+    let individual: [[u8; 32]; 4] = std::array::from_fn(|index| {
         hash_parity_shard::<Sha256Provider>(
             &descriptor.archive_id,
             descriptor.stripe_index,
