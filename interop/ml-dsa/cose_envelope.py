@@ -16,7 +16,7 @@ ML_DSA_65_SIGNATURE_BYTES = 3309
 def reject(label: str, encoded: bytes, directory: pathlib.Path) -> None:
     try:
         validate(encoded, directory)
-    except (ValueError, TypeError, cbor2.CBORDecodeError):
+    except (ValueError, TypeError):
         return
     raise SystemExit(f"negative envelope case was accepted: {label}")
 
