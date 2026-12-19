@@ -1,7 +1,7 @@
 use std::{env, error::Error, fs};
 
 use ml_dsa::{
-    Generate, MlDsa65, Signature, SigningKey, VerifyingKey,
+    Generate, Keypair, MlDsa65, Signature, SigningKey, VerifyingKey,
     pkcs8::{DecodePublicKey, EncodePublicKey},
     signature::{RandomizedSigner, Verifier, rand_core::OsRng},
 };
