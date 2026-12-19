@@ -34,7 +34,7 @@ Current contents:
 
 The Reed–Solomon implementation is currently a **small RS(14,10) reference prototype**, not the production RS(140,100) profile. Its deterministic parity vectors were independently calculated in a separate Python implementation of the specified field arithmetic and matrix formula, but have not yet been checked against an established third-party Reed–Solomon implementation. Do not treat this as independent library interoperability certification.
 
-The repository does not yet implement the complete archive recovery pipeline from block-record CRC triage through reconstruction and final Merkle-root acceptance. Manifest parsing, manifest signatures, storage drivers and archive migration are also outstanding.
+The repository now implements the small RS(14,10) block-record triage and reconstruction path. Final Merkle-root acceptance is still a caller responsibility and has not yet been wired into a complete archive-level API. Parity-shard integrity commitments, the production RS(140,100) profile, manifest parsing and signatures, storage drivers and archive migration remain outstanding.
 
 The core delegates SHA-256 to an implementation supplied by the caller. RR-001-M01 conformance requires SHA-256.
 
