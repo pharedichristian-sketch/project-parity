@@ -14,8 +14,8 @@ pub const DOMAIN_NODE: [u8; 16] = *b"PARITY_NODE_V01\0";
 ///
 /// The caller MUST supply NFC-normalized UTF-8. The timestamp field MUST use
 /// the profile's exact UTC form YYYY-MM-DDTHH:MM:SSZ. This initial core
-/// validates UTF-8 and field lengths, but deliberately does not implement
-/// Unicode normalization or calendar parsing.
+/// validates UTF-8 and field lengths, but does not implement Unicode
+/// normalization or calendar parsing.
 #[derive(Debug, Clone, Copy)]
 pub struct CanonicalMetadata<'a> {
     pub creator: &'a [u8],
@@ -45,15 +45,14 @@ pub fn hash_archive_id<D: Digest>(
         metadata.title,
         metadata.description,
     ];
-
-    let mut encoded = allocless::Buffer::new();
-    encoded.extend(&DOMAIN_META)?;
+    let mut state = D::new();
+    state.update(&DOMAIN_META);
     for field in fields {
         validate_utf8(field)?;
-        encoded.extend(&checked_len(field)?)?;
-        encoded.extend(field)?;
+        state.update(&checked_len(field)?);
+        state.update(field);
     }
-    Ok(D::sha256(encoded.as_slice()))
+    Ok(state.finalize())
 }
 
 /// Hash one canonical leaf: domain || Archive_ID || sequence || length || payload.
@@ -63,54 +62,20 @@ pub fn hash_leaf<D: Digest>(
     payload: &[u8],
 ) -> Result<[u8; 32], FormatError> {
     let payload_len = checked_len(payload)?;
-    let mut encoded = allocless::Buffer::new();
-    encoded.extend(&DOMAIN_LEAF)?;
-    encoded.extend(archive_id)?;
-    encoded.extend(&sequence.to_be_bytes())?;
-    encoded.extend(&payload_len)?;
-    encoded.extend(payload)?;
-    Ok(D::sha256(encoded.as_slice()))
+    let mut state = D::new();
+    state.update(&DOMAIN_LEAF);
+    state.update(archive_id);
+    state.update(&sequence.to_be_bytes());
+    state.update(&payload_len);
+    state.update(payload);
+    Ok(state.finalize())
 }
 
 /// Hash one internal node: domain || left child || right child.
 pub fn hash_node<D: Digest>(left: &[u8; 32], right: &[u8; 32]) -> [u8; 32] {
-    let mut encoded = [0u8; 80];
-    encoded[..16].copy_from_slice(&DOMAIN_NODE);
-    encoded[16..48].copy_from_slice(left);
-    encoded[48..80].copy_from_slice(right);
-    D::sha256(&encoded)
-}
-
-// Small stack-backed buffer. No allocator or heap is required.
-mod allocless {
-    use super::FormatError;
-
-    // Metadata and leaf payloads are variable-sized. To retain no_std and
-    // avoid an arbitrary fixed ceiling, hash them incrementally instead of
-    // collecting a complete encoding. This buffer is only used for bounded
-    // fixed prefixes in this module.
-    pub struct Buffer {
-        bytes: [u8; 128],
-        len: usize,
-    }
-
-    impl Buffer {
-        pub const fn new() -> Self {
-            Self { bytes: [0; 128], len: 0 }
-        }
-
-        pub fn extend(&mut self, input: &[u8]) -> Result<(), FormatError> {
-            let end = self.len.checked_add(input.len()).ok_or(FormatError::LengthOverflow)?;
-            if end > self.bytes.len() {
-                return Err(FormatError::LengthOverflow);
-            }
-            self.bytes[self.len..end].copy_from_slice(input);
-            self.len = end;
-            Ok(())
-        }
-
-        pub fn as_slice(&self) -> &[u8] {
-            &self.bytes[..self.len]
-        }
-    }
+    let mut state = D::new();
+    state.update(&DOMAIN_NODE);
+    state.update(left);
+    state.update(right);
+    state.finalize()
 }
