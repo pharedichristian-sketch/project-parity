@@ -1,3 +1,5 @@
+#![allow(clippy::needless_range_loop)]
+
 use rr001_core::{encode_10_4, recover_10_4, RecoveryError, TOTAL_SHARDS};
 
 fn fixture() -> [[u8; 32]; TOTAL_SHARDS] {
