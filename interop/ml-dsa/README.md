@@ -48,3 +48,10 @@ The workflow is `.github/workflows/mldsa-interop.yml`. It runs on changes to thi
 ## Independent COSE library gate
 
 The harness pins `coset = 0.4.2` and uses `CoseSign::from_tagged_slice` to parse the actual tagged envelope. It checks that the payload is detached, the body and signer unprotected maps are empty, protected-header byte strings are preserved exactly, and the signature is 3309 bytes for this ML-DSA-65 fixture. It then calls coset's detached `tbs_detached_data` method and compares the resulting bytes with the independently generated Python/Rust Sig_structure. Finally, `to_tagged_vec` must reproduce the exact original envelope bytes. This is a parser/serializer interoperability test, not a production trust decision or parser approval.
+
+
+## Two-signer COSE_Sign gate
+
+The CI workflow now generates two independent ephemeral OpenSSL ML-DSA-65 key pairs, derives each test kid from its actual public-key DER, sorts signers by unsigned lexicographic kid order, and creates a distinct deterministic detached Sig_structure for each signer. OpenSSL signs and verifies each entry. The resulting two-signature tagged COSE_Sign envelope is checked for detached payload, exact two-entry shape, empty unprotected maps, canonical protected maps, unique sorted kids and the expected signature length.
+
+The pinned Rust `coset` parser independently parses the two-signer envelope, checks both protected byte strings, reconstructs each signer's detached Sig_structure and requires byte-identical tagged-envelope round-trip. This is still a test-only interoperability gate: it does not define signer trust, authorization, threshold policy, key revocation or production identity.
