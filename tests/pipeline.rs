@@ -1,6 +1,6 @@
 use rr001_core::{
-    crc32c, encode_10_4, hash_leaf, hash_node, recover_block_record_stripe_10_4,
-    Digest, DigestState, StripeRecoveryError, TOTAL_SHARDS,
+    crc32c, encode_10_4, hash_leaf, hash_node, recover_block_record_stripe_10_4, Digest,
+    DigestState, StripeRecoveryError, TOTAL_SHARDS,
 };
 use sha2::{Digest as Sha2Digest, Sha256};
 
@@ -59,7 +59,10 @@ fn archive_root(shards: &[[u8; RECORD_LEN]; TOTAL_SHARDS]) -> [u8; 32] {
     for record in shards.iter().take(10) {
         let sequence = u32::from_be_bytes([record[32], record[33], record[34], record[35]]);
         let payload = &record[40..48];
-        level.push(hash_leaf::<Sha256Provider>(&record[..32].try_into().unwrap(), sequence, payload).unwrap());
+        level.push(
+            hash_leaf::<Sha256Provider>(&record[..32].try_into().unwrap(), sequence, payload)
+                .unwrap(),
+        );
     }
     while level.len() > 1 {
         let mut next = Vec::with_capacity((level.len() + 1) / 2);
@@ -175,8 +178,7 @@ fn merkle_root_rejects_crc_valid_forgery_when_exactly_ten_shards_survive() {
     let mut present = [true; TOTAL_SHARDS];
     present[10..].fill(false);
 
-    let report =
-        recover_block_record_stripe_10_4(&mut forged, present, &archive_id, 1200).unwrap();
+    let report = recover_block_record_stripe_10_4(&mut forged, present, &archive_id, 1200).unwrap();
 
     // Ten surviving data records define a valid RS codeword, so RS cannot
     // identify which record was maliciously changed. The trusted Merkle root
