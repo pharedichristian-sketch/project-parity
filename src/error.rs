@@ -5,6 +5,10 @@ pub enum FormatError {
     LengthOverflow,
     /// A metadata field is not valid UTF-8.
     InvalidUtf8,
+    /// Stripe dimensions or parity count are invalid.
+    InvalidStripeParameters,
+    /// A parity shard length differs from the descriptor.
+    InvalidShardLength,
 }
 
 /// Errors produced while verifying an RR-001-M01 Merkle proof.
