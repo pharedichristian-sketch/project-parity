@@ -247,10 +247,18 @@ can create a new internally consistent pair. The stripe commitment must itself
 be bound by a trusted manifest signature, a separately trusted manifest hash,
 or another defined trust mechanism.
 
-The current API computes commitments; it does not yet parse a manifest, verify
-a manifest signature, or integrate parity-commitment verification into the
-recovery helper. The implementation is a candidate encoding pending review and
-frozen test vectors. It must not yet be treated as a released wire standard.
+The core now exposes `verify_stripe_commitment`, which recomputes the
+commitment and compares it with an expected 32-byte value supplied by the
+caller. It distinguishes malformed input from a commitment mismatch. The
+expected value must come from a trusted manifest or equivalent trusted
+channel; this API does not parse manifests, verify signatures, or establish
+the trustworthiness of the expected value.
+
+Parity verification is not yet integrated into the recovery helper. Callers
+must explicitly verify parity before passing it to Reed–Solomon recovery.
+The encoding remains a candidate pending broader review and independent
+interoperability checks; it must not yet be treated as a released wire
+standard.
 
 A deterministic reference vector is frozen in
 `tests/parity_commitment.rs`. It was independently calculated with Python's
