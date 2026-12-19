@@ -31,3 +31,18 @@ impl From<FormatError> for MerkleError {
         Self::Format(error)
     }
 }
+
+/// Errors produced while verifying a trusted parity-stripe commitment.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CommitmentError {
+    /// The stripe descriptor or supplied parity shards are malformed.
+    Format(FormatError),
+    /// The calculated commitment differs from the trusted expected value.
+    Mismatch,
+}
+
+impl From<FormatError> for CommitmentError {
+    fn from(error: FormatError) -> Self {
+        Self::Format(error)
+    }
+}
