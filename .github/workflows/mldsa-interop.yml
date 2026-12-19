@@ -1,0 +1,132 @@
+name: RR-001 ML-DSA primitive interoperability
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "interop/ml-dsa/**"
+      - ".github/workflows/mldsa-interop.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "interop/ml-dsa/**"
+      - ".github/workflows/mldsa-interop.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cross-verify:
+    name: OpenSSL and RustCrypto ML-DSA-65 cross-verification
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install OpenSSL build prerequisites
+        run: sudo apt-get update && sudo apt-get install --yes build-essential perl curl
+
+      - name: Build pinned OpenSSL 3.5.10
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --fail --location --retry 3 \
+            https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz \
+            --output openssl-3.5.10.tar.gz
+          echo "809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03  openssl-3.5.10.tar.gz" | sha256sum --check
+          tar -xzf openssl-3.5.10.tar.gz
+          cd openssl-3.5.10
+          ./Configure linux-x86_64 no-shared no-tests no-docs \
+            --prefix="$RUNNER_TEMP/openssl-3.5.10" \
+            --openssldir="$RUNNER_TEMP/openssl-3.5.10/ssl"
+          make -j2
+          make install_sw
+          echo "$RUNNER_TEMP/openssl-3.5.10/bin" >> "$GITHUB_PATH"
+
+      - name: Confirm OpenSSL version and ML-DSA support
+        run: |
+          set -euo pipefail
+          openssl version
+          openssl version | grep -F "3.5.10"
+          openssl list -signature-algorithms | grep -i "ML-DSA-65"
+
+      - name: Build the isolated RustCrypto test harness
+        run: cargo build --release --manifest-path interop/ml-dsa/Cargo.toml
+
+      - name: OpenSSL signs and RustCrypto verifies
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/rr001-mldsa"
+          mkdir -m 700 "$work"
+          printf '%s' 'RR-001 ML-DSA primitive interoperability message v1' > "$work/message.bin"
+
+          openssl genpkey -algorithm ML-DSA-65 -out "$work/openssl-private.pem"
+          chmod 600 "$work/openssl-private.pem"
+          openssl pkey -in "$work/openssl-private.pem" -pubout -outform DER -out "$work/openssl-public.der"
+          openssl pkeyutl -sign -inkey "$work/openssl-private.pem" \
+            -in "$work/message.bin" -out "$work/openssl-signature.bin"
+
+          interop/ml-dsa/target/release/rr001-mldsa-interop verify \
+            "$work/openssl-public.der" "$work/message.bin" "$work/openssl-signature.bin"
+
+      - name: RustCrypto signs and OpenSSL verifies
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/rr001-mldsa"
+          interop/ml-dsa/target/release/rr001-mldsa-interop sign \
+            "$work/message.bin" "$work/rustcrypto-public.der" "$work/rustcrypto-signature.bin"
+
+          openssl pkeyutl -verify -pubin -keyform DER -inkey "$work/rustcrypto-public.der" \
+            -in "$work/message.bin" -sigfile "$work/rustcrypto-signature.bin"
+
+      - name: Reject mutated messages and signatures
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/rr001-mldsa"
+          python3 - "$work" <<'PY'
+          import pathlib
+          import sys
+
+          root = pathlib.Path(sys.argv[1])
+          message = bytearray((root / "message.bin").read_bytes())
+          message[0] ^= 1
+          (root / "mutated-message.bin").write_bytes(message)
+
+          signature = bytearray((root / "openssl-signature.bin").read_bytes())
+          signature[0] ^= 1
+          (root / "mutated-signature.bin").write_bytes(signature)
+          PY
+
+          if interop/ml-dsa/target/release/rr001-mldsa-interop verify \
+            "$work/openssl-public.der" "$work/mutated-message.bin" "$work/openssl-signature.bin"; then
+            echo "RustCrypto accepted a mutated message"
+            exit 1
+          fi
+
+          if interop/ml-dsa/target/release/rr001-mldsa-interop verify \
+            "$work/openssl-public.der" "$work/message.bin" "$work/mutated-signature.bin"; then
+            echo "RustCrypto accepted a mutated signature"
+            exit 1
+          fi
+
+          if openssl pkeyutl -verify -pubin -keyform DER -inkey "$work/rustcrypto-public.der" \
+            -in "$work/mutated-message.bin" -sigfile "$work/rustcrypto-signature.bin"; then
+            echo "OpenSSL accepted a mutated message"
+            exit 1
+          fi
+
+          if openssl pkeyutl -verify -pubin -keyform DER -inkey "$work/rustcrypto-public.der" \
+            -in "$work/message.bin" -sigfile "$work/mutated-signature.bin"; then
+            echo "OpenSSL accepted a mutated signature"
+            exit 1
+          fi
+
+          echo "PASS: both implementations rejected mutated messages and signatures"
