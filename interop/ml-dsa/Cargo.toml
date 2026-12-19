@@ -1,0 +1,8 @@
+[package]
+name = "rr001-mldsa-interop"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+ml-dsa = "=0.1.3"
