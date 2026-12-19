@@ -5,22 +5,23 @@ use rr001_core::{
 use sha2::{Digest as Sha2Digest, Sha256};
 
 struct Sha256Provider;
+struct Sha256State(Sha256);
 
 impl Digest for Sha256Provider {
-    type State = Sha256;
+    type State = Sha256State;
 
     fn new() -> Self::State {
-        Sha256::new()
+        Sha256State(Sha256::new())
     }
 }
 
-impl DigestState for Sha256 {
+impl DigestState for Sha256State {
     fn update(&mut self, bytes: &[u8]) {
-        Sha2Digest::update(self, bytes);
+        Sha2Digest::update(&mut self.0, bytes);
     }
 
     fn finalize(self) -> [u8; 32] {
-        let digest = Sha2Digest::finalize(self);
+        let digest = Sha2Digest::finalize(self.0);
         let mut output = [0u8; 32];
         output.copy_from_slice(&digest);
         output
