@@ -117,3 +117,29 @@ fn stripe_commitment_rejects_wrong_parity_count_and_length() {
         Err(FormatError::InvalidShardLength)
     );
 }
+
+#[test]
+fn stripe_commitment_rejects_empty_or_oversized_stripes() {
+    let p = parity();
+
+    let mut invalid = descriptor();
+    invalid.shard_len = 0;
+    assert_eq!(
+        hash_stripe_commitment::<Sha256Provider>(&invalid, &[&[], &[], &[], &[]]),
+        Err(FormatError::InvalidStripeParameters)
+    );
+
+    let mut invalid = descriptor();
+    invalid.original_data_bytes = 0;
+    assert_eq!(
+        hash_stripe_commitment::<Sha256Provider>(&invalid, &refs(&p)),
+        Err(FormatError::InvalidStripeParameters)
+    );
+
+    let mut invalid = descriptor();
+    invalid.original_data_bytes = 161;
+    assert_eq!(
+        hash_stripe_commitment::<Sha256Provider>(&invalid, &refs(&p)),
+        Err(FormatError::InvalidStripeParameters)
+    );
+}
