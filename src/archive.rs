@@ -72,7 +72,7 @@ impl<'a> ArchiveVerificationSession<'a> {
         if total_leaves > u64::from(u32::MAX) + 1 {
             return Err(ArchiveVerificationError::LeafCountExceedsSequenceSpace);
         }
-        if total_leaves % DATA_SHARDS as u64 != 0 {
+        if !total_leaves.is_multiple_of(DATA_SHARDS as u64) {
             return Err(ArchiveVerificationError::PartialFinalStripeUnsupported);
         }
 
