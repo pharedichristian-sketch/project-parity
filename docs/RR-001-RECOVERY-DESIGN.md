@@ -227,9 +227,13 @@ where `DOMAIN_STRIPE` is the exact 16-byte ASCII string
 - Shard_Length (u32 big-endian)
 - Original_Data_Bytes (u64 big-endian)
 
-Parity hashes are included in ascending parity-index order. The implementation
-rejects zero data/parity counts, a parity count that does not match the supplied
-hash inputs, and shard lengths that differ from the descriptor.
+Parity hashes are included in ascending parity-index order. The implementation rejects zero data/parity counts, zero shard length, zero
+original data bytes, an original-data byte count larger than
+k × Shard_Length, a parity count that does not match the supplied hash inputs,
+and shard lengths that differ from the descriptor. A shorter final stripe is
+represented by Original_Data_Bytes less than k × Shard_Length; unused data
+capacity is outside the original payload and must be handled consistently by
+the recovery layer.
 
 The descriptor and parity hashes are therefore bound to the commitment. A
 parity shard copied from another archive, stripe or parity position hashes
@@ -248,5 +252,12 @@ a manifest signature, or integrate parity-commitment verification into the
 recovery helper. The implementation is a candidate encoding pending review and
 frozen test vectors. It must not yet be treated as a released wire standard.
 
+A deterministic reference vector is frozen in
+`tests/parity_commitment.rs`. It was independently calculated with Python's
+standard SHA-256 implementation from the field encodings above; this is an
+independent implementation cross-check, not third-party Reed–Solomon
+interoperability evidence.
+
 Tests cover deterministic output, parity-byte mutation, parity reordering,
-descriptor mutation, parity-count mismatch and shard-length mismatch.
+descriptor mutation, parity-count mismatch, shard-length mismatch, and
+invalid stripe capacity.
