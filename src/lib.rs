@@ -14,7 +14,8 @@ pub mod parity_merkle;
 pub mod recovery;
 
 pub use archive::{
-    ArchiveVerificationError, ArchiveVerificationReport, ArchiveVerificationSession,
+    ArchiveStripeVerificationContext, ArchiveVerificationError, ArchiveVerificationReport,
+    ArchiveVerificationSession,
 };
 pub use crc32c::{crc32c, validate_block_record, BlockRecordError, BlockRecordView};
 pub use error::{CommitmentError, FormatError, MerkleError};
