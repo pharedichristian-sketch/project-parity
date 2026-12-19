@@ -55,7 +55,7 @@ A parser/encoder pair is not accepted merely because both can serialize a COSE o
 
 ### 3.1 OpenSSL 3.5
 
-OpenSSL 3.5 documentation describes ML-DSA-44, ML-DSA-65 and ML-DSA-87 key and signature operations in its default and FIPS providers. Its documented ML-DSA signature context-string parameter defaults to empty, matching the empty ML-DSA context requirement in the COSE registration.
+OpenSSL 3.5.10 is the current 3.5 LTS patch release identified during this assessment. Its documentation describes ML-DSA-44, ML-DSA-65 and ML-DSA-87 key and signature operations in its default and FIPS providers. The CI experiment should pin the OpenSSL source release and verify its published checksum rather than relying on the runner's system OpenSSL. Its documented ML-DSA signature context-string parameter defaults to empty, matching the empty ML-DSA context requirement in the COSE registration.
 
 Important distinction: the presence of an algorithm in an OpenSSL FIPS provider does not by itself establish that a particular installation, build, operating mode or use case is covered by a validated FIPS 140-3 module. Any compliance claim requires checking the exact validated module, certificate, security policy, configuration and operational environment.
 
@@ -77,14 +77,14 @@ Candidate role: optional third-party verification-only cross-check using public 
 
 ### Stage A — structural COSE tests (no cryptography)
 
-1. Construct a COSE_Sign object with the exact RR-001 protected-header byte strings and detached payload marker.
-2. Parse it with `coset`.
-3. Parse the same bytes with `PyCOSE`.
+1. Generate a fresh, ephemeral ML-DSA test key pair inside the CI job using the pinned OpenSSL build. Do not commit private keys, seeds or generated signature blobs.
+2. Construct the complete COSE_Sign object using a real signature over the exact deterministic Sig_structure bytes.
+3. Parse the same signed envelope with `coset` and `PyCOSE`.
 4. Re-encode with each implementation and compare against the RR-001 deterministic profile.
 5. Confirm both expose the same exact body-protected and signer-protected bytes.
-6. Reject the malformed cases listed in `COSE-INTEROPERABILITY-TESTS.md`.
+6. Verify the real signature independently and reject the malformed cases listed in `COSE-INTEROPERABILITY-TESTS.md`.
 
-No real signature is required at this stage. Use an explicitly marked placeholder signature byte string only for structural parser tests; never label it cryptographically valid.
+No dummy, placeholder, zero-filled or fabricated signature values are permitted anywhere in the repository or CI fixtures. A COSE envelope test must contain a signature produced by a real implementation from a generated test key. The key and signature remain ephemeral CI artifacts unless a separately reviewed, provenance-documented test vector is intentionally published.
 
 ### Stage B — Sig_structure agreement
 
@@ -96,7 +96,7 @@ Any disagreement blocks cryptographic integration. Do not work around it by sign
 
 ### Stage C — ML-DSA primitive cross-verification
 
-Use fixed, non-production test keys and published/recorded test-vector provenance.
+Generate fresh, non-production test keys inside CI for each run. Never commit private keys or seeds. If a stable public test vector is later published, include complete implementation provenance and independently validate it before committing.
 
 - OpenSSL signs; RustCrypto verifies.
 - RustCrypto signs; OpenSSL verifies.
@@ -144,7 +144,7 @@ The first structural test fixture may use `-49` to exercise the protected algori
 - No claim of FIPS 140-3 validation made.
 - No claim of independent security audit made for RustCrypto `ml-dsa`.
 - No claim that serializer defaults meet RR-001 deterministic encoding.
-- No signature bytes are fabricated or represented as valid test vectors.
+- No dummy, placeholder, zero-filled or fabricated signature values are allowed in repository files or CI fixtures.
 - No trust threshold, signer role or key lifecycle policy is defined here.
 
 ## 7. Acceptance gate
