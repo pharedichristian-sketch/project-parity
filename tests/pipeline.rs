@@ -21,8 +21,8 @@ fn make_record(archive_id: &[u8; 32], sequence: u32) -> [u8; RECORD_LEN] {
 
 fn fixture(archive_id: &[u8; 32], first_sequence: u32) -> [[u8; RECORD_LEN]; TOTAL_SHARDS] {
     let mut shards = [[0u8; RECORD_LEN]; TOTAL_SHARDS];
-    for index in 0..10 {
-        shards[index] = make_record(archive_id, first_sequence + index as u32);
+    for (index, shard) in shards.iter_mut().enumerate().take(10) {
+        *shard = make_record(archive_id, first_sequence + index as u32);
     }
     encode_10_4(&mut shards);
     shards
@@ -56,8 +56,8 @@ fn five_bad_or_missing_data_records_are_rejected() {
     let mut damaged = fixture(&archive_id, 200);
     let present = [true; TOTAL_SHARDS];
 
-    for index in 0..5 {
-        damaged[index][40] ^= 0x01;
+    for shard in damaged.iter_mut().take(5) {
+        shard[40] ^= 0x01;
     }
 
     assert_eq!(
