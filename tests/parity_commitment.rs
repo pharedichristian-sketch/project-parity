@@ -1,4 +1,7 @@
-use rr001_core::{\n    hash_stripe_commitment, verify_stripe_commitment, CommitmentError, Digest, DigestState,\n    FormatError, StripeDescriptor,\n};
+use rr001_core::{
+    hash_stripe_commitment, verify_stripe_commitment, CommitmentError, Digest, DigestState,
+    FormatError, StripeDescriptor,
+};
 use sha2::{Digest as Sha2Digest, Sha256};
 
 struct Sha256Provider;
