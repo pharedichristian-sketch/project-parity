@@ -30,7 +30,7 @@ pub fn verify_proof<D: Digest>(
     let mut proof_pos = 0usize;
 
     while width > 1 {
-        if index % 2 == 0 {
+        if index & 1 == 0 {
             if index + 1 < width {
                 let sibling = proof
                     .get(proof_pos)
