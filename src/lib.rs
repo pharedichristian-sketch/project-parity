@@ -20,11 +20,11 @@ pub use archive::{
 pub use crc32c::{crc32c, validate_block_record, BlockRecordError, BlockRecordView};
 pub use error::{CommitmentError, FormatError, MerkleError};
 pub use format::{
-    decode_manifest_header_v1, encode_manifest_header_v1, hash_archive_id, hash_leaf, hash_node, hash_parity_shard,
-    hash_stripe_commitment, hash_stripe_commitment_from_parity_hashes, verify_parity_shard,
-    verify_stripe_commitment, CanonicalMetadata, ManifestHeaderV1, StripeDescriptor, DOMAIN_LEAF,
-    DOMAIN_MANIFEST, DOMAIN_META, DOMAIN_NODE, DOMAIN_PARITY, DOMAIN_STRIPE,
-    MANIFEST_HEADER_V1_LEN, PROFILE_RS_14_10_V1,
+    decode_manifest_header_v1, encode_manifest_header_v1, hash_archive_id, hash_leaf, hash_node,
+    hash_parity_shard, hash_stripe_commitment, hash_stripe_commitment_from_parity_hashes,
+    verify_parity_shard, verify_stripe_commitment, CanonicalMetadata, ManifestHeaderV1,
+    StripeDescriptor, DOMAIN_LEAF, DOMAIN_MANIFEST, DOMAIN_META, DOMAIN_NODE, DOMAIN_PARITY,
+    DOMAIN_STRIPE, MANIFEST_HEADER_V1_LEN, PROFILE_RS_14_10_V1,
 };
 pub use merkle::verify_proof;
 pub use recovery::{
