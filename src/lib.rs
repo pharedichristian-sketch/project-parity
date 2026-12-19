@@ -19,10 +19,9 @@ pub use crc32c::{crc32c, validate_block_record, BlockRecordError, BlockRecordVie
 pub use error::{CommitmentError, FormatError, MerkleError};
 pub use format::{
     encode_manifest_header_v1, hash_archive_id, hash_leaf, hash_node, hash_parity_shard,
-    hash_stripe_commitment,
-    verify_parity_shard, verify_stripe_commitment, CanonicalMetadata, ManifestHeaderV1,
-    StripeDescriptor, MANIFEST_HEADER_V1_LEN, PROFILE_RS_14_10_V1,
-    DOMAIN_LEAF, DOMAIN_MANIFEST, DOMAIN_META, DOMAIN_NODE, DOMAIN_PARITY, DOMAIN_STRIPE,
+    hash_stripe_commitment, verify_parity_shard, verify_stripe_commitment, CanonicalMetadata,
+    ManifestHeaderV1, StripeDescriptor, DOMAIN_LEAF, DOMAIN_MANIFEST, DOMAIN_META, DOMAIN_NODE,
+    DOMAIN_PARITY, DOMAIN_STRIPE, MANIFEST_HEADER_V1_LEN, PROFILE_RS_14_10_V1,
 };
 pub use merkle::verify_proof;
 pub use recovery::{
