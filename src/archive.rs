@@ -5,8 +5,9 @@
 //! and stripes must be supplied exactly once in ascending order.
 
 use crate::{
-    recover_verified_block_record_stripe_10_4, verify_stripe_commitment_proof,
-    AuthenticatedStripeRecoveryReport, Digest, ParityMerkleError, VerifiedStripeContext,
+    hash_stripe_commitment_from_parity_hashes, recover_verified_block_record_stripe_10_4,
+    verify_stripe_commitment_proof, AuthenticatedStripeRecoveryReport, Digest, FormatError,
+    ParityMerkleError, StripeDescriptor, VerifiedStripeContext,
     VerifiedStripeRecoveryError, DATA_SHARDS, PARITY_SHARDS, TOTAL_SHARDS,
 };
 
@@ -23,6 +24,10 @@ pub enum ArchiveVerificationError {
     UnexpectedStripe { expected: u64, actual: u64 },
     /// A stripe commitment is not included in the trusted parity root.
     ParityCommitmentProof(ParityMerkleError),
+    /// The individual parity hashes do not match the proved stripe commitment.
+    StripeCommitmentMismatch,
+    /// The supplied shard dimensions cannot form a valid stripe descriptor.
+    StripeCommitmentFormat(FormatError),
     /// A stripe failed parity, recovery, record or Merkle verification.
     Stripe(VerifiedStripeRecoveryError),
     /// finish() was called before all expected stripes were verified.
@@ -126,6 +131,29 @@ impl<'a> ArchiveVerificationSession<'a> {
             self.parity_commitment_root,
         )
         .map_err(ArchiveVerificationError::ParityCommitmentProof)?;
+
+        let shard_len = u32::try_from(L)
+            .map_err(|_| ArchiveVerificationError::StripeCommitmentFormat(FormatError::InvalidShardLength))?;
+        let original_data_bytes = u64::try_from(L)
+            .ok()
+            .and_then(|length| length.checked_mul(DATA_SHARDS as u64))
+            .ok_or(ArchiveVerificationError::StripeCommitmentFormat(
+                FormatError::InvalidStripeParameters,
+            ))?;
+        let descriptor = StripeDescriptor {
+            archive_id: *self.archive_id,
+            stripe_index: self.next_stripe,
+            data_shards: DATA_SHARDS as u16,
+            parity_shards: PARITY_SHARDS as u16,
+            shard_len,
+            original_data_bytes,
+        };
+        let calculated_commitment =
+            hash_stripe_commitment_from_parity_hashes::<D>(&descriptor, expected_parity_commitments)
+                .map_err(ArchiveVerificationError::StripeCommitmentFormat)?;
+        if &calculated_commitment != stripe_commitment {
+            return Err(ArchiveVerificationError::StripeCommitmentMismatch);
+        }
 
         let first_sequence = self
             .next_stripe
