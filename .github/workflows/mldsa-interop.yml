@@ -120,7 +120,7 @@ jobs:
           rust_root = pathlib.Path(sys.argv[2])
 
           message = bytearray((openssl_root / "python-sig-structure.bin").read_bytes())
-          message[0] ^= 1
+          message[-1] ^= 1
           (openssl_root / "mutated-message.bin").write_bytes(message)
 
           signature = bytearray((openssl_root / "openssl-signature.bin").read_bytes())
@@ -128,7 +128,7 @@ jobs:
           (openssl_root / "mutated-signature.bin").write_bytes(signature)
 
           rust_message = bytearray((rust_root / "python-sig-structure.bin").read_bytes())
-          rust_message[0] ^= 1
+          rust_message[-1] ^= 1
           (rust_root / "mutated-message.bin").write_bytes(rust_message)
 
           rust_signature = bytearray((rust_root / "rustcrypto-signature.bin").read_bytes())
