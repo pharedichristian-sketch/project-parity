@@ -277,3 +277,38 @@ pub fn encode_manifest_header_v1(
     debug_assert_eq!(offset, MANIFEST_HEADER_V1_LEN);
     Ok(output)
 }
+
+
+/// Recompute a stripe commitment from its ordered individual parity hashes.
+///
+/// This is used when the parity hashes are obtained from a manifest index:
+/// it proves that the individual values supplied for shard authentication are
+/// exactly the values covered by the aggregate stripe commitment.
+pub fn hash_stripe_commitment_from_parity_hashes<D: Digest>(
+    descriptor: &StripeDescriptor,
+    parity_hashes: &[[u8; 32]],
+) -> Result<[u8; 32], FormatError> {
+    let stripe_capacity = u64::from(descriptor.data_shards) * u64::from(descriptor.shard_len);
+    if descriptor.data_shards == 0
+        || descriptor.parity_shards == 0
+        || descriptor.shard_len == 0
+        || descriptor.original_data_bytes == 0
+        || descriptor.original_data_bytes > stripe_capacity
+        || parity_hashes.len() != descriptor.parity_shards as usize
+    {
+        return Err(FormatError::InvalidStripeParameters);
+    }
+
+    let mut state = D::new();
+    state.update(&DOMAIN_STRIPE);
+    state.update(&descriptor.archive_id);
+    state.update(&descriptor.stripe_index.to_be_bytes());
+    state.update(&descriptor.data_shards.to_be_bytes());
+    state.update(&descriptor.parity_shards.to_be_bytes());
+    state.update(&descriptor.shard_len.to_be_bytes());
+    state.update(&descriptor.original_data_bytes.to_be_bytes());
+    for parity_hash in parity_hashes {
+        state.update(parity_hash);
+    }
+    Ok(state.finalize())
+}
