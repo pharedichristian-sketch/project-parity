@@ -349,3 +349,50 @@ unavailable parity shards, and rejection of a CRC-valid forged record whose
 proof does not match the trusted root. The rejection test also confirms the
 transactional no-mutation guarantee. These tests cover the small RS(14,10)
 profile only.
+
+
+### 12.6 Archive verification session
+
+The `ArchiveVerificationSession` coordinator adds archive-wide coverage
+checks around the verified-stripe API. It is allocation-free and retains only
+the trusted archive identifiers, expected leaf/stripe counts, the next
+required stripe index and aggregate counters.
+
+The first profile deliberately accepts only non-empty archives whose leaf
+count is an exact multiple of ten. It also enforces the RR-001-M01 u32 leaf
+sequence space, so the maximum representable leaf count is 2^32. Partial final
+stripes are rejected explicitly; no padding or synthetic-record convention is
+implied by this API.
+
+For each call to `verify_next_stripe`, the coordinator:
+
+1. Requires the supplied stripe index to equal the next expected index.
+2. Derives the first global sequence number from that index rather than
+   trusting a caller-supplied sequence.
+3. Authenticates the available parity shards against the trusted per-shard
+   commitments.
+4. Reconstructs and validates the ten block records.
+5. Verifies all ten leaf inclusion proofs against the session's same trusted
+   Archive_ID, leaf count and Merkle root.
+6. Advances its coverage cursor and counters only after the stripe succeeds.
+
+The session therefore prevents skipped, duplicated or out-of-order stripes
+within one verification run. `finish` returns an archive verification report
+only when every expected stripe has been accepted. A failed stripe does not
+advance the cursor; the verified-stripe recovery API also leaves that stripe's
+input buffers unchanged on failure.
+
+This is archive-level coverage orchestration, not yet a complete archive
+container or durable recovery workflow. It relies on the caller to obtain
+the Archive_ID, leaf count, Merkle root and per-stripe parity commitments from
+a trusted source, to preserve the returned/recovered shard data, and to
+supply the correct inclusion proofs. It does not parse or authenticate a
+manifest, write recovered records to durable storage, or support partial
+final stripes. The fixed-size verified-stripe candidate copy also consumes
+stack space proportional to fourteen shard lengths; deployments must budget
+and measure that memory.
+
+The new archive integration tests cover two-stripe success, damaged data
+recovery, rejection of a tampered parity shard, out-of-order stripe rejection,
+incomplete coverage, and unsupported archive shapes. This remains the
+RS(14,10) prototype profile, not a production deployment claim.
