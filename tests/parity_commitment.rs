@@ -59,6 +59,10 @@ fn stripe_commitment_is_deterministic() {
     let first = hash_stripe_commitment::<Sha256Provider>(&d, &refs(&p)).unwrap();
     let second = hash_stripe_commitment::<Sha256Provider>(&d, &refs(&p)).unwrap();
     assert_eq!(first, second);
+    assert_eq!(
+        hex::encode(first),
+        "0d3a19f2320cede3fa6136210c04966f8910098c91f9db33da9d834d73a5faad"
+    );
 }
 
 #[test]
