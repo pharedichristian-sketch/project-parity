@@ -1,8 +1,34 @@
 use rr001_core::{
-    crc32c, encode_10_4, recover_block_record_stripe_10_4, StripeRecoveryError, TOTAL_SHARDS,
+    crc32c, encode_10_4, hash_leaf, hash_node, recover_block_record_stripe_10_4,
+    Digest, DigestState, StripeRecoveryError, TOTAL_SHARDS,
 };
+use sha2::{Digest as Sha2Digest, Sha256};
 
 const RECORD_LEN: usize = 52;
+
+struct Sha256Provider;
+struct Sha256State(Sha256);
+
+impl Digest for Sha256Provider {
+    type State = Sha256State;
+
+    fn new() -> Self::State {
+        Sha256State(Sha256::new())
+    }
+}
+
+impl DigestState for Sha256State {
+    fn update(&mut self, bytes: &[u8]) {
+        Sha2Digest::update(&mut self.0, bytes);
+    }
+
+    fn finalize(self) -> [u8; 32] {
+        let digest = Sha2Digest::finalize(self.0);
+        let mut output = [0u8; 32];
+        output.copy_from_slice(&digest);
+        output
+    }
+}
 
 fn make_record(archive_id: &[u8; 32], sequence: u32) -> [u8; RECORD_LEN] {
     let mut record = [0u8; RECORD_LEN];
@@ -28,17 +54,34 @@ fn fixture(archive_id: &[u8; 32], first_sequence: u32) -> [[u8; RECORD_LEN]; TOT
     shards
 }
 
+fn archive_root(shards: &[[u8; RECORD_LEN]; TOTAL_SHARDS]) -> [u8; 32] {
+    let mut level = Vec::with_capacity(10);
+    for record in shards.iter().take(10) {
+        let sequence = u32::from_be_bytes([record[32], record[33], record[34], record[35]]);
+        let payload = &record[40..48];
+        level.push(hash_leaf::<Sha256Provider>(&record[..32].try_into().unwrap(), sequence, payload).unwrap());
+    }
+    while level.len() > 1 {
+        let mut next = Vec::with_capacity((level.len() + 1) / 2);
+        for pair in level.chunks(2) {
+            let right = pair.get(1).unwrap_or(&pair[0]);
+            next.push(hash_node::<Sha256Provider>(&pair[0], right));
+        }
+        level = next;
+    }
+    level[0]
+}
+
 #[test]
 fn crc_triage_and_rs_recovery_restore_data_records() {
     let archive_id = [0xA7; 32];
     let original = fixture(&archive_id, 1000);
+    let trusted_root = archive_root(&original);
     let mut damaged = original;
     let mut present = [true; TOTAL_SHARDS];
 
-    // A damaged CRC and a structurally unavailable record become erasures.
     damaged[1][43] ^= 0x40;
     present[6] = false;
-    // Two unavailable parity shards bring the total to four erasures.
     present[11] = false;
     present[13] = false;
 
@@ -48,6 +91,7 @@ fn crc_triage_and_rs_recovery_restore_data_records() {
     assert_eq!(report.recovered_data_records, 2);
     assert_eq!(report.recovered_parity_shards, 2);
     assert_eq!(damaged, original);
+    assert_eq!(archive_root(&damaged), trusted_root);
 }
 
 #[test]
@@ -74,7 +118,6 @@ fn valid_crc_does_not_make_a_modified_record_authentic() {
     let mut damaged = fixture(&archive_id, 500);
     damaged[0][41] ^= 0x80;
 
-    // An attacker can recompute the unkeyed CRC after changing a payload.
     let replacement = crc32c(&damaged[0][..48]);
     damaged[0][48..52].copy_from_slice(&replacement.to_be_bytes());
 
@@ -87,7 +130,7 @@ fn valid_crc_does_not_make_a_modified_record_authentic() {
 }
 
 #[test]
-fn wrong_archive_and_sequence_records_are_triaged_as_erasures() {
+fn wrong_archive_id_is_triaged_as_an_erasure() {
     let archive_id = [0xD1; 32];
     let original = fixture(&archive_id, 700);
     let mut damaged = original;
@@ -99,4 +142,46 @@ fn wrong_archive_and_sequence_records_are_triaged_as_erasures() {
 
     assert_eq!(report.recovered_data_records, 1);
     assert_eq!(damaged, original);
+}
+
+#[test]
+fn wrong_sequence_is_triaged_as_an_erasure() {
+    let archive_id = [0xE3; 32];
+    let original = fixture(&archive_id, 900);
+    let mut damaged = original;
+    damaged[4] = make_record(&archive_id, 123456);
+
+    let report =
+        recover_block_record_stripe_10_4(&mut damaged, [true; TOTAL_SHARDS], &archive_id, 900)
+            .unwrap();
+
+    assert_eq!(report.recovered_data_records, 1);
+    assert_eq!(damaged, original);
+}
+
+#[test]
+fn merkle_root_rejects_crc_valid_forgery_when_exactly_ten_shards_survive() {
+    let archive_id = [0xF4; 32];
+    let original = fixture(&archive_id, 1200);
+    let trusted_root = archive_root(&original);
+    let mut forged = original;
+
+    // Change a payload and recompute its unkeyed CRC. Then make all four
+    // parity shards unavailable, leaving exactly ten valid-CRC data records.
+    forged[2][42] ^= 0x55;
+    let replacement_crc = crc32c(&forged[2][..48]);
+    forged[2][48..52].copy_from_slice(&replacement_crc.to_be_bytes());
+
+    let mut present = [true; TOTAL_SHARDS];
+    present[10..].fill(false);
+
+    let report =
+        recover_block_record_stripe_10_4(&mut forged, present, &archive_id, 1200).unwrap();
+
+    // Ten surviving data records define a valid RS codeword, so RS cannot
+    // identify which record was maliciously changed. The trusted Merkle root
+    // is the independent acceptance gate.
+    assert_eq!(report.recovered_data_records, 0);
+    assert_eq!(report.recovered_parity_shards, 4);
+    assert_ne!(archive_root(&forged), trusted_root);
 }
