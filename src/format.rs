@@ -198,7 +198,6 @@ pub fn verify_stripe_commitment<D: Digest>(
     }
 }
 
-
 /// Domain separator for the candidate RR-001 manifest header encoding.
 pub const DOMAIN_MANIFEST: [u8; 16] = *b"PARITY_MAN_V1\0\0\0";
 
