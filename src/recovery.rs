@@ -403,25 +403,30 @@ impl From<crate::MerkleError> for VerifiedStripeRecoveryError {
 /// A successful return means all ten data records are individually bound to
 /// `expected_root`; callers must still verify that the supplied proof set
 /// covers the intended archive/stripe sequence range.
+pub struct VerifiedStripeContext<'a> {
+    pub expected_archive_id: &'a [u8; 32],
+    pub first_sequence: u32,
+    pub stripe_index: u64,
+    pub expected_parity_commitments: &'a [[u8; 32]; PARITY_SHARDS],
+    pub total_leaves: u64,
+    pub expected_root: &'a [u8; 32],
+    pub proofs: [&'a [[u8; 32]]; DATA_SHARDS],
+}
+
+/// Recover a stripe and verify all ten data records against a trusted root.
 pub fn recover_verified_block_record_stripe_10_4<const L: usize, D: Digest>(
     shards: &mut [[u8; L]; TOTAL_SHARDS],
     present: [bool; TOTAL_SHARDS],
-    expected_archive_id: &[u8; 32],
-    first_sequence: u32,
-    stripe_index: u64,
-    expected_parity_commitments: &[[u8; 32]; PARITY_SHARDS],
-    total_leaves: u64,
-    expected_root: &[u8; 32],
-    proofs: [&[[u8; 32]]; DATA_SHARDS],
+    context: &VerifiedStripeContext<'_>,
 ) -> Result<AuthenticatedStripeRecoveryReport, VerifiedStripeRecoveryError> {
     let mut candidate = *shards;
     let report = recover_authenticated_block_record_stripe_10_4::<L, D>(
         &mut candidate,
         present,
-        expected_archive_id,
-        first_sequence,
-        stripe_index,
-        expected_parity_commitments,
+        context.expected_archive_id,
+        context.first_sequence,
+        context.stripe_index,
+        context.expected_parity_commitments,
     )?;
 
     for data_index in 0..DATA_SHARDS {
@@ -432,12 +437,12 @@ pub fn recover_verified_block_record_stripe_10_4<const L: usize, D: Digest>(
         })?;
         let leaf_index = u64::from(record.sequence);
         crate::verify_proof::<D>(
-            expected_archive_id,
+            context.expected_archive_id,
             leaf_index,
-            total_leaves,
+            context.total_leaves,
             record.payload,
-            proofs[data_index],
-            expected_root,
+            context.proofs[data_index],
+            context.expected_root,
         )?;
     }
 
