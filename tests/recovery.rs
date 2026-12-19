@@ -1,6 +1,4 @@
-use rr001_core::{
-    encode_10_4, recover_10_4, RecoveryError, TOTAL_SHARDS,
-};
+use rr001_core::{encode_10_4, recover_10_4, RecoveryError, TOTAL_SHARDS};
 
 fn fixture() -> [[u8; 32]; TOTAL_SHARDS] {
     let mut shards = [[0u8; 32]; TOTAL_SHARDS];
@@ -20,8 +18,12 @@ fn fixture() -> [[u8; 32]; TOTAL_SHARDS] {
 fn every_erasure_pattern_up_to_four_recovers_exact_codeword() {
     let original = fixture();
     for mask in 0u16..(1u16 << TOTAL_SHARDS) {
-        if mask.count_ones() > 4 { continue; }
-        if mask == 0 { continue; }
+        if mask.count_ones() > 4 {
+            continue;
+        }
+        if mask == 0 {
+            continue;
+        }
         let mut damaged = original;
         let mut present = [true; TOTAL_SHARDS];
         for index in 0..TOTAL_SHARDS {
@@ -73,4 +75,14 @@ fn no_erasures_is_a_valid_noop_reconstruction() {
     let mut actual = original;
     recover_10_4(&mut actual, [true; TOTAL_SHARDS]).unwrap();
     assert_eq!(actual, original);
+}
+
+#[test]
+fn recomputed_crc_cannot_hide_inconsistent_surviving_shard() {
+    let mut shards = fixture();
+    shards[0][0] ^= 0x80;
+    assert_eq!(
+        recover_10_4(&mut shards, [true; TOTAL_SHARDS]),
+        Err(RecoveryError::InconsistentShard)
+    );
 }
