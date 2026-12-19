@@ -81,7 +81,7 @@ pub fn hash_node<D: Digest>(left: &[u8; 32], right: &[u8; 32]) -> [u8; 32] {
 }
 
 /// Domain separator for one parity shard commitment (16 bytes).
-pub const DOMAIN_PARITY: [u8; 16] = *b"PARITY_PAR_V1\\0\\0\\0";
+pub const DOMAIN_PARITY: [u8; 16] = *b"PARITY_PAR_V1\0\0\0";
 /// Domain separator for a stripe descriptor and its ordered parity commitments.
 pub const DOMAIN_STRIPE: [u8; 16] = *b"PARITY_STRIPE_V1";
 
@@ -124,8 +124,12 @@ pub fn hash_stripe_commitment<D: Digest>(
     descriptor: &StripeDescriptor,
     parity: &[&[u8]],
 ) -> Result<[u8; 32], FormatError> {
+    let stripe_capacity = u64::from(descriptor.data_shards) * u64::from(descriptor.shard_len);
     if descriptor.data_shards == 0
         || descriptor.parity_shards == 0
+        || descriptor.shard_len == 0
+        || descriptor.original_data_bytes == 0
+        || u64::from(descriptor.original_data_bytes as u32) > stripe_capacity
         || parity.len() != descriptor.parity_shards as usize
     {
         return Err(FormatError::InvalidStripeParameters);
