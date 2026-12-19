@@ -80,7 +80,6 @@ pub fn hash_node<D: Digest>(left: &[u8; 32], right: &[u8; 32]) -> [u8; 32] {
     state.finalize()
 }
 
-
 /// Domain separator for one parity shard commitment (16 bytes).
 pub const DOMAIN_PARITY: [u8; 16] = *b"PARITY_PAR_V1\\0\\0\\0";
 /// Domain separator for a stripe descriptor and its ordered parity commitments.
