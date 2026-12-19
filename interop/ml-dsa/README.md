@@ -18,7 +18,7 @@ The test message is a primitive-level input. This workflow does not yet claim CO
 - Private key material is not written by the RustCrypto harness.
 - The OpenSSL private key exists only in the ephemeral GitHub Actions runner workspace.
 - No private keys, seeds or generated signatures are committed to the repository.
-- The harness uses randomized (hedged) ML-DSA signing through RustCrypto and OpenSSL's ML-DSA implementation.
+- RustCrypto uses its `SigningKey` deterministic FIPS 204 `Signer` API; each test key is freshly generated from the runner's operating-system CSPRNG. OpenSSL uses its provider's signing behavior. This test checks signature interoperability, not equivalence of signing-randomness modes.
 
 ## Dependency and security boundary
 
