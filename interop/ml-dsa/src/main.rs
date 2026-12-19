@@ -174,6 +174,21 @@ fn run() -> Result<(), Box<dyn Error>> {
                 if reconstructed != expected_structure {
                     return Err("coset Sig_structure differs from fixture".into());
                 }
+
+                // Verify each OpenSSL-produced signature independently with RustCrypto.
+                let order_text = fs::read_to_string(directory.join("signer-order.txt"))?;
+                let source_index = order_text
+                    .lines()
+                    .nth(index)
+                    .ok_or("missing signer source index")?;
+                let public_der = fs::read(
+                    directory.join(format!("public-{source_index}.der"))
+                )?;
+                let verifying_key = VerifyingKey::<MlDsa65>::from_public_key_der(&public_der)?;
+                let decoded_signature = Signature::<MlDsa65>::try_from(
+                    signature.signature.as_slice()
+                )?;
+                verifying_key.verify(&reconstructed, &decoded_signature)?;
             }
 
             let roundtrip = parsed.to_tagged_vec()?;
