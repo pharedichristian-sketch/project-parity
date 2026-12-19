@@ -30,6 +30,7 @@ Current contents:
 - Domain-separated individual parity-shard and aggregate stripe commitments, with APIs to verify them against caller-supplied trusted commitments.
 - Authenticated RS(14,10) recovery that rejects parity shards whose individual commitments do not match and treats them as erasures.
 - Transactional stripe recovery that verifies every recovered data record against a trusted archive Merkle root using per-leaf inclusion proofs.
+- An allocation-free archive verification session that enforces ascending, gap-free stripe coverage and emits a success report only after every expected stripe is verified.
 - Exhaustive recovery tests for every erasure pattern of up to four positions in the 14-shard prototype, plus deterministic parity-output vectors.
 - GitHub Actions checks for formatting, Clippy, debug tests, no_std library compilation and release tests.
 
@@ -37,7 +38,7 @@ Current contents:
 
 The Reed–Solomon implementation is currently a **small RS(14,10) reference prototype**, not the production RS(140,100) profile. Its deterministic parity vectors were independently calculated in a separate Python implementation of the specified field arithmetic and matrix formula, but have not yet been checked against an established third-party Reed–Solomon implementation. Do not treat this as independent library interoperability certification.
 
-The repository now implements small-profile RS(14,10) block-record triage, reconstruction, individual parity authentication, and a transactional verified-stripe API. The verified-stripe API checks all ten data records against a caller-supplied trusted archive Merkle root using one inclusion proof per record; it leaves the caller's shard buffer unchanged if any stage fails. This is stripe-level verification, not yet a complete archive container, manifest parser/signature system, or storage workflow. The commitment encoding remains a candidate. The production RS(140,100) profile, frozen wire-standard commitment vectors, manifest parsing and signatures, storage drivers and archive migration remain outstanding.
+The repository now implements small-profile RS(14,10) block-record triage, reconstruction, individual parity authentication, and a transactional verified-stripe API. The verified-stripe API checks all ten data records against a caller-supplied trusted archive Merkle root using one inclusion proof per record; it leaves the caller's shard buffer unchanged if any stage fails. The archive verification session now coordinates complete archives made of full ten-record stripes. It enforces stripe order and coverage and aggregates recovery results, while each stripe is authenticated against the same trusted root. The initial coordinator rejects empty archives, partial final stripes and leaf counts outside the u32 sequence space. It does not authenticate or parse the manifest, persist output, or support arbitrary stripe profiles. The commitment encoding remains a candidate. The production RS(140,100) profile, partial-final-stripe semantics, frozen wire-standard commitment vectors, manifest parsing and signatures, storage drivers and archive migration remain outstanding.
 
 The core delegates SHA-256 to an implementation supplied by the caller. RR-001-M01 conformance requires SHA-256.
 
