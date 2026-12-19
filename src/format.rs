@@ -129,7 +129,7 @@ pub fn hash_stripe_commitment<D: Digest>(
         || descriptor.parity_shards == 0
         || descriptor.shard_len == 0
         || descriptor.original_data_bytes == 0
-        || u64::from(descriptor.original_data_bytes as u32) > stripe_capacity
+        || descriptor.original_data_bytes > stripe_capacity
         || parity.len() != descriptor.parity_shards as usize
     {
         return Err(FormatError::InvalidStripeParameters);
