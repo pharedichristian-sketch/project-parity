@@ -1,4 +1,4 @@
-use rr001_core::{hash_stripe_commitment, Digest, DigestState, FormatError, StripeDescriptor};
+use rr001_core::{\n    hash_stripe_commitment, verify_stripe_commitment, CommitmentError, Digest, DigestState,\n    FormatError, StripeDescriptor,\n};
 use sha2::{Digest as Sha2Digest, Sha256};
 
 struct Sha256Provider;
@@ -145,5 +145,57 @@ fn stripe_commitment_rejects_empty_or_oversized_stripes() {
     assert_eq!(
         hash_stripe_commitment::<Sha256Provider>(&invalid, &refs(&p)),
         Err(FormatError::InvalidStripeParameters)
+    );
+}
+
+#[test]
+fn trusted_commitment_verifier_accepts_matching_parity() {
+    let d = descriptor();
+    let p = parity();
+    let expected = hash_stripe_commitment::<Sha256Provider>(&d, &refs(&p)).unwrap();
+
+    assert_eq!(
+        verify_stripe_commitment::<Sha256Provider>(&d, &refs(&p), &expected),
+        Ok(())
+    );
+}
+
+#[test]
+fn trusted_commitment_verifier_rejects_changed_parity() {
+    let d = descriptor();
+    let p = parity();
+    let expected = hash_stripe_commitment::<Sha256Provider>(&d, &refs(&p)).unwrap();
+
+    let mut changed = p;
+    changed[2][9] ^= 0x01;
+    assert_eq!(
+        verify_stripe_commitment::<Sha256Provider>(&d, &refs(&changed), &expected),
+        Err(CommitmentError::Mismatch)
+    );
+}
+
+#[test]
+fn trusted_commitment_verifier_rejects_untrusted_expected_value() {
+    let d = descriptor();
+    let p = parity();
+    let mut wrong_expected = [0u8; 32];
+    wrong_expected[0] = 1;
+
+    assert_eq!(
+        verify_stripe_commitment::<Sha256Provider>(&d, &refs(&p), &wrong_expected),
+        Err(CommitmentError::Mismatch)
+    );
+}
+
+#[test]
+fn trusted_commitment_verifier_preserves_format_errors() {
+    let mut d = descriptor();
+    d.shard_len = 15;
+    let p = parity();
+    let expected = [0u8; 32];
+
+    assert_eq!(
+        verify_stripe_commitment::<Sha256Provider>(&d, &refs(&p), &expected),
+        Err(CommitmentError::Format(FormatError::InvalidShardLength))
     );
 }
