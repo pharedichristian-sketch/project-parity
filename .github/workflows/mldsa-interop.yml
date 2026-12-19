@@ -55,82 +55,106 @@ jobs:
           openssl version | grep -F "3.5.10"
           openssl list -signature-algorithms | grep -i "ML-DSA-65"
 
+      - name: Install independent Python CBOR encoder
+        run: python3 -m pip install --disable-pip-version-check cbor2==5.6.5
+
       - name: Build the isolated RustCrypto test harness
         run: cargo build --release --manifest-path interop/ml-dsa/Cargo.toml
 
-      - name: OpenSSL signs and RustCrypto verifies
+      - name: OpenSSL signs; independent CBOR encoders agree; RustCrypto verifies
         shell: bash
         run: |
           set -euo pipefail
           work="$RUNNER_TEMP/rr001-mldsa"
           mkdir -m 700 "$work"
-          printf '%s' 'RR-001 ML-DSA primitive interoperability message v1' > "$work/message.bin"
+          python3 interop/ml-dsa/cose_fixture.py init "$work"
 
           openssl genpkey -algorithm ML-DSA-65 -out "$work/openssl-private.pem"
           chmod 600 "$work/openssl-private.pem"
           openssl pkey -in "$work/openssl-private.pem" -pubout -outform DER -out "$work/openssl-public.der"
+
+          python3 interop/ml-dsa/cose_fixture.py signer "$work/openssl-public.der" "$work"
+          interop/ml-dsa/target/release/rr001-mldsa-interop sig-structure \
+            "$work/body-protected.bin" "$work/signer-protected.bin" \
+            "$work/external-aad.bin" "$work/manifest-header.bin" "$work/rust-sig-structure.bin"
+          cmp "$work/python-sig-structure.bin" "$work/rust-sig-structure.bin"
+
           openssl pkeyutl -sign -inkey "$work/openssl-private.pem" \
-            -in "$work/message.bin" -out "$work/openssl-signature.bin"
-
+            -in "$work/python-sig-structure.bin" -out "$work/openssl-signature.bin"
           interop/ml-dsa/target/release/rr001-mldsa-interop verify \
-            "$work/openssl-public.der" "$work/message.bin" "$work/openssl-signature.bin"
+            "$work/openssl-public.der" "$work/python-sig-structure.bin" "$work/openssl-signature.bin"
 
-      - name: RustCrypto deterministic signing and OpenSSL verification
+      - name: RustCrypto signs; independent CBOR encoders agree; OpenSSL verifies
         shell: bash
         run: |
           set -euo pipefail
           work="$RUNNER_TEMP/rr001-mldsa"
-          interop/ml-dsa/target/release/rr001-mldsa-interop sign \
-            "$work/message.bin" "$work/rustcrypto-public.der" "$work/rustcrypto-signature.bin"
+          rust_work="$work/rustcrypto"
+          mkdir -m 700 "$rust_work"
+          python3 interop/ml-dsa/cose_fixture.py init "$rust_work"
 
-          openssl pkeyutl -verify -pubin -keyform DER -inkey "$work/rustcrypto-public.der" \
-            -in "$work/message.bin" -sigfile "$work/rustcrypto-signature.bin"
+          interop/ml-dsa/target/release/rr001-mldsa-interop sign-sig-structure \
+            "$rust_work/body-protected.bin" "$rust_work/external-aad.bin" \
+            "$rust_work/manifest-header.bin" "$rust_work/rustcrypto-public.der" \
+            "$rust_work/rustcrypto-signer-protected.bin" "$rust_work/rustcrypto-sig-structure.bin" \
+            "$rust_work/rustcrypto-signature.bin"
 
-      - name: Reject mutated messages and signatures
+          python3 interop/ml-dsa/cose_fixture.py signer "$rust_work/rustcrypto-public.der" "$rust_work"
+          cmp "$rust_work/rustcrypto-signer-protected.bin" "$rust_work/signer-protected.bin"
+          cmp "$rust_work/rustcrypto-sig-structure.bin" "$rust_work/python-sig-structure.bin"
+
+          openssl pkeyutl -verify -pubin -keyform DER -inkey "$rust_work/rustcrypto-public.der" \
+            -in "$rust_work/python-sig-structure.bin" -sigfile "$rust_work/rustcrypto-signature.bin"
+
+      - name: Reject mutated Sig_structure messages and signatures
         shell: bash
         run: |
           set -euo pipefail
           work="$RUNNER_TEMP/rr001-mldsa"
-          python3 - "$work" <<'PY'
+          rust_work="$work/rustcrypto"
+          python3 - "$work" "$rust_work" <<'PY'
           import pathlib
           import sys
 
-          root = pathlib.Path(sys.argv[1])
-          message = bytearray((root / "message.bin").read_bytes())
+          openssl_root = pathlib.Path(sys.argv[1])
+          rust_root = pathlib.Path(sys.argv[2])
+
+          message = bytearray((openssl_root / "python-sig-structure.bin").read_bytes())
           message[0] ^= 1
-          (root / "mutated-message.bin").write_bytes(message)
+          (openssl_root / "mutated-message.bin").write_bytes(message)
 
-          openssl_signature = bytearray((root / "openssl-signature.bin").read_bytes())
-          openssl_signature[0] ^= 1
-          (root / "mutated-openssl-signature.bin").write_bytes(openssl_signature)
+          signature = bytearray((openssl_root / "openssl-signature.bin").read_bytes())
+          signature[0] ^= 1
+          (openssl_root / "mutated-signature.bin").write_bytes(signature)
 
-          rustcrypto_signature = bytearray((root / "rustcrypto-signature.bin").read_bytes())
-          rustcrypto_signature[0] ^= 1
-          (root / "mutated-rustcrypto-signature.bin").write_bytes(rustcrypto_signature)
+          rust_message = bytearray((rust_root / "python-sig-structure.bin").read_bytes())
+          rust_message[0] ^= 1
+          (rust_root / "mutated-message.bin").write_bytes(rust_message)
+
+          rust_signature = bytearray((rust_root / "rustcrypto-signature.bin").read_bytes())
+          rust_signature[0] ^= 1
+          (rust_root / "mutated-signature.bin").write_bytes(rust_signature)
           PY
 
           if interop/ml-dsa/target/release/rr001-mldsa-interop verify \
             "$work/openssl-public.der" "$work/mutated-message.bin" "$work/openssl-signature.bin"; then
-            echo "RustCrypto accepted a mutated message"
+            echo "RustCrypto accepted a mutated Sig_structure"
             exit 1
           fi
-
           if interop/ml-dsa/target/release/rr001-mldsa-interop verify \
-            "$work/openssl-public.der" "$work/message.bin" "$work/mutated-openssl-signature.bin"; then
-            echo "RustCrypto accepted a mutated signature"
+            "$work/openssl-public.der" "$work/python-sig-structure.bin" "$work/mutated-signature.bin"; then
+            echo "RustCrypto accepted a mutated ML-DSA signature"
+            exit 1
+          fi
+          if openssl pkeyutl -verify -pubin -keyform DER -inkey "$rust_work/rustcrypto-public.der" \
+            -in "$rust_work/mutated-message.bin" -sigfile "$rust_work/rustcrypto-signature.bin"; then
+            echo "OpenSSL accepted a mutated Sig_structure"
+            exit 1
+          fi
+          if openssl pkeyutl -verify -pubin -keyform DER -inkey "$rust_work/rustcrypto-public.der" \
+            -in "$rust_work/python-sig-structure.bin" -sigfile "$rust_work/mutated-signature.bin"; then
+            echo "OpenSSL accepted a mutated ML-DSA signature"
             exit 1
           fi
 
-          if openssl pkeyutl -verify -pubin -keyform DER -inkey "$work/rustcrypto-public.der" \
-            -in "$work/mutated-message.bin" -sigfile "$work/rustcrypto-signature.bin"; then
-            echo "OpenSSL accepted a mutated message"
-            exit 1
-          fi
-
-          if openssl pkeyutl -verify -pubin -keyform DER -inkey "$work/rustcrypto-public.der" \
-            -in "$work/message.bin" -sigfile "$work/mutated-rustcrypto-signature.bin"; then
-            echo "OpenSSL accepted a mutated signature"
-            exit 1
-          fi
-
-          echo "PASS: both implementations rejected mutated messages and signatures"
+          echo "PASS: both implementations rejected mutated Sig_structure messages and signatures"
