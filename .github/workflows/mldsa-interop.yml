@@ -75,7 +75,7 @@ jobs:
           interop/ml-dsa/target/release/rr001-mldsa-interop verify \
             "$work/openssl-public.der" "$work/message.bin" "$work/openssl-signature.bin"
 
-      - name: RustCrypto signs and OpenSSL verifies
+      - name: RustCrypto deterministic signing and OpenSSL verification
         shell: bash
         run: |
           set -euo pipefail
