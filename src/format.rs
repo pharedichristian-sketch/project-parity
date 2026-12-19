@@ -160,3 +160,21 @@ pub fn hash_stripe_commitment<D: Digest>(
 
     Ok(state.finalize())
 }
+
+/// Verify parity shards against a commitment obtained from a trusted source.
+///
+/// This authenticates the supplied parity bytes only relative to the
+/// externally trusted expected commitment. It does not establish trust in
+/// the source of that commitment.
+pub fn verify_stripe_commitment<D: Digest>(
+    descriptor: &StripeDescriptor,
+    parity: &[&[u8]],
+    expected: &[u8; 32],
+) -> Result<(), crate::CommitmentError> {
+    let actual = hash_stripe_commitment::<D>(descriptor, parity)?;
+    if &actual == expected {
+        Ok(())
+    } else {
+        Err(crate::CommitmentError::Mismatch)
+    }
+}
