@@ -9,6 +9,8 @@ pub enum FormatError {
     InvalidStripeParameters,
     /// A parity shard length differs from the descriptor.
     InvalidShardLength,
+    /// Fixed manifest header fields do not describe a supported v1 archive.
+    InvalidManifestHeader,
 }
 
 /// Errors produced while verifying an RR-001-M01 Merkle proof.
