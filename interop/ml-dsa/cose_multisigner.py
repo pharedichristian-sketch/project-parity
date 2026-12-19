@@ -110,7 +110,7 @@ def negative_tests(root: pathlib.Path) -> None:
 
     cases.append(("duplicate kid", cbor2.CBORTag(
         TAG, [body, unprotected, payload,
-              [signers[0], [signers[1][0], {}, signers[1][2]]]]
+              [signers[0], [signers[0][0], {}, signers[1][2]]]]
     )))
     cases.append(("unsorted signers", cbor2.CBORTag(
         TAG, [body, unprotected, payload, list(reversed(signers))]
