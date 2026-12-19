@@ -1,8 +1,8 @@
 use rr001_core::{
     crc32c, encode_10_4, hash_leaf, hash_node, hash_parity_shard, hash_parity_tree_node,
-    hash_stripe_commitment, hash_stripe_commitment_leaf, ArchiveVerificationError,
-    ArchiveStripeVerificationContext, ArchiveVerificationSession, Digest, DigestState,
-    StripeDescriptor, TOTAL_SHARDS,
+    hash_stripe_commitment, hash_stripe_commitment_leaf, ArchiveStripeVerificationContext,
+    ArchiveVerificationError, ArchiveVerificationSession, Digest, DigestState, StripeDescriptor,
+    TOTAL_SHARDS,
 };
 use sha2::{Digest as Sha2Digest, Sha256};
 
