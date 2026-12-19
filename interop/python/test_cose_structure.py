@@ -28,6 +28,13 @@ def encode_message(*, tag=98, payload=None, body_uhdr=None,
 
 
 def decode(encoded: bytes) -> SignMessage:
+    outer = cbor2.loads(encoded)
+    if not isinstance(outer, cbor2.CBORTag):
+        raise AssertionError(f"expected CBORTag, got {type(outer)!r}: {outer!r}")
+    if not isinstance(outer.value, list):
+        raise AssertionError(
+            f"expected tagged COSE array, got {type(outer.value)!r}: {outer.value!r}"
+        )
     return SignMessage.decode(encoded, allow_unknown_attributes=True)
 
 
@@ -59,21 +66,12 @@ def main() -> None:
     parsed = decode(valid)
     require_profile(parsed, valid)
 
-    # The parser must not normalize away non-minimal outer CBOR encodings.
     nonminimal_tag = bytes.fromhex("d90062") + valid[2:]
     must_reject("non-minimal tag encoding", nonminimal_tag)
-
-    # The detached payload slot must remain CBOR null.
     must_reject("embedded payload", encode_message(payload=DETACHED_PAYLOAD))
-
-    # Unprotected header maps are prohibited by this candidate profile.
     must_reject("body unprotected header", encode_message(body_uhdr={100: b"x"}))
     must_reject("signer unprotected header", encode_message(signer_uhdr={100: b"x"}))
-
-    # Empty signature arrays are structurally invalid for this profile.
     must_reject("empty signatures", encode_message(signatures=[]))
-
-    # Wrong tag and trailing bytes must not be accepted as the same envelope.
     must_reject("wrong COSE tag", encode_message(tag=97))
     must_reject("trailing bytes", valid + b"\x00")
 
