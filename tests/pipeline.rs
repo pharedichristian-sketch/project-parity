@@ -343,8 +343,7 @@ fn verified_recovery_rejects_crc_valid_forgery_without_mutating_input() {
     let commitments = parity_commitments(&original, &archive_id, stripe_index);
     let proof_storage: Vec<Vec<[u8; 32]>> =
         (0..10).map(|index| proof_for(&original, index)).collect();
-    let proofs: [&[[u8; 32]]; 10] =
-        std::array::from_fn(|index| proof_storage[index].as_slice());
+    let proofs: [&[[u8; 32]]; 10] = std::array::from_fn(|index| proof_storage[index].as_slice());
 
     let mut forged = original;
     forged[4][42] ^= 0x7B;
