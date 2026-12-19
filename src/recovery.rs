@@ -265,13 +265,7 @@ pub fn recover_block_record_stripe_10_4<const L: usize>(
 
         let valid = match crate::validate_block_record(&shards[data_index]) {
             Ok(record) => {
-                if record.archive_id != expected_archive_id {
-                    return Err(StripeRecoveryError::ArchiveIdMismatch);
-                }
-                if record.sequence != expected_sequence {
-                    return Err(StripeRecoveryError::SequenceMismatch { data_index });
-                }
-                true
+                record.archive_id == expected_archive_id && record.sequence == expected_sequence
             }
             Err(_) => false,
         };
