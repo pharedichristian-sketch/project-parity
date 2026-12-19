@@ -65,7 +65,7 @@ fn archive_root(shards: &[[u8; RECORD_LEN]; TOTAL_SHARDS]) -> [u8; 32] {
         );
     }
     while level.len() > 1 {
-        let mut next = Vec::with_capacity((level.len() + 1) / 2);
+        let mut next = Vec::with_capacity(level.len().div_ceil(2));
         for pair in level.chunks(2) {
             let right = pair.get(1).unwrap_or(&pair[0]);
             next.push(hash_node::<Sha256Provider>(&pair[0], right));
