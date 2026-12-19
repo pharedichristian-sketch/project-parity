@@ -23,7 +23,7 @@ pub use recovery::{
     encode_10_4, recover_10_4, recover_authenticated_block_record_stripe_10_4,
     recover_block_record_stripe_10_4, recover_verified_block_record_stripe_10_4,
     AuthenticatedStripeRecoveryReport, RecoveryError, StripeRecoveryError, StripeRecoveryReport,
-    VerifiedStripeRecoveryError, DATA_SHARDS, PARITY_SHARDS, TOTAL_SHARDS,
+    VerifiedStripeContext, VerifiedStripeRecoveryError, DATA_SHARDS, PARITY_SHARDS, TOTAL_SHARDS,
 };
 
 /// Incremental digest state used by the no_std core.
