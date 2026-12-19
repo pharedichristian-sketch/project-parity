@@ -1,4 +1,4 @@
-name: RR-001 ML-DSA primitive interoperability
+name: RR-001 detached COSE_Sign and ML-DSA interoperability
 
 on:
   push:
@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   cross-verify:
-    name: OpenSSL and RustCrypto ML-DSA-65 cross-verification
+    name: Detached COSE_Sign envelope and OpenSSL/RustCrypto ML-DSA-65 cross-verification
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -88,6 +88,13 @@ jobs:
             -in "$work/python-sig-structure.bin" -out "$work/openssl-signature.bin"
           interop/ml-dsa/target/release/rr001-mldsa-interop verify \
             "$work/openssl-public.der" "$work/python-sig-structure.bin" "$work/openssl-signature.bin"
+
+      - name: Build and validate a real detached COSE_Sign envelope
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/rr001-mldsa"
+          python3 interop/ml-dsa/cose_envelope.py \
+            "$work" "$work/openssl-signature.bin" "$work/openssl-detached-cose-sign.cbor"
 
       - name: RustCrypto signs; independent CBOR encoders agree; OpenSSL verifies
         shell: bash
