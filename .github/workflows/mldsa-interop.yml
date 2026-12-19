@@ -96,6 +96,18 @@ jobs:
           python3 interop/ml-dsa/cose_envelope.py \
             "$work" "$work/openssl-signature.bin" "$work/openssl-detached-cose-sign.cbor"
 
+      - name: Independent coset COSE_Sign parse, Sig_structure reconstruction and round-trip
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/rr001-mldsa"
+          interop/ml-dsa/target/release/rr001-mldsa-interop coset-check \
+            "$work/openssl-detached-cose-sign.cbor" \
+            "$work/body-protected.bin" "$work/signer-protected.bin" \
+            "$work/external-aad.bin" "$work/manifest-header.bin" \
+            "$work/python-sig-structure.bin" "$work/coset-roundtrip.cbor"
+          cmp "$work/openssl-detached-cose-sign.cbor" "$work/coset-roundtrip.cbor"
+
       - name: RustCrypto signs; independent CBOR encoders agree; OpenSSL verifies
         shell: bash
         run: |
