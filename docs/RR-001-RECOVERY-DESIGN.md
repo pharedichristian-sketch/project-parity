@@ -158,3 +158,33 @@ Before freezing the production profile, specify:
 - Whether parity shards receive their own Merkle commitments or are covered
   through a separate stripe-level integrity structure.
 - How manifests bind stripe layout and coding parameters.
+
+## 11. Executable RS(14,10) block-record pipeline
+
+The Rust prototype now includes `recover_block_record_stripe_10_4`. In this
+prototype, each of the ten systematic data shards contains one complete,
+fixed-length physical block record, including its CRC-32C. The four parity
+shards are raw Reed-Solomon parity bytes over those complete record byte
+strings; they are not parsed as block records.
+
+The helper performs the following operations:
+
+1. For each supplied data position, validate record length, CRC-32C, Archive_ID
+   and expected sequence number. Missing or rejected data records become
+   erasures.
+2. Use the caller-supplied availability flags for the four parity positions.
+3. Recover the stripe, rejecting more than four total erasures or an
+   inconsistent surviving codeword.
+4. Validate all ten reconstructed data records again, including Archive_ID
+   and sequence bindings.
+
+The helper reports the number of data records and parity shards reconstructed.
+It does not verify parity authenticity independently; parity commitments or
+trusted storage metadata remain an open design requirement. It also does not
+calculate or accept a Merkle root. The caller must verify the recovered archive
+against the trusted RR-001 Merkle root before accepting it.
+
+The integration tests cover CRC-detected damage, missing data and parity
+shards, excessive erasures, metadata mismatch, and a changed record whose CRC
+has been recomputed. These tests establish the behavior of the small
+RS(14,10) pipeline only, not the production RS(140,100) profile.
