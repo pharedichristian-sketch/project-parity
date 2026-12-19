@@ -112,11 +112,26 @@ by the configured stripe size and implementation buffers, not total archive
 size. Measure this property in CI benchmarks or a reproducible benchmark
 harness before making memory-efficiency claims.
 
-## 9. Open interoperability decisions
+## 9. Reference coding profile (prototype decision)
 
-Before freezing this profile, specify:
-- Exact GF(2^8) primitive polynomial and field-element convention.
-- Exact systematic generator matrix construction.
+The first executable reference profile, RS(14,10), uses:
+
+- GF(2^8) with polynomial 0x11D (x^8 + x^4 + x^3 + x^2 + 1).
+- Byte values 0..255 represent polynomial coefficients in the usual
+  low-degree-bit convention; field addition is bitwise XOR.
+- A systematic Cauchy generator matrix G = [I; C], with
+  C[p][d] = inverse(d XOR (10+p)), for p=0..3 and d=0..9.
+- The data coordinates 0..9 and parity coordinates 10..13 are disjoint,
+  giving the Cauchy matrix its MDS property.
+
+This is a prototype profile, not yet a frozen RR-001 interoperability profile.
+It must be accompanied by published deterministic encode vectors and checked
+against an independent implementation before being promoted. The production
+RS(140,100) profile must define its own exact matrix dimensions and vectors.
+
+## 10. Remaining interoperability decisions
+
+Before freezing the production profile, specify:
 - Exact shard descriptor byte encoding and commitment.
 - Maximum shard byte length and stripe count limits.
 - Empty archive and final partial stripe behavior.
