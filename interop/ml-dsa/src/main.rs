@@ -3,7 +3,7 @@ use std::{env, error::Error, fs};
 use ml_dsa::{
     Generate, Keypair, MlDsa65, Signature, SigningKey, VerifyingKey,
     pkcs8::{DecodePublicKey, EncodePublicKey},
-    signature::{RandomizedSigner, Verifier, rand_core::OsRng},
+    signature::{Signer, Verifier},
 };
 
 fn usage() -> &'static str {
@@ -21,9 +21,9 @@ fn run() -> Result<(), Box<dyn Error>> {
             let signing_key = SigningKey::<MlDsa65>::generate();
             let public_key_der = signing_key.verifying_key().to_public_key_der()?;
 
-            // Use the randomized (hedged) FIPS 204 signing interface.
-            let mut rng = OsRng;
-            let signature = signing_key.try_sign_with_rng(&mut rng, &message)?;
+            // RustCrypto's SigningKey implements the deterministic FIPS 204
+            // Signer variant. The test key itself is generated from the OS CSPRNG.
+            let signature = signing_key.try_sign(&message)?;
 
             fs::write(&args[3], public_key_der.as_bytes())?;
             fs::write(&args[4], signature.encode().as_slice())?;
