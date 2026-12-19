@@ -50,7 +50,6 @@ pub struct ArchiveVerificationReport {
     pub rejected_parity_shards: u64,
 }
 
-
 /// Proof and commitment inputs for one archive stripe.
 pub struct ArchiveStripeVerificationContext<'a> {
     pub stripe_index: u64,
