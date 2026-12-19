@@ -6,7 +6,8 @@
 
 use crate::{
     recover_verified_block_record_stripe_10_4, AuthenticatedStripeRecoveryReport, Digest,
-    VerifiedStripeContext, VerifiedStripeRecoveryError, DATA_SHARDS, PARITY_SHARDS, TOTAL_SHARDS,
+    verify_stripe_commitment_proof, ParityMerkleError, VerifiedStripeContext,
+    VerifiedStripeRecoveryError, DATA_SHARDS, PARITY_SHARDS, TOTAL_SHARDS,
 };
 
 /// Errors produced by archive-level verification.
@@ -20,6 +21,8 @@ pub enum ArchiveVerificationError {
     PartialFinalStripeUnsupported,
     /// The caller supplied a stripe other than the next required stripe.
     UnexpectedStripe { expected: u64, actual: u64 },
+    /// A stripe commitment is not included in the trusted parity root.
+    ParityCommitmentProof(ParityMerkleError),
     /// A stripe failed parity, recovery, record or Merkle verification.
     Stripe(VerifiedStripeRecoveryError),
     /// finish() was called before all expected stripes were verified.
@@ -51,6 +54,7 @@ pub struct ArchiveVerificationReport {
 pub struct ArchiveVerificationSession<'a> {
     archive_id: &'a [u8; 32],
     merkle_root: &'a [u8; 32],
+    parity_commitment_root: &'a [u8; 32],
     total_leaves: u64,
     expected_stripes: u64,
     next_stripe: u64,
@@ -65,6 +69,7 @@ impl<'a> ArchiveVerificationSession<'a> {
         archive_id: &'a [u8; 32],
         total_leaves: u64,
         merkle_root: &'a [u8; 32],
+        parity_commitment_root: &'a [u8; 32],
     ) -> Result<Self, ArchiveVerificationError> {
         if total_leaves == 0 {
             return Err(ArchiveVerificationError::EmptyArchive);
@@ -79,6 +84,7 @@ impl<'a> ArchiveVerificationSession<'a> {
         Ok(Self {
             archive_id,
             merkle_root,
+            parity_commitment_root,
             total_leaves,
             expected_stripes: total_leaves / DATA_SHARDS as u64,
             next_stripe: 0,
@@ -91,7 +97,8 @@ impl<'a> ArchiveVerificationSession<'a> {
     /// Authenticate and recover the next stripe, committing it only on success.
     ///
     /// Stripe indices are implicit in the session's required order. The
-    /// supplied commitments must be the trusted commitments for that stripe.
+    /// The stripe commitment must prove inclusion in the trusted parity root;
+    /// its per-shard commitments must then match the actual parity bytes.
     /// Each of the ten records must have a valid inclusion proof against the
     /// session's archive root.
     pub fn verify_next_stripe<const L: usize, D: Digest>(
@@ -99,6 +106,8 @@ impl<'a> ArchiveVerificationSession<'a> {
         stripe_index: u64,
         shards: &mut [[u8; L]; TOTAL_SHARDS],
         present: [bool; TOTAL_SHARDS],
+        stripe_commitment: &[u8; 32],
+        parity_tree_proof: &[[u8; 32]],
         expected_parity_commitments: &[[u8; 32]; PARITY_SHARDS],
         proofs: [&[[u8; 32]]; DATA_SHARDS],
     ) -> Result<AuthenticatedStripeRecoveryReport, ArchiveVerificationError> {
@@ -108,6 +117,15 @@ impl<'a> ArchiveVerificationSession<'a> {
                 actual: stripe_index,
             });
         }
+
+        verify_stripe_commitment_proof::<D>(
+            self.next_stripe,
+            self.expected_stripes,
+            stripe_commitment,
+            parity_tree_proof,
+            self.parity_commitment_root,
+        )
+        .map_err(ArchiveVerificationError::ParityCommitmentProof)?;
 
         let first_sequence = self
             .next_stripe
