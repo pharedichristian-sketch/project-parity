@@ -1,6 +1,7 @@
 use rr001_core::{
-    crc32c, encode_10_4, hash_leaf, hash_node, hash_parity_shard, ArchiveVerificationError,
-    ArchiveVerificationSession, Digest, DigestState, TOTAL_SHARDS,
+    crc32c, encode_10_4, hash_leaf, hash_node, hash_parity_shard, hash_parity_tree_node,
+    hash_stripe_commitment, hash_stripe_commitment_leaf, ArchiveVerificationError,
+    ArchiveVerificationSession, Digest, DigestState, StripeDescriptor, TOTAL_SHARDS,
 };
 use sha2::{Digest as Sha2Digest, Sha256};
 
@@ -124,6 +125,36 @@ fn parity_commitments(
     })
 }
 
+fn stripe_commitment(
+    shards: &[[u8; RECORD_LEN]; TOTAL_SHARDS],
+    archive_id: &[u8; 32],
+    stripe_index: u64,
+) -> [u8; 32] {
+    let descriptor = StripeDescriptor {
+        archive_id: *archive_id,
+        stripe_index,
+        data_shards: 10,
+        parity_shards: 4,
+        shard_len: RECORD_LEN as u32,
+        original_data_bytes: (10 * RECORD_LEN) as u64,
+    };
+    hash_stripe_commitment::<Sha256Provider>(
+        &descriptor,
+        &[&shards[10], &shards[11], &shards[12], &shards[13]],
+    )
+    .unwrap()
+}
+
+fn parity_tree_material(
+    commitment0: &[u8; 32],
+    commitment1: &[u8; 32],
+) -> ([u8; 32], [[u8; 32]; 2]) {
+    let leaf0 = hash_stripe_commitment_leaf::<Sha256Provider>(0, commitment0);
+    let leaf1 = hash_stripe_commitment_leaf::<Sha256Provider>(1, commitment1);
+    let root = hash_parity_tree_node::<Sha256Provider>(&leaf0, &leaf1);
+    (root, [leaf1, leaf0])
+}
+
 fn proofs_for_stripe(records: &[[u8; RECORD_LEN]], first_index: usize) -> [Vec<[u8; 32]>; 10] {
     std::array::from_fn(|offset| merkle_proof(records, first_index + offset))
 }
@@ -145,8 +176,13 @@ fn archive_session_verifies_complete_ordered_archive() {
     let proof_refs1 = std::array::from_fn(|i| proofs1[i].as_slice());
     let commitments0 = parity_commitments(&stripe0, &archive_id, 0);
     let commitments1 = parity_commitments(&stripe1, &archive_id, 1);
+    let stripe_commitment0 = stripe_commitment(&stripe0, &archive_id, 0);
+    let stripe_commitment1 = stripe_commitment(&stripe1, &archive_id, 1);
+    let (parity_root, parity_proofs) = parity_tree_material(&stripe_commitment0, &stripe_commitment1);
 
-    let mut session = ArchiveVerificationSession::new(&archive_id, LEAVES as u64, &root).unwrap();
+    let mut session = ArchiveVerificationSession::new(
+        &archive_id, LEAVES as u64, &root, &parity_root
+    ).unwrap();
 
     let mut damaged0 = stripe0;
     damaged0[3][44] ^= 0x31;
@@ -159,6 +195,8 @@ fn archive_session_verifies_complete_ordered_archive() {
             0,
             &mut damaged0,
             present0,
+            &stripe_commitment0,
+            &parity_proofs[0..1].concat(),
             &commitments0,
             proof_refs0,
         )
@@ -175,6 +213,10 @@ fn archive_session_verifies_complete_ordered_archive() {
             1,
             &mut second,
             [true; TOTAL_SHARDS],
+            &stripe_commitment1,
+            &parity_proofs[1..2].concat(),
+            &stripe_commitment1,
+            &parity_proofs[1..2].concat(),
             &commitments1,
             proof_refs1,
         )
@@ -203,7 +245,10 @@ fn archive_session_rejects_out_of_order_stripes_and_incomplete_finish() {
     let proofs1 = proofs_for_stripe(&records, 10);
     let proof_refs1 = std::array::from_fn(|i| proofs1[i].as_slice());
     let commitments1 = parity_commitments(&stripe1, &archive_id, 1);
-    let mut session = ArchiveVerificationSession::new(&archive_id, 20, &root).unwrap();
+    let stripe_commitment0 = stripe_commitment(&stripe0, &archive_id, 0);
+    let stripe_commitment1 = stripe_commitment(&stripe1, &archive_id, 1);
+    let (parity_root, parity_proofs) = parity_tree_material(&stripe_commitment0, &stripe_commitment1);
+    let mut session = ArchiveVerificationSession::new(&archive_id, 20, &root, &parity_root).unwrap();
     let mut out_of_order = stripe1;
 
     assert_eq!(
@@ -234,17 +279,18 @@ fn archive_session_rejects_out_of_order_stripes_and_incomplete_finish() {
 fn archive_session_rejects_unsupported_archive_shapes() {
     let archive_id = [0xF9; 32];
     let root = [0u8; 32];
+    let parity_root = [1u8; 32];
 
     assert_eq!(
-        ArchiveVerificationSession::new(&archive_id, 0, &root).err(),
+        ArchiveVerificationSession::new(&archive_id, 0, &root, &parity_root).err(),
         Some(ArchiveVerificationError::EmptyArchive)
     );
     assert_eq!(
-        ArchiveVerificationSession::new(&archive_id, 11, &root).err(),
+        ArchiveVerificationSession::new(&archive_id, 11, &root, &parity_root).err(),
         Some(ArchiveVerificationError::PartialFinalStripeUnsupported)
     );
     assert_eq!(
-        ArchiveVerificationSession::new(&archive_id, u64::from(u32::MAX) + 2, &root).err(),
+        ArchiveVerificationSession::new(&archive_id, u64::from(u32::MAX) + 2, &root, &parity_root).err(),
         Some(ArchiveVerificationError::LeafCountExceedsSequenceSpace)
     );
 }
