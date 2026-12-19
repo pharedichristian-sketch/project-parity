@@ -26,7 +26,7 @@ Current contents:
 - Merkle inclusion-proof verification with deterministic odd-width leaf duplication.
 - Frozen three-leaf interoperability vectors and malformed-proof tests.
 - CRC-32C standard check vector, block-record parsing, corruption detection and recomputed-CRC demonstration tests.
-- A fixed RS(14,10) prototype over GF(2^8), using a systematic Cauchy generator matrix.
+- A fixed RS(14,10) prototype over GF(2^8), using a systematic Cauchy generator matrix.\n- Domain-separated parity-shard and stripe commitments that bind parity bytes to archive, stripe and shard positions.
 - Exhaustive recovery tests for every erasure pattern of up to four positions in the 14-shard prototype, plus deterministic parity-output vectors.
 - GitHub Actions checks for formatting, Clippy, debug tests, no_std library compilation and release tests.
 
@@ -34,7 +34,7 @@ Current contents:
 
 The Reed–Solomon implementation is currently a **small RS(14,10) reference prototype**, not the production RS(140,100) profile. Its deterministic parity vectors were independently calculated in a separate Python implementation of the specified field arithmetic and matrix formula, but have not yet been checked against an established third-party Reed–Solomon implementation. Do not treat this as independent library interoperability certification.
 
-The repository now implements the small RS(14,10) block-record triage and reconstruction path. Final Merkle-root acceptance is still a caller responsibility and has not yet been wired into a complete archive-level API. Parity-shard integrity commitments, the production RS(140,100) profile, manifest parsing and signatures, storage drivers and archive migration remain outstanding.
+The repository now implements the small RS(14,10) block-record triage and reconstruction path. Final Merkle-root acceptance is still a caller responsibility and has not yet been wired into a complete archive-level API. Parity-shard and stripe commitment hashing is now implemented as a candidate encoding, but it is not yet integrated into recovery or a trusted manifest. The production RS(140,100) profile, frozen commitment vectors, manifest parsing and signatures, storage drivers and archive migration remain outstanding.
 
 The core delegates SHA-256 to an implementation supplied by the caller. RR-001-M01 conformance requires SHA-256.
 
