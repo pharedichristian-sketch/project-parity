@@ -130,6 +130,42 @@ jobs:
           openssl pkeyutl -verify -pubin -keyform DER -inkey "$rust_work/rustcrypto-public.der" \
             -in "$rust_work/python-sig-structure.bin" -sigfile "$rust_work/rustcrypto-signature.bin"
 
+      - name: Two-signer detached COSE_Sign ordering, verification and coset round-trip
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/rr001-mldsa-two-signer"
+          mkdir -m 700 "$work"
+          python3 interop/ml-dsa/cose_fixture.py init "$work"
+
+          for index in 0 1; do
+            openssl genpkey -algorithm ML-DSA-65 -out "$work/private-$index.pem"
+            chmod 600 "$work/private-$index.pem"
+            openssl pkey -in "$work/private-$index.pem" -pubout -outform DER \
+              -out "$work/public-$index.der"
+          done
+
+          python3 interop/ml-dsa/cose_multisigner.py prepare "$work"
+          mapfile -t order < "$work/signer-order.txt"
+          test "${#order[@]}" -eq 2
+          for index in 0 1; do
+            source="${order[$index]}"
+            openssl pkeyutl -sign -inkey "$work/private-$source.pem" \
+              -in "$work/signer-$index-sig-structure.bin" \
+              -out "$work/signer-$index-signature.bin"
+            openssl pkeyutl -verify -pubin -keyform DER \
+              -inkey "$work/public-$source.der" \
+              -in "$work/signer-$index-sig-structure.bin" \
+              -sigfile "$work/signer-$index-signature.bin"
+          done
+
+          python3 interop/ml-dsa/cose_multisigner.py build "$work"
+          interop/ml-dsa/target/release/rr001-mldsa-interop coset-multi-check \
+            "$work/two-signer-detached-cose-sign.cbor" \
+            "$work/body-protected.bin" "$work/external-aad.bin" \
+            "$work/manifest-header.bin" "$work" "$work/coset-roundtrip.cbor"
+          cmp "$work/two-signer-detached-cose-sign.cbor" "$work/coset-roundtrip.cbor"
+
       - name: Reject mutated Sig_structure messages and signatures
         shell: bash
         run: |
