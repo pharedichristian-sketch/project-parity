@@ -136,33 +136,25 @@ fn parity_tree_rejects_malformed_proofs_and_indices() {
     let proof = proof_for(4, &levels);
 
     assert_eq!(
-        verify_stripe_commitment_proof::<Sha256Provider>(
-            4, 0, &values[4], &proof, &root
-        ),
+        verify_stripe_commitment_proof::<Sha256Provider>(4, 0, &values[4], &proof, &root),
         Err(ParityMerkleError::EmptyTree)
     );
     assert_eq!(
-        verify_stripe_commitment_proof::<Sha256Provider>(
-            5, 5, &values[4], &proof, &root
-        ),
+        verify_stripe_commitment_proof::<Sha256Provider>(5, 5, &values[4], &proof, &root),
         Err(ParityMerkleError::IndexOutOfRange)
     );
 
     let mut missing = proof.clone();
     missing.pop();
     assert_eq!(
-        verify_stripe_commitment_proof::<Sha256Provider>(
-            4, 5, &values[4], &missing, &root
-        ),
+        verify_stripe_commitment_proof::<Sha256Provider>(4, 5, &values[4], &missing, &root),
         Err(ParityMerkleError::InvalidProofLength)
     );
 
     let mut extra = proof;
     extra.push([0xAA; 32]);
     assert_eq!(
-        verify_stripe_commitment_proof::<Sha256Provider>(
-            4, 5, &values[4], &extra, &root
-        ),
+        verify_stripe_commitment_proof::<Sha256Provider>(4, 5, &values[4], &extra, &root),
         Err(ParityMerkleError::InvalidProofLength)
     );
 }
