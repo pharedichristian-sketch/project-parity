@@ -5,10 +5,12 @@
 //! The core is no_std and delegates incremental SHA-256 to the caller.
 //! A conforming RR-001-M01 implementation MUST use SHA-256.
 
+pub mod crc32c;
 pub mod error;
 pub mod format;
 pub mod merkle;
 
+pub use crc32c::{crc32c, validate_block_record, BlockRecordError, BlockRecordView};
 pub use error::{FormatError, MerkleError};
 pub use format::{
     hash_archive_id, hash_leaf, hash_node, CanonicalMetadata, DOMAIN_LEAF, DOMAIN_META, DOMAIN_NODE,
