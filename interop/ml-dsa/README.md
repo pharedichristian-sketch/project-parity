@@ -1,16 +1,30 @@
-# RR-001 ML-DSA Primitive Interoperability Harness
+# RR-001 COSE Sig_structure and ML-DSA Interoperability Harness
 
-This directory contains an isolated, test-only interoperability program. It is not part of the RR-001 production library and does not select a production cryptographic dependency.
+This directory contains isolated, test-only interoperability tools. They are not part of the RR-001 production library and do not select a production cryptographic dependency.
 
-## What the CI job proves
+## What the CI job tests
 
-The workflow pins and builds OpenSSL 3.5.10, then performs two independent cross-verification directions using ML-DSA-65:
+The workflow pins and builds OpenSSL 3.5.10 and uses two independent deterministic-CBOR encoders:
 
-1. OpenSSL generates an ephemeral key pair and signs the test message; RustCrypto verifies the signature.
-2. RustCrypto generates a separate ephemeral key pair and signs the same test message; OpenSSL verifies the signature.
-3. Both implementations reject a mutated message and a mutated signature.
+- Rust: Ciborium 0.2.2.
+- Python: cbor2 5.6.5 with canonical encoding enabled.
 
-The test message is a primitive-level input. This workflow does not yet claim COSE envelope interoperability or agreement on RR-001 Sig_structure bytes. Those are subsequent gates.
+For the same detached manifest-header inputs, the two encoders must produce byte-identical COSE_Sign Sig_structure encodings. The test uses the exact context string `Signature`, the body-protected byte string, signer-protected byte string, 32-byte external AAD and exact 140-byte manifest-header payload.
+
+The signer protected map contains the registered ML-DSA-65 algorithm identifier (-49) and an eight-byte test kid derived from SHA-256 of the actual ephemeral SubjectPublicKeyInfo DER. The test kid is not a production identity or trust policy.
+
+The workflow then performs two cross-verification directions:
+
+1. OpenSSL generates an ephemeral ML-DSA-65 key and signs the agreed Sig_structure; RustCrypto verifies.
+2. RustCrypto generates a separate ephemeral key, constructs and signs the same Sig_structure profile; OpenSSL verifies.
+
+Both implementations must reject a mutated Sig_structure payload and a mutated signature.
+
+## What this does not yet prove
+
+This is a Sig_structure encoding and primitive-signature interoperability gate. It does **not** yet construct or parse a complete tagged COSE_Sign envelope, establish a production signer trust policy, prove key custody or revocation, or approve a production cryptographic dependency.
+
+The Rust and Python code independently encode the Sig_structure data item, but the protected-header byte strings are passed in as exact inputs. The Python fixture independently creates the protected maps and checks the body-protected encoding against the fixed profile bytes. A complete independent COSE_Sign parser/encoder test using separate COSE libraries remains a later gate.
 
 ## Key handling
 
@@ -24,7 +38,7 @@ The test message is a primitive-level input. This workflow does not yet claim CO
 
 RustCrypto `ml-dsa` is pinned to version `0.1.3` for this experiment. Its upstream documentation states that it has not been independently audited. This harness is evidence of cross-implementation compatibility only; it is not a security audit, production approval, or FIPS 140-3 validation claim.
 
-OpenSSL is built from the official `openssl-3.5.10` release archive and checked against the release SHA-256 digest in the workflow.
+OpenSSL is built from the official `openssl-3.5.10` release archive and checked against the release SHA-256 digest in the workflow. Ciborium and cbor2 are test-only CBOR encoders; neither is selected as the production RR-001 parser.
 
 ## Running in CI
 
