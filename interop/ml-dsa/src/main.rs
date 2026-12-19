@@ -7,7 +7,7 @@ use ml_dsa::{
 };
 
 fn usage() -> &'static str {
-    "usage:\n  rr001-mldsa-interop sign MESSAGE PUBLIC_KEY_DER SIGNATURE\n  rr001-mldsa-interop verify PUBLIC_KEY_DER MESSAGE SIGNATURE"
+    "usage:\n  rr001-mldsa-interop sign MESSAGE PUBLIC_KEY_DER SIGNATURE\n  rr001-mldsa-interop verify PUBLIC_KEY_DER MESSAGE SIGNATURE\n  rr001-mldsa-interop sig-structure BODY_PROTECTED SIGNER_PROTECTED EXTERNAL_AAD PAYLOAD OUTPUT"
 }
 
 fn run() -> Result<(), Box<dyn Error>> {
@@ -28,6 +28,25 @@ fn run() -> Result<(), Box<dyn Error>> {
             fs::write(&args[3], public_key_der.as_bytes())?;
             fs::write(&args[4], signature.encode().as_slice())?;
             println!("RustCrypto ML-DSA-65 generated a fresh key and signature.");
+            Ok(())
+        }
+        Some("sig-structure") if args.len() == 7 => {
+            let body_protected = fs::read(&args[2])?;
+            let signer_protected = fs::read(&args[3])?;
+            let external_aad = fs::read(&args[4])?;
+            let payload = fs::read(&args[5])?;
+
+            let structure = ciborium::value::Value::Array(vec![
+                ciborium::value::Value::Text("Signature".to_owned()),
+                ciborium::value::Value::Bytes(body_protected),
+                ciborium::value::Value::Bytes(signer_protected),
+                ciborium::value::Value::Bytes(external_aad),
+                ciborium::value::Value::Bytes(payload),
+            ]);
+            let mut encoded = Vec::new();
+            ciborium::ser::into_writer(&structure, &mut encoded)?;
+            fs::write(&args[6], encoded)?;
+            println!("Ciborium encoded COSE_Sign Sig_structure.");
             Ok(())
         }
         Some("verify") if args.len() == 5 => {
