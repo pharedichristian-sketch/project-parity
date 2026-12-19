@@ -10,7 +10,58 @@ use ml_dsa::{
 };
 
 fn usage() -> &'static str {
-    "usage:\n  rr001-mldsa-interop sign MESSAGE PUBLIC_KEY_DER SIGNATURE\n  rr001-mldsa-interop verify PUBLIC_KEY_DER MESSAGE SIGNATURE\n  rr001-mldsa-interop sig-structure BODY_PROTECTED SIGNER_PROTECTED EXTERNAL_AAD PAYLOAD OUTPUT\n  rr001-mldsa-interop sign-sig-structure BODY_PROTECTED EXTERNAL_AAD PAYLOAD PUBLIC_KEY_DER SIGNER_PROTECTED SIG_STRUCTURE SIGNATURE\n  rr001-mldsa-interop coset-check ENVELOPE BODY_PROTECTED SIGNER_PROTECTED EXTERNAL_AAD PAYLOAD SIG_STRUCTURE ROUNDTRIP\n  rr001-mldsa-interop coset-multi-check ENVELOPE BODY_PROTECTED EXTERNAL_AAD PAYLOAD DIRECTORY ROUNDTRIP"
+    "usage:\n  rr001-mldsa-interop sign MESSAGE PUBLIC_KEY_DER SIGNATURE\n  rr001-mldsa-interop verify PUBLIC_KEY_DER MESSAGE SIGNATURE\n  rr001-mldsa-interop sig-structure BODY_PROTECTED SIGNER_PROTECTED EXTERNAL_AAD PAYLOAD OUTPUT\n  rr001-mldsa-interop sign-sig-structure BODY_PROTECTED EXTERNAL_AAD PAYLOAD PUBLIC_KEY_DER SIGNER_PROTECTED SIG_STRUCTURE SIGNATURE\n  rr001-mldsa-interop coset-check ENVELOPE BODY_PROTECTED SIGNER_PROTECTED EXTERNAL_AAD PAYLOAD SIG_STRUCTURE ROUNDTRIP\n  rr001-mldsa-interop coset-multi-check ENVELOPE BODY_PROTECTED EXTERNAL_AAD PAYLOAD DIRECTORY ROUNDTRIP\n  rr001-mldsa-interop policy-fixture DIRECTORY"
+}
+
+
+fn policy_uint(value: u64) -> ciborium::value::Value {
+    ciborium::value::Value::Integer(value.into())
+}
+
+fn policy_bytes(value: Vec<u8>) -> ciborium::value::Value {
+    ciborium::value::Value::Bytes(value)
+}
+
+fn policy_map(entries: Vec<(u64, ciborium::value::Value)>) -> ciborium::value::Value {
+    ciborium::value::Value::Map(
+        entries
+            .into_iter()
+            .map(|(key, value)| (policy_uint(key), value))
+            .collect(),
+    )
+}
+
+fn trust_policy_fixture() -> ciborium::value::Value {
+    use ciborium::value::Value;
+
+    let signer = |fingerprint_byte: u8, role: u64| {
+        let fingerprint = vec![fingerprint_byte; 32];
+        policy_map(vec![
+            (0, policy_bytes(fingerprint.clone())),
+            (1, policy_bytes(fingerprint[..16].to_vec())),
+            (2, Value::Array(vec![policy_uint(role)])),
+            (3, policy_uint(1_760_000_000)),
+            (4, Value::Null),
+        ])
+    };
+
+    policy_map(vec![
+        (0, Value::Text("RR-001-TRUST-POLICY".to_owned())),
+        (1, policy_uint(1)),
+        (2, policy_bytes(vec![0x44; 32])),
+        (3, policy_uint(1)),
+        (4, Value::Null),
+        (5, policy_uint(1_760_000_000)),
+        (6, policy_uint(1_760_000_000)),
+        (7, Value::Null),
+        (8, policy_bytes(vec![0x11; 32])),
+        (9, Value::Array(vec![policy_uint(0).as_integer().unwrap().into()])),
+        (10, policy_uint(2)),
+        (11, Value::Array(vec![signer(0x22, 1), signer(0x33, 2)])),
+        (12, Value::Array(vec![policy_uint(1), policy_uint(2)])),
+        (13, policy_uint(1)),
+        (14, policy_uint(1)),
+    ])
 }
 
 fn run() -> Result<(), Box<dyn Error>> {
@@ -197,6 +248,20 @@ fn run() -> Result<(), Box<dyn Error>> {
             }
             fs::write(&args[7], roundtrip)?;
             println!("coset parsed both signers, reconstructed both Sig_structures and round-tripped the envelope.");
+            Ok(())
+        }
+        Some("policy-fixture") if args.len() == 3 => {
+            let directory = std::path::Path::new(&args[2]);
+            fs::create_dir_all(directory)?;
+            let mut body = Vec::new();
+            ciborium::ser::into_writer(&trust_policy_fixture(), &mut body)?;
+            let mut hasher = Sha256::new();
+            hasher.update(b"PARITY_POLICY_V1");
+            hasher.update(&body);
+            let digest = hasher.finalize();
+            fs::write(directory.join("rust-policy-body.bin"), &body)?;
+            fs::write(directory.join("rust-policy-digest.bin"), digest)?;
+            println!("Rust ciborium encoded the trust-policy fixture and computed its domain-separated digest.");
             Ok(())
         }
         Some("verify") if args.len() == 5 => {
