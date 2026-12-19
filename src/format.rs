@@ -79,3 +79,81 @@ pub fn hash_node<D: Digest>(left: &[u8; 32], right: &[u8; 32]) -> [u8; 32] {
     state.update(right);
     state.finalize()
 }
+
+
+/// Domain separator for one parity shard commitment (16 bytes).
+pub const DOMAIN_PARITY: [u8; 16] = *b"PARITY_PAR_V1\\0\\0\\0";
+/// Domain separator for a stripe descriptor and its ordered parity commitments.
+pub const DOMAIN_STRIPE: [u8; 16] = *b"PARITY_STRIPE_V1";
+
+/// Canonical fields bound by a stripe commitment.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StripeDescriptor {
+    pub archive_id: [u8; 32],
+    pub stripe_index: u64,
+    pub data_shards: u16,
+    pub parity_shards: u16,
+    pub shard_len: u32,
+    pub original_data_bytes: u64,
+}
+
+/// Hash a parity shard with its archive, stripe and positional identity.
+pub fn hash_parity_shard<D: Digest>(
+    archive_id: &[u8; 32],
+    stripe_index: u64,
+    parity_index: u16,
+    shard: &[u8],
+) -> Result<[u8; 32], FormatError> {
+    let shard_len = checked_len(shard)?;
+    let mut state = D::new();
+    state.update(&DOMAIN_PARITY);
+    state.update(archive_id);
+    state.update(&stripe_index.to_be_bytes());
+    state.update(&parity_index.to_be_bytes());
+    state.update(&shard_len);
+    state.update(shard);
+    Ok(state.finalize())
+}
+
+/// Commit to a canonical stripe descriptor and all parity shards in order.
+///
+/// The number and length of supplied parity shards must exactly match the
+/// descriptor. This commitment authenticates parity bytes relative to a
+/// separately trusted commitment value; it does not itself establish trust
+/// in the party or manifest that supplied that value.
+pub fn hash_stripe_commitment<D: Digest>(
+    descriptor: &StripeDescriptor,
+    parity: &[&[u8]],
+) -> Result<[u8; 32], FormatError> {
+    if descriptor.data_shards == 0
+        || descriptor.parity_shards == 0
+        || parity.len() != descriptor.parity_shards as usize
+    {
+        return Err(FormatError::InvalidStripeParameters);
+    }
+
+    let mut state = D::new();
+    state.update(&DOMAIN_STRIPE);
+    state.update(&descriptor.archive_id);
+    state.update(&descriptor.stripe_index.to_be_bytes());
+    state.update(&descriptor.data_shards.to_be_bytes());
+    state.update(&descriptor.parity_shards.to_be_bytes());
+    state.update(&descriptor.shard_len.to_be_bytes());
+    state.update(&descriptor.original_data_bytes.to_be_bytes());
+
+    for (index, shard) in parity.iter().enumerate() {
+        if shard.len() != descriptor.shard_len as usize {
+            return Err(FormatError::InvalidShardLength);
+        }
+        let index = u16::try_from(index).map_err(|_| FormatError::InvalidStripeParameters)?;
+        let commitment = hash_parity_shard::<D>(
+            &descriptor.archive_id,
+            descriptor.stripe_index,
+            index,
+            shard,
+        )?;
+        state.update(&commitment);
+    }
+
+    Ok(state.finalize())
+}
