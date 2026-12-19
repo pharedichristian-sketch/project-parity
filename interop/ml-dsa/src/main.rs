@@ -10,7 +10,7 @@ use ml_dsa::{
 };
 
 fn usage() -> &'static str {
-    "usage:\n  rr001-mldsa-interop sign MESSAGE PUBLIC_KEY_DER SIGNATURE\n  rr001-mldsa-interop verify PUBLIC_KEY_DER MESSAGE SIGNATURE\n  rr001-mldsa-interop sig-structure BODY_PROTECTED SIGNER_PROTECTED EXTERNAL_AAD PAYLOAD OUTPUT\n  rr001-mldsa-interop sign-sig-structure BODY_PROTECTED EXTERNAL_AAD PAYLOAD PUBLIC_KEY_DER SIGNER_PROTECTED SIG_STRUCTURE SIGNATURE\n  rr001-mldsa-interop coset-check ENVELOPE BODY_PROTECTED SIGNER_PROTECTED EXTERNAL_AAD PAYLOAD SIG_STRUCTURE ROUNDTRIP"
+    "usage:\n  rr001-mldsa-interop sign MESSAGE PUBLIC_KEY_DER SIGNATURE\n  rr001-mldsa-interop verify PUBLIC_KEY_DER MESSAGE SIGNATURE\n  rr001-mldsa-interop sig-structure BODY_PROTECTED SIGNER_PROTECTED EXTERNAL_AAD PAYLOAD OUTPUT\n  rr001-mldsa-interop sign-sig-structure BODY_PROTECTED EXTERNAL_AAD PAYLOAD PUBLIC_KEY_DER SIGNER_PROTECTED SIG_STRUCTURE SIGNATURE\n  rr001-mldsa-interop coset-check ENVELOPE BODY_PROTECTED SIGNER_PROTECTED EXTERNAL_AAD PAYLOAD SIG_STRUCTURE ROUNDTRIP\n  rr001-mldsa-interop coset-multi-check ENVELOPE BODY_PROTECTED EXTERNAL_AAD PAYLOAD DIRECTORY ROUNDTRIP"
 }
 
 fn run() -> Result<(), Box<dyn Error>> {
@@ -133,6 +133,55 @@ fn run() -> Result<(), Box<dyn Error>> {
             }
             fs::write(&args[8], roundtrip)?;
             println!("coset independently parsed, reconstructed and re-encoded the detached COSE_Sign envelope.");
+            Ok(())
+        }
+        Some("coset-multi-check") if args.len() == 8 => {
+            let envelope = fs::read(&args[2])?;
+            let body_protected = fs::read(&args[3])?;
+            let external_aad = fs::read(&args[4])?;
+            let payload = fs::read(&args[5])?;
+            let directory = std::path::Path::new(&args[6]);
+
+            let parsed = CoseSign::from_tagged_slice(&envelope)?;
+            if parsed.payload.is_some() || parsed.signatures.len() != 2 {
+                return Err("expected detached COSE_Sign with exactly two signatures".into());
+            }
+            if parsed.unprotected != Header::default() {
+                return Err("COSE_Sign body unprotected map is not empty".into());
+            }
+            if parsed.protected.original_data.as_deref() != Some(body_protected.as_slice()) {
+                return Err("body protected bytes differ from fixture".into());
+            }
+
+            for (index, signature) in parsed.signatures.iter().enumerate() {
+                let protected_path = directory.join(format!("signer-{index}-protected.bin"));
+                let structure_path = directory.join(format!("signer-{index}-sig-structure.bin"));
+                let expected_protected = fs::read(protected_path)?;
+                let expected_structure = fs::read(structure_path)?;
+                if signature.unprotected != Header::default() {
+                    return Err("COSE_Signature unprotected map is not empty".into());
+                }
+                if signature.protected.original_data.as_deref()
+                    != Some(expected_protected.as_slice())
+                {
+                    return Err("signer protected bytes differ from fixture".into());
+                }
+                if signature.signature.len() != 3309 {
+                    return Err("COSE ML-DSA-65 signature has an unexpected length".into());
+                }
+                let reconstructed =
+                    parsed.tbs_detached_data(&payload, &external_aad, signature);
+                if reconstructed != expected_structure {
+                    return Err("coset Sig_structure differs from fixture".into());
+                }
+            }
+
+            let roundtrip = parsed.to_tagged_vec()?;
+            if roundtrip != envelope {
+                return Err("coset round-trip changed the two-signer envelope".into());
+            }
+            fs::write(&args[7], roundtrip)?;
+            println!("coset parsed both signers, reconstructed both Sig_structures and round-tripped the envelope.");
             Ok(())
         }
         Some("verify") if args.len() == 5 => {
