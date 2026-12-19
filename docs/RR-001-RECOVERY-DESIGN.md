@@ -247,15 +247,25 @@ can create a new internally consistent pair. The stripe commitment must itself
 be bound by a trusted manifest signature, a separately trusted manifest hash,
 or another defined trust mechanism.
 
-The core now exposes `verify_stripe_commitment`, which recomputes the
+The core exposes `verify_stripe_commitment`, which recomputes the aggregate
 commitment and compares it with an expected 32-byte value supplied by the
-caller. It distinguishes malformed input from a commitment mismatch. The
-expected value must come from a trusted manifest or equivalent trusted
-channel; this API does not parse manifests, verify signatures, or establish
-the trustworthiness of the expected value.
+caller. It also exposes `verify_parity_shard`, which verifies one parity shard
+independently against its own expected 32-byte commitment. Independent
+per-shard commitments are necessary when some parity shards are missing:
+the aggregate commitment cannot be recomputed from an incomplete parity set.
 
-Parity verification is not yet integrated into the recovery helper. Callers
-must explicitly verify parity before passing it to Reed–Solomon recovery.
+The `recover_authenticated_block_record_stripe_10_4` helper now verifies each
+available parity shard against its individual expected commitment before
+recovery. A commitment mismatch marks that parity shard unavailable, so the
+Reed–Solomon decoder treats it as an erasure. Malformed commitment inputs are
+reported as errors. The helper reports how many present parity shards were
+rejected. The expected per-shard commitments must come from a trusted manifest
+or equivalent trusted channel; these APIs do not parse manifests, verify
+signatures, or establish the trustworthiness of the expected values.
+
+After successful reconstruction, the caller must still verify the recovered
+archive against the trusted RR-001 Merkle root. Authenticated parity protects
+the parity input; it does not establish the authenticity of the original data.
 The encoding remains a candidate pending broader review and independent
 interoperability checks; it must not yet be treated as a released wire
 standard.
@@ -269,3 +279,30 @@ interoperability evidence.
 Tests cover deterministic output, parity-byte mutation, parity reordering,
 descriptor mutation, parity-count mismatch, shard-length mismatch, and
 invalid stripe capacity.
+
+
+### 12.4 Authenticated recovery integration
+
+The authenticated recovery helper takes the same fixed RS(14,10) block-record
+stripe, the caller's availability flags, the expected Archive_ID and first
+sequence number, a stripe index, and four trusted individual parity
+commitments. It performs these steps:
+
+1. For each parity position marked present, calculate the parity-shard hash
+   using the expected Archive_ID, stripe index and parity position.
+2. Compare that hash with the corresponding trusted expected commitment.
+3. Mark a mismatching parity shard unavailable and count it as rejected.
+4. Pass the adjusted availability map to the existing block-record triage and
+   Reed–Solomon recovery helper.
+5. Return both the ordinary recovery report and the number of parity shards
+   rejected by commitment verification.
+
+This design allows valid surviving parity shards to remain usable even when
+another parity shard is damaged or maliciously modified. The recovery budget
+still applies to the combined number of missing or rejected data and parity
+shards: more than four erasures in RS(14,10) is rejected.
+
+The new integration tests cover one tampered parity shard being rejected and
+reconstructed, and recovery failing when rejected parity plus missing data
+exceed the four-erasure budget. These are executable tests of the prototype,
+not a production-profile assurance claim.
