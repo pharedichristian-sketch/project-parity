@@ -15,7 +15,7 @@ Its first engineering component is the **Rosetta Recovery Engine (RR-001)**.
 
 ## Repository status
 
-The first implementation milestone is **Commit 001: the RR-001-M01 canonical-format and Merkle-verification core**.
+The repository contains the first RR-001-M01 canonical-format and Merkle-verification core, plus an executable small-profile Reed–Solomon recovery prototype.
 
 Current contents:
 
@@ -26,11 +26,15 @@ Current contents:
 - Merkle inclusion-proof verification with deterministic odd-width leaf duplication.
 - Frozen three-leaf interoperability vectors and malformed-proof tests.
 - CRC-32C standard check vector, block-record parsing, corruption detection and recomputed-CRC demonstration tests.
+- A fixed RS(14,10) prototype over GF(2^8), using a systematic Cauchy generator matrix.
+- Exhaustive recovery tests for every erasure pattern of up to four positions in the 14-shard prototype, plus deterministic parity-output vectors.
 - GitHub Actions checks for formatting, Clippy, debug tests, no_std library compilation and release tests.
 
 ## Scope and limitations
 
-This milestone now includes CRC-32C block-record triage. It does **not** yet implement Reed–Solomon recovery, manifest parsing, manifest signatures, storage drivers or archive migration.
+The Reed–Solomon implementation is currently a **small RS(14,10) reference prototype**, not the production RS(140,100) profile. Its deterministic parity vectors were independently calculated in a separate Python implementation of the specified field arithmetic and matrix formula, but have not yet been checked against an established third-party Reed–Solomon implementation. Do not treat this as independent library interoperability certification.
+
+The repository does not yet implement the complete archive recovery pipeline from block-record CRC triage through reconstruction and final Merkle-root acceptance. Manifest parsing, manifest signatures, storage drivers and archive migration are also outstanding.
 
 The core delegates SHA-256 to an implementation supplied by the caller. RR-001-M01 conformance requires SHA-256.
 
