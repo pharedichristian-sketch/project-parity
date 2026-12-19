@@ -16,10 +16,14 @@ const GENERATOR: u16 = 0x11D;
 fn gf_mul(mut a: u8, mut b: u8) -> u8 {
     let mut result = 0u8;
     while b != 0 {
-        if b & 1 != 0 { result ^= a; }
+        if b & 1 != 0 {
+            result ^= a;
+        }
         let carry = a & 0x80;
         a <<= 1;
-        if carry != 0 { a ^= (GENERATOR & 0xFF) as u8; }
+        if carry != 0 {
+            a ^= (GENERATOR & 0xFF) as u8;
+        }
         b >>= 1;
     }
     result
@@ -28,7 +32,9 @@ fn gf_mul(mut a: u8, mut b: u8) -> u8 {
 fn gf_pow(mut base: u8, mut exponent: u16) -> u8 {
     let mut result = 1u8;
     while exponent != 0 {
-        if exponent & 1 != 0 { result = gf_mul(result, base); }
+        if exponent & 1 != 0 {
+            result = gf_mul(result, base);
+        }
         base = gf_mul(base, base);
         exponent >>= 1;
     }
@@ -36,7 +42,11 @@ fn gf_pow(mut base: u8, mut exponent: u16) -> u8 {
 }
 
 fn gf_inv(value: u8) -> Option<u8> {
-    if value == 0 { None } else { Some(gf_pow(value, 254)) }
+    if value == 0 {
+        None
+    } else {
+        Some(gf_pow(value, 254))
+    }
 }
 
 fn coefficient(parity_index: usize, data_index: usize) -> u8 {
@@ -48,7 +58,9 @@ fn invert_matrix(
     mut matrix: [[u8; DATA_SHARDS]; DATA_SHARDS],
 ) -> Option<[[u8; DATA_SHARDS]; DATA_SHARDS]> {
     let mut inverse = [[0u8; DATA_SHARDS]; DATA_SHARDS];
-    for i in 0..DATA_SHARDS { inverse[i][i] = 1; }
+    for i in 0..DATA_SHARDS {
+        inverse[i][i] = 1;
+    }
 
     for column in 0..DATA_SHARDS {
         let pivot = (column..DATA_SHARDS).find(|&row| matrix[row][column] != 0)?;
@@ -62,7 +74,9 @@ fn invert_matrix(
             inverse[column][j] = gf_mul(inverse[column][j], scale);
         }
         for row in 0..DATA_SHARDS {
-            if row == column { continue; }
+            if row == column {
+                continue;
+            }
             let factor = matrix[row][column];
             if factor != 0 {
                 for j in 0..DATA_SHARDS {
@@ -79,6 +93,7 @@ fn invert_matrix(
 pub enum RecoveryError {
     TooManyErasures,
     SingularMatrix,
+    InconsistentShard,
 }
 
 /// Encode ten data shards and four parity shards. All shards have equal length.
@@ -95,7 +110,8 @@ pub fn encode_10_4<const L: usize>(shards: &mut [[u8; L]; TOTAL_SHARDS]) {
 }
 
 /// Recover up to four erased shard positions. Erased buffers are overwritten;
-/// buffers marked present are not modified.
+/// buffers marked present are not modified. All surviving shards are checked
+/// against the reconstructed codeword before success is returned.
 pub fn recover_10_4<const L: usize>(
     shards: &mut [[u8; L]; TOTAL_SHARDS],
     present: [bool; TOTAL_SHARDS],
@@ -129,14 +145,44 @@ pub fn recover_10_4<const L: usize>(
         for byte_index in 0..L {
             let mut value = 0u8;
             for row in 0..DATA_SHARDS {
-                value ^= gf_mul(inverse[data][row], shards[selected_indices[row]][byte_index]);
+                value ^= gf_mul(
+                    inverse[data][row],
+                    shards[selected_indices[row]][byte_index],
+                );
             }
             recovered_data[data][byte_index] = value;
         }
     }
 
+    // Validate every surviving shard against the candidate codeword. With
+    // exactly ten survivors, this check cannot detect a malicious survivor:
+    // those ten shards uniquely define a codeword. The trusted Merkle root
+    // remains the required authenticity check.
+    for index in 0..TOTAL_SHARDS {
+        if !present[index] {
+            continue;
+        }
+        for byte_index in 0..L {
+            let expected = if index < DATA_SHARDS {
+                recovered_data[index][byte_index]
+            } else {
+                let parity = index - DATA_SHARDS;
+                let mut value = 0u8;
+                for data in 0..DATA_SHARDS {
+                    value ^= gf_mul(coefficient(parity, data), recovered_data[data][byte_index]);
+                }
+                value
+            };
+            if shards[index][byte_index] != expected {
+                return Err(RecoveryError::InconsistentShard);
+            }
+        }
+    }
+
     for data in 0..DATA_SHARDS {
-        if !present[data] { shards[data] = recovered_data[data]; }
+        if !present[data] {
+            shards[data] = recovered_data[data];
+        }
     }
     for parity in 0..PARITY_SHARDS {
         let index = DATA_SHARDS + parity;
