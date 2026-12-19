@@ -1,6 +1,7 @@
 use rr001_core::{
-    crc32c, encode_10_4, hash_leaf, hash_node, recover_block_record_stripe_10_4, Digest,
-    DigestState, StripeRecoveryError, TOTAL_SHARDS,
+    crc32c, encode_10_4, hash_leaf, hash_node,
+    recover_authenticated_block_record_stripe_10_4, recover_block_record_stripe_10_4,
+    hash_parity_shard, Digest, DigestState, StripeRecoveryError, TOTAL_SHARDS,
 };
 use sha2::{Digest as Sha2Digest, Sha256};
 
@@ -186,4 +187,74 @@ fn merkle_root_rejects_crc_valid_forgery_when_exactly_ten_shards_survive() {
     assert_eq!(report.recovered_data_records, 0);
     assert_eq!(report.recovered_parity_shards, 4);
     assert_ne!(archive_root(&forged), trusted_root);
+}
+
+fn parity_commitments(
+    shards: &[[u8; RECORD_LEN]; TOTAL_SHARDS],
+    archive_id: &[u8; 32],
+    stripe_index: u64,
+) -> [[u8; 32]; 4] {
+    let mut commitments = [[0u8; 32]; 4];
+    for parity_index in 0..4 {
+        commitments[parity_index] = hash_parity_shard::<Sha256Provider>(
+            archive_id,
+            stripe_index,
+            parity_index as u16,
+            &shards[10 + parity_index],
+        )
+        .unwrap();
+    }
+    commitments
+}
+
+#[test]
+fn authenticated_recovery_rejects_tampered_parity_and_recovers() {
+    let archive_id = [0x91; 32];
+    let stripe_index = 44;
+    let original = fixture(&archive_id, 3000);
+    let commitments = parity_commitments(&original, &archive_id, stripe_index);
+    let mut damaged = original;
+    damaged[12][17] ^= 0xA5;
+
+    let report = recover_authenticated_block_record_stripe_10_4::<RECORD_LEN, Sha256Provider>(
+        &mut damaged,
+        [true; TOTAL_SHARDS],
+        &archive_id,
+        3000,
+        stripe_index,
+        &commitments,
+    )
+    .unwrap();
+
+    assert_eq!(report.rejected_parity_shards, 1);
+    assert_eq!(report.recovery.recovered_data_records, 0);
+    assert_eq!(report.recovery.recovered_parity_shards, 1);
+    assert_eq!(damaged, original);
+}
+
+#[test]
+fn authenticated_recovery_rejects_when_total_erasures_exceed_budget() {
+    let archive_id = [0x92; 32];
+    let stripe_index = 45;
+    let original = fixture(&archive_id, 4000);
+    let commitments = parity_commitments(&original, &archive_id, stripe_index);
+    let mut damaged = original;
+    damaged[10][3] ^= 0x11;
+
+    let mut present = [true; TOTAL_SHARDS];
+    present[..4].fill(false);
+
+    assert_eq!(
+        recover_authenticated_block_record_stripe_10_4::<RECORD_LEN, Sha256Provider>(
+            &mut damaged,
+            present,
+            &archive_id,
+            4000,
+            stripe_index,
+            &commitments,
+        ),
+        Err(StripeRecoveryError::Recovery(
+            rr001_core::RecoveryError::TooManyErasures
+        ))
+    );
 }
