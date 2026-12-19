@@ -7,6 +7,10 @@
 //! This small profile is for correctness and interoperability testing. It is
 //! not the production RS(140,100) implementation.
 
+// Matrix operations intentionally use indexed loops to keep row/column
+// coordinates explicit and auditable.
+#![allow(clippy::needless_range_loop)]
+
 pub const DATA_SHARDS: usize = 10;
 pub const PARITY_SHARDS: usize = 4;
 pub const TOTAL_SHARDS: usize = DATA_SHARDS + PARITY_SHARDS;
