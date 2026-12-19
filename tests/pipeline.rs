@@ -2,7 +2,7 @@ use rr001_core::{
     crc32c, encode_10_4, hash_leaf, hash_node, hash_parity_shard,
     recover_authenticated_block_record_stripe_10_4, recover_block_record_stripe_10_4,
     recover_verified_block_record_stripe_10_4, Digest, DigestState, StripeRecoveryError,
-    VerifiedStripeRecoveryError, TOTAL_SHARDS,
+    VerifiedStripeContext, VerifiedStripeRecoveryError, TOTAL_SHARDS,
 };
 use sha2::{Digest as Sha2Digest, Sha256};
 
@@ -315,16 +315,19 @@ fn verified_recovery_accepts_only_records_bound_to_trusted_archive_root() {
     present[12] = false;
     present[13] = false;
 
+    let context = VerifiedStripeContext {
+        expected_archive_id: &archive_id,
+        first_sequence: 0,
+        stripe_index,
+        expected_parity_commitments: &commitments,
+        total_leaves: 10,
+        expected_root: &trusted_root,
+        proofs,
+    };
     let report = recover_verified_block_record_stripe_10_4::<RECORD_LEN, Sha256Provider>(
         &mut damaged,
         present,
-        &archive_id,
-        0,
-        stripe_index,
-        &commitments,
-        10,
-        &trusted_root,
-        proofs,
+        &context,
     )
     .unwrap();
 
@@ -356,13 +359,15 @@ fn verified_recovery_rejects_crc_valid_forgery_without_mutating_input() {
         recover_verified_block_record_stripe_10_4::<RECORD_LEN, Sha256Provider>(
             &mut forged,
             present,
-            &archive_id,
-            0,
-            stripe_index,
-            &commitments,
-            10,
-            &trusted_root,
-            proofs,
+            &VerifiedStripeContext {
+                expected_archive_id: &archive_id,
+                first_sequence: 0,
+                stripe_index,
+                expected_parity_commitments: &commitments,
+                total_leaves: 10,
+                expected_root: &trusted_root,
+                proofs,
+            },
         ),
         Err(VerifiedStripeRecoveryError::Merkle(
             rr001_core::MerkleError::RootMismatch
