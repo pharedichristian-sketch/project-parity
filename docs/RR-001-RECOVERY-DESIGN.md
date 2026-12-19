@@ -396,3 +396,61 @@ The new archive integration tests cover two-stripe success, damaged data
 recovery, rejection of a tampered parity shard, out-of-order stripe rejection,
 incomplete coverage, and unsupported archive shapes. This remains the
 RS(14,10) prototype profile, not a production deployment claim.
+
+## 13. Candidate trusted-manifest header (not yet frozen)
+
+The prototype now has a fixed-size `ManifestHeaderV1` and
+`encode_manifest_header_v1` implementation. The encoded header is exactly
+140 bytes and uses big-endian integers. Its layout is:
+
+| Field | Width |
+|---|---:|
+| `DOMAIN_MANIFEST` (`PARITY_MAN_V1` plus three NUL bytes) | 16 bytes |
+| Archive_ID | 32 bytes |
+| Manifest format version (currently `1`) | u16 |
+| Total leaf count | u64 |
+| Archive Merkle root | 32 bytes |
+| Coding profile identifier (`1` = RS(14,10) prototype) | u16 |
+| Data shard count (`10`) | u16 |
+| Parity shard count (`4`) | u16 |
+| Shard length | u32 |
+| Stripe count | u64 |
+| Parity-commitment tree root | 32 bytes |
+
+The encoder rejects empty archives, leaf counts outside the RR-001-M01 u32
+sequence space, leaf counts not divisible by ten, unsupported profile IDs,
+incorrect shard dimensions, zero shard length and inconsistent stripe counts.
+This deliberately matches the current archive coordinator rather than
+claiming support for the intended production RS(140,100) profile.
+
+The header binds two distinct integrity structures:
+
+1. The archive Merkle root commits to the ordered data leaves.
+2. The parity-commitment root is intended to commit to the ordered per-stripe
+   commitments. Each per-stripe commitment already binds its descriptor and
+   all parity-shard hashes in parity-index order.
+
+**Important unresolved specification work:** the exact Merkle leaf encoding
+for stripe commitments, internal-node domain separator, odd-node rule, proof
+format, and empty-tree behavior for the parity-commitment tree have not yet
+been frozen or implemented. Until those rules exist, the
+`parity_commitment_root` field is only a 32-byte value carried by the header;
+the header encoder does not validate or authenticate it.
+
+The header is canonical bytes, not a complete manifest. Signature material,
+signer identity, key identifiers, trust-policy identifiers, validity or
+revocation metadata, and algorithm-agility information must live in a
+separately specified detached authentication envelope. A signature must
+cover the exact 140 header bytes (and, once defined, any additional manifest
+sections or roots). Do not sign a parsed-and-reserialized representation
+unless the serialization is byte-for-byte canonical.
+
+No signature algorithm has been selected or implemented here. The project
+must use an established cryptographic implementation and a reviewed trust
+policy; it must not create a home-grown signature scheme. A valid signature
+would authenticate the header under a trusted key, not prove that the archive
+is truthful, complete in a historical sense, or authored honestly.
+
+A deterministic SHA-256 reference hash for the 140-byte header is checked in
+`tests/manifest_header.rs`. It is a serialization regression vector, not a
+signature test or evidence that the manifest trust system is complete.
