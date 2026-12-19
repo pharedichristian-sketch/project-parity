@@ -50,6 +50,16 @@ pub struct ArchiveVerificationReport {
     pub rejected_parity_shards: u64,
 }
 
+
+/// Proof and commitment inputs for one archive stripe.
+pub struct ArchiveStripeVerificationContext<'a> {
+    pub stripe_index: u64,
+    pub stripe_commitment: &'a [u8; 32],
+    pub parity_tree_proof: &'a [[u8; 32]],
+    pub expected_parity_commitments: &'a [[u8; 32]; PARITY_SHARDS],
+    pub proofs: [&'a [[u8; 32]]; DATA_SHARDS],
+}
+
 /// Stateful, allocation-free coordinator for complete RS(14,10) archive stripes.
 ///
 /// The caller must supply Archive_ID, Merkle root, leaf count and parity
@@ -108,26 +118,22 @@ impl<'a> ArchiveVerificationSession<'a> {
     /// session's archive root.
     pub fn verify_next_stripe<const L: usize, D: Digest>(
         &mut self,
-        stripe_index: u64,
         shards: &mut [[u8; L]; TOTAL_SHARDS],
         present: [bool; TOTAL_SHARDS],
-        stripe_commitment: &[u8; 32],
-        parity_tree_proof: &[[u8; 32]],
-        expected_parity_commitments: &[[u8; 32]; PARITY_SHARDS],
-        proofs: [&[[u8; 32]]; DATA_SHARDS],
+        context: &ArchiveStripeVerificationContext<'_>,
     ) -> Result<AuthenticatedStripeRecoveryReport, ArchiveVerificationError> {
-        if stripe_index != self.next_stripe {
+        if context.stripe_index != self.next_stripe {
             return Err(ArchiveVerificationError::UnexpectedStripe {
                 expected: self.next_stripe,
-                actual: stripe_index,
+                actual: context.stripe_index,
             });
         }
 
         verify_stripe_commitment_proof::<D>(
             self.next_stripe,
             self.expected_stripes,
-            stripe_commitment,
-            parity_tree_proof,
+            context.stripe_commitment,
+            context.parity_tree_proof,
             self.parity_commitment_root,
         )
         .map_err(ArchiveVerificationError::ParityCommitmentProof)?;
@@ -154,7 +160,7 @@ impl<'a> ArchiveVerificationSession<'a> {
             expected_parity_commitments,
         )
         .map_err(ArchiveVerificationError::StripeCommitmentFormat)?;
-        if &calculated_commitment != stripe_commitment {
+        if &calculated_commitment != context.stripe_commitment {
             return Err(ArchiveVerificationError::StripeCommitmentMismatch);
         }
 
@@ -168,10 +174,10 @@ impl<'a> ArchiveVerificationSession<'a> {
             expected_archive_id: self.archive_id,
             first_sequence,
             stripe_index: self.next_stripe,
-            expected_parity_commitments,
+            expected_parity_commitments: context.expected_parity_commitments,
             total_leaves: self.total_leaves,
             expected_root: self.merkle_root,
-            proofs,
+            proofs: context.proofs,
         };
 
         let report = recover_verified_block_record_stripe_10_4::<L, D>(shards, present, &context)?;
