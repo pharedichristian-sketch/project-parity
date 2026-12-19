@@ -7,6 +7,8 @@
 //! This small profile is for correctness and interoperability testing. It is
 //! not the production RS(140,100) implementation.
 
+use crate::{CommitmentError, Digest};
+
 // Matrix operations intentionally use indexed loops to keep row/column
 // coordinates explicit and auditable.
 #![allow(clippy::needless_range_loop)]
@@ -209,6 +211,7 @@ pub enum StripeRecoveryError {
     Recovery(RecoveryError),
     ArchiveIdMismatch,
     SequenceMismatch { data_index: usize },
+    Commitment(CommitmentError),
 }
 
 impl From<RecoveryError> for StripeRecoveryError {
@@ -300,5 +303,69 @@ pub fn recover_block_record_stripe_10_4<const L: usize>(
     Ok(StripeRecoveryReport {
         recovered_data_records: rejected_data,
         recovered_parity_shards: unavailable_parity,
+    })
+}
+
+/// Summary of authenticated stripe recovery.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AuthenticatedStripeRecoveryReport {
+    /// Ordinary block-record recovery results.
+    pub recovery: StripeRecoveryReport,
+    /// Present parity shards rejected by their trusted individual commitments.
+    pub rejected_parity_shards: u8,
+}
+
+/// Authenticate available parity shards individually, then recover the stripe.
+///
+/// The expected commitments must come from a trusted manifest or equivalent
+/// authenticated channel. A parity shard whose commitment mismatches is
+/// downgraded to an erasure before Reed-Solomon decoding. Malformed commitment
+/// inputs are returned as errors rather than silently treated as corruption.
+///
+/// The final recovered data still requires verification against the trusted
+/// archive Merkle root; this function does not perform that archive-level check.
+pub fn recover_authenticated_block_record_stripe_10_4<const L: usize, D: Digest>(
+    shards: &mut [[u8; L]; TOTAL_SHARDS],
+    present: [bool; TOTAL_SHARDS],
+    expected_archive_id: &[u8; 32],
+    first_sequence: u32,
+    stripe_index: u64,
+    expected_parity_commitments: &[[u8; 32]; PARITY_SHARDS],
+) -> Result<AuthenticatedStripeRecoveryReport, StripeRecoveryError> {
+    let mut authenticated = present;
+    let mut rejected_parity_shards = 0u8;
+
+    for parity_index in 0..PARITY_SHARDS {
+        let shard_index = DATA_SHARDS + parity_index;
+        if !present[shard_index] {
+            continue;
+        }
+
+        match crate::verify_parity_shard::<D>(
+            expected_archive_id,
+            stripe_index,
+            parity_index as u16,
+            &shards[shard_index],
+            &expected_parity_commitments[parity_index],
+        ) {
+            Ok(()) => {}
+            Err(CommitmentError::Mismatch) => {
+                authenticated[shard_index] = false;
+                rejected_parity_shards += 1;
+            }
+            Err(error) => return Err(StripeRecoveryError::Commitment(error)),
+        }
+    }
+
+    let recovery = recover_block_record_stripe_10_4(
+        shards,
+        authenticated,
+        expected_archive_id,
+        first_sequence,
+    )?;
+
+    Ok(AuthenticatedStripeRecoveryReport {
+        recovery,
+        rejected_parity_shards,
     })
 }
