@@ -369,3 +369,81 @@ pub fn recover_authenticated_block_record_stripe_10_4<const L: usize, D: Digest>
         rejected_parity_shards,
     })
 }
+
+
+/// Failure while recovering a stripe and authenticating every data record
+/// against the archive's trusted Merkle root.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VerifiedStripeRecoveryError {
+    Stripe(StripeRecoveryError),
+    Merkle(crate::MerkleError),
+}
+
+impl From<StripeRecoveryError> for VerifiedStripeRecoveryError {
+    fn from(value: StripeRecoveryError) -> Self {
+        Self::Stripe(value)
+    }
+}
+
+impl From<crate::MerkleError> for VerifiedStripeRecoveryError {
+    fn from(value: crate::MerkleError) -> Self {
+        Self::Merkle(value)
+    }
+}
+
+/// Recover a stripe and verify all ten data records against a trusted archive
+/// Merkle root before committing the recovered bytes to the caller's buffer.
+///
+/// `proofs[i]` is the Merkle sibling path for global leaf index
+/// `first_sequence + i`. The proof paths and expected root MUST be obtained
+/// from a trusted manifest or authenticated source. The block payload—not the
+/// physical record header or CRC—is the RR-001-M01 Merkle leaf payload.
+///
+/// Recovery is transactional: if parity authentication, reconstruction,
+/// record validation, or any Merkle proof fails, `shards` is left unchanged.
+/// A successful return means all ten data records are individually bound to
+/// `expected_root`; callers must still verify that the supplied proof set
+/// covers the intended archive/stripe sequence range.
+pub fn recover_verified_block_record_stripe_10_4<
+    const L: usize,
+    D: Digest,
+>(
+    shards: &mut [[u8; L]; TOTAL_SHARDS],
+    present: [bool; TOTAL_SHARDS],
+    expected_archive_id: &[u8; 32],
+    first_sequence: u32,
+    stripe_index: u64,
+    expected_parity_commitments: &[[u8; 32]; PARITY_SHARDS],
+    total_leaves: u64,
+    expected_root: &[u8; 32],
+    proofs: [&[[u8; 32]]; DATA_SHARDS],
+) -> Result<AuthenticatedStripeRecoveryReport, VerifiedStripeRecoveryError> {
+    let mut candidate = *shards;
+    let report = recover_authenticated_block_record_stripe_10_4::<L, D>(
+        &mut candidate,
+        present,
+        expected_archive_id,
+        first_sequence,
+        stripe_index,
+        expected_parity_commitments,
+    )?;
+
+    for data_index in 0..DATA_SHARDS {
+        let record = crate::validate_block_record(&candidate[data_index])
+            .map_err(|_| VerifiedStripeRecoveryError::Stripe(
+                StripeRecoveryError::Recovery(RecoveryError::InconsistentShard),
+            ))?;
+        let leaf_index = u64::from(record.sequence);
+        crate::verify_proof::<D>(
+            expected_archive_id,
+            leaf_index,
+            total_leaves,
+            record.payload,
+            proofs[data_index],
+            expected_root,
+        )?;
+    }
+
+    *shards = candidate;
+    Ok(report)
+}
