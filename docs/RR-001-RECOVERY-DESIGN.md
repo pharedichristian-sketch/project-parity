@@ -551,3 +551,85 @@ ordered individual parity hashes and the canonical stripe descriptor, then
 compares it with the proved stripe commitment. Thus an unrelated commitment
 array is rejected before recovery. The helper uses the fixed RS(14,10)
 dimensions and the compile-time shard length to reconstruct the descriptor.
+
+
+## 16. Manifest header decoder and detached-authentication boundary
+
+The candidate fixed-size header now has both an encoder and a strict decoder:
+`encode_manifest_header_v1` and `decode_manifest_header_v1`.
+
+The decoder accepts exactly 140 bytes. It rejects a wrong domain separator,
+truncated input, trailing bytes, an unsupported manifest format version, and
+any header fields that fail the same profile and archive-shape invariants
+enforced by the encoder. The decoder reuses the encoder's validation rules
+after parsing, so the two paths share one definition of valid v1 header
+parameters. The byte representation remains fixed-width and big-endian;
+there are no optional fields, alternate integer encodings or ignored
+extensions in this header.
+
+The manifest tests cover encode/decode round-trip identity, exact length,
+domain separation, version rejection, unsupported profile rejection and
+inconsistent archive dimensions. These tests establish serialization
+behavior only. They do not authenticate a manifest or establish trust in
+any public key.
+
+### 16.1 What must be authenticated
+
+At minimum, a detached authentication envelope must cryptographically bind
+the exact 140 header bytes. A verifier must not parse a header, normalize it,
+and then verify a signature over a newly serialized representation unless
+the specification proves that the resulting bytes are identical. The
+simplest initial rule is to sign the exact canonical header byte string.
+
+The envelope and the trust policy are separate objects:
+
+- The envelope identifies the signature suite, signer key identifier and
+  signature value, and may carry a bounded set of additional signatures.
+- A trust policy determines which public keys are trusted, which roles they
+  hold, whether one or multiple signatures are required, and how delegation,
+  rotation and revocation are evaluated.
+- A key identifier is only a lookup hint. It is not proof that the key is
+  trusted. Trust must terminate in an independently provisioned trust anchor
+  or a documented out-of-band verification process.
+
+### 16.2 Required security properties before implementation
+
+1. **Established cryptography only.** Use a maintained, independently
+   reviewed implementation of a standardized signature algorithm. Do not
+   implement signature primitives or key parsing by hand.
+2. **Algorithm agility without silent substitution.** The suite identifier
+   must be explicit and allowlisted by verifier policy. Unknown or
+   disallowed suites fail closed. A future verifier may support multiple
+   suites, but must never silently downgrade to a weaker one.
+3. **Threshold and role policy.** The format should permit multiple
+   independent signatures, while the verifier policy defines whether one,
+   several, or a threshold of authorized roles is required. Merely including
+   several signatures must not imply a threshold.
+4. **Key lifecycle.** Define offline trust anchors, delegated signing keys,
+   rotation, expiry, compromise handling and revocation evidence. A
+   timestamp written by the archive creator is not trusted time.
+5. **Long-term verification.** Preserve the public keys, policy history,
+   certificate/delegation chain and revocation evidence required to
+   interpret a signature decades later. Record algorithm identifiers and
+   signature creation context, and define a migration/renewal process before
+   an algorithm becomes unsafe.
+6. **Post-quantum transition.** Evaluate standardized post-quantum signature
+   suites and hybrid transition strategies as part of the algorithm policy.
+   Do not hard-code a single post-quantum choice into the 140-byte content
+   header; suite and policy evolution belongs in the detached envelope and
+   verifier trust policy.
+7. **Resource bounds.** Bound envelope length, signature count, key material
+   size and nested delegation depth before parsing untrusted input.
+
+A valid signature authenticates the signed header under the verifier's
+trust policy. It does not prove that the archive's statements are true, that
+the signer was honest, or that the archive is historically complete.
+Content integrity, signer identity, signer authority and factual truth are
+separate claims and must remain separate in both the implementation and
+documentation.
+
+No signature suite, envelope wire format or trust-policy format is frozen
+by this section. The next implementation step is to compare established
+signature libraries and their `no_std`/allocation requirements, then write
+a threat model and envelope interoperability vectors before adding signing
+or verification code.
