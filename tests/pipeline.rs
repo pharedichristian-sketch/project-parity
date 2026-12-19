@@ -1,6 +1,5 @@
 use rr001_core::{
-    crc32c, encode_10_4, recover_block_record_stripe_10_4, StripeRecoveryError,
-    TOTAL_SHARDS,
+    crc32c, encode_10_4, recover_block_record_stripe_10_4, StripeRecoveryError, TOTAL_SHARDS,
 };
 
 const RECORD_LEN: usize = 52;
