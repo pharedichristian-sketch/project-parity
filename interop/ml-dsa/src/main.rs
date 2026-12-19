@@ -55,7 +55,7 @@ fn trust_policy_fixture() -> ciborium::value::Value {
         (6, policy_uint(1_760_000_000)),
         (7, Value::Null),
         (8, policy_bytes(vec![0x11; 32])),
-        (9, Value::Array(vec![policy_uint(0).as_integer().unwrap().into()])),
+        (9, Value::Array(vec![Value::Integer((-49).into())])),
         (10, policy_uint(2)),
         (11, Value::Array(vec![signer(0x22, 1), signer(0x33, 2)])),
         (12, Value::Array(vec![policy_uint(1), policy_uint(2)])),
