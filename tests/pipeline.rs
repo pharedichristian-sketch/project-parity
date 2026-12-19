@@ -190,7 +190,6 @@ fn merkle_root_rejects_crc_valid_forgery_when_exactly_ten_shards_survive() {
     assert_ne!(archive_root(&forged), trusted_root);
 }
 
-
 fn proof_for(shards: &[[u8; RECORD_LEN]; TOTAL_SHARDS], leaf_index: usize) -> Vec<[u8; 32]> {
     let mut level: Vec<[u8; 32]> = shards
         .iter()
