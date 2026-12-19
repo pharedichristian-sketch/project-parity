@@ -1,6 +1,6 @@
 use rr001_core::{
-    encode_manifest_header_v1, FormatError, ManifestHeaderV1,
-    MANIFEST_HEADER_V1_LEN, PROFILE_RS_14_10_V1,
+    encode_manifest_header_v1, FormatError, ManifestHeaderV1, MANIFEST_HEADER_V1_LEN,
+    PROFILE_RS_14_10_V1,
 };
 use sha2::{Digest as Sha2Digest, Sha256};
 
