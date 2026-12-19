@@ -161,6 +161,26 @@ pub fn hash_stripe_commitment<D: Digest>(
     Ok(state.finalize())
 }
 
+
+/// Verify one parity shard against its independently stored trusted commitment.
+///
+/// Per-shard commitments permit surviving parity shards to be authenticated
+/// independently when other parity shards are missing or unavailable.
+pub fn verify_parity_shard<D: Digest>(
+    archive_id: &[u8; 32],
+    stripe_index: u64,
+    parity_index: u16,
+    shard: &[u8],
+    expected: &[u8; 32],
+) -> Result<(), CommitmentError> {
+    let actual = hash_parity_shard::<D>(archive_id, stripe_index, parity_index, shard)?;
+    if &actual == expected {
+        Ok(())
+    } else {
+        Err(CommitmentError::Mismatch)
+    }
+}
+
 /// Verify parity shards against a commitment obtained from a trusted source.
 ///
 /// This authenticates the supplied parity bytes only relative to the
