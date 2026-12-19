@@ -10,6 +10,7 @@ pub mod crc32c;
 pub mod error;
 pub mod format;
 pub mod merkle;
+pub mod parity_merkle;
 pub mod recovery;
 
 pub use archive::{
@@ -42,3 +43,8 @@ pub trait Digest {
     type State: DigestState;
     fn new() -> Self::State;
 }
+
+pub use parity_merkle::{
+    hash_parity_tree_node, hash_stripe_commitment_leaf, verify_stripe_commitment_proof,
+    ParityMerkleError, DOMAIN_PARITY_TREE_LEAF, DOMAIN_PARITY_TREE_NODE,
+};
