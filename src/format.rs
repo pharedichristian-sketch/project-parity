@@ -197,3 +197,84 @@ pub fn verify_stripe_commitment<D: Digest>(
         Err(CommitmentError::Mismatch)
     }
 }
+
+
+/// Domain separator for the candidate RR-001 manifest header encoding.
+pub const DOMAIN_MANIFEST: [u8; 16] = *b"PARITY_MAN_V1\0\0\0";
+
+/// Canonical byte length of the fixed RR-001 manifest header v1.
+pub const MANIFEST_HEADER_V1_LEN: usize = 140;
+
+/// Initial coding-profile identifier for the executable RS(14,10) prototype.
+pub const PROFILE_RS_14_10_V1: u16 = 1;
+
+/// Fixed-field manifest header. This is a candidate binary header, not a
+/// complete manifest and not an authenticated signature envelope.
+///
+/// The header binds the archive content root and the root of a separate
+/// Merkle tree whose leaves are per-stripe commitments. Each stripe
+/// commitment, in turn, binds its descriptor and ordered parity-shard hashes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ManifestHeaderV1 {
+    pub archive_id: [u8; 32],
+    pub total_leaves: u64,
+    pub merkle_root: [u8; 32],
+    pub profile_id: u16,
+    pub data_shards: u16,
+    pub parity_shards: u16,
+    pub shard_len: u32,
+    pub stripe_count: u64,
+    pub parity_commitment_root: [u8; 32],
+}
+
+/// Encode the fixed manifest header in its sole canonical byte representation.
+///
+/// Layout (all integers big-endian):
+/// DOMAIN_MANIFEST (16) || Archive_ID (32) || format_version (u16=1) ||
+/// total_leaves (u64) || Merkle_Root (32) || profile_id (u16) ||
+/// data_shards (u16) || parity_shards (u16) || shard_len (u32) ||
+/// stripe_count (u64) || parity_commitment_root (32).
+///
+/// The v1 header deliberately supports only non-empty complete RS(14,10)
+/// stripes. Signature and key-policy data belong in a detached envelope.
+pub fn encode_manifest_header_v1(
+    header: &ManifestHeaderV1,
+) -> Result<[u8; MANIFEST_HEADER_V1_LEN], FormatError> {
+    if header.total_leaves == 0
+        || header.total_leaves > u64::from(u32::MAX) + 1
+        || header.total_leaves % 10 != 0
+        || header.profile_id != PROFILE_RS_14_10_V1
+        || header.data_shards != 10
+        || header.parity_shards != 4
+        || header.shard_len == 0
+        || header.stripe_count != header.total_leaves / 10
+    {
+        return Err(FormatError::InvalidManifestHeader);
+    }
+
+    let mut output = [0u8; MANIFEST_HEADER_V1_LEN];
+    let mut offset = 0usize;
+
+    macro_rules! append {
+        ($bytes:expr) => {{
+            let bytes: &[u8] = $bytes;
+            output[offset..offset + bytes.len()].copy_from_slice(bytes);
+            offset += bytes.len();
+        }};
+    }
+
+    append!(&DOMAIN_MANIFEST);
+    append!(&header.archive_id);
+    append!(&1u16.to_be_bytes());
+    append!(&header.total_leaves.to_be_bytes());
+    append!(&header.merkle_root);
+    append!(&header.profile_id.to_be_bytes());
+    append!(&header.data_shards.to_be_bytes());
+    append!(&header.parity_shards.to_be_bytes());
+    append!(&header.shard_len.to_be_bytes());
+    append!(&header.stripe_count.to_be_bytes());
+    append!(&header.parity_commitment_root);
+
+    debug_assert_eq!(offset, MANIFEST_HEADER_V1_LEN);
+    Ok(output)
+}
