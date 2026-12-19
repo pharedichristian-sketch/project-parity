@@ -32,7 +32,9 @@ pub fn verify_proof<D: Digest>(
     while width > 1 {
         if index % 2 == 0 {
             if index + 1 < width {
-                let sibling = proof.get(proof_pos).ok_or(MerkleError::InvalidProofLength)?;
+                let sibling = proof
+                    .get(proof_pos)
+                    .ok_or(MerkleError::InvalidProofLength)?;
                 current = hash_node::<D>(&current, sibling);
                 proof_pos += 1;
             } else {
@@ -40,7 +42,9 @@ pub fn verify_proof<D: Digest>(
                 current = hash_node::<D>(&current, &current);
             }
         } else {
-            let sibling = proof.get(proof_pos).ok_or(MerkleError::InvalidProofLength)?;
+            let sibling = proof
+                .get(proof_pos)
+                .ok_or(MerkleError::InvalidProofLength)?;
             current = hash_node::<D>(sibling, &current);
             proof_pos += 1;
         }
