@@ -37,22 +37,13 @@ a1 03 78 30
 
 The COSE body-protected field contains these bytes as a byte string, not as a nested map.
 
-### 2.2 Signer protected map structural fixture
+### 2.2 Signer protected map
 
-For a structural-only fixture, use algorithm identifier -49 (ML-DSA-65) and key identifier bytes `01 02 03 04`.
+The first ML-DSA interoperability experiment uses algorithm identifier -49 (ML-DSA-65) to exercise the registered COSE algorithm field. This is a test-harness choice, not a final RR-001 algorithm selection.
 
-The deterministic CBOR encoding of the protected map is:
+The signer `kid` MUST be derived from the actual ephemeral public key generated during the test. For this test harness only, use the first eight bytes of SHA-256 over the DER SubjectPublicKeyInfo encoding. This derivation is a test identifier, not a production key-identifier or trust policy.
 
-```text
-a2 01 38 30 04 44 01 02 03 04
-```
-
-Interpretation:
-- `a2`: map of two pairs
-- `01 38 30`: algorithm label 1, integer -49
-- `04 44 01 02 03 04`: key identifier label 4, four-byte bstr
-
-This protected-header byte string is a fixed input to the test harness, not a signature or key. It does not imply that ML-DSA-65 has been selected for RR-001. Any complete COSE envelope built with it must carry a real signature generated during the test.
+Encode the signer protected map with deterministic CBOR and preserve the resulting exact byte string when constructing and verifying the Sig_structure. Do not hardcode a synthetic `kid` or a signer-protected byte string that is disconnected from the generated test key.
 
 ### 2.3 External AAD
 
