@@ -210,6 +210,16 @@ At least two independent encoders must produce byte-identical policy bodies and 
 
 No production trust-evaluator API should be added until these fixtures and the policy-authority bootstrap, trusted-time and revocation evidence specifications are reviewed.
 
+### 12.1 Initial deterministic-encoding fixture
+
+The repository now contains a deliberately narrow cross-encoder fixture for the version-1 policy shape. `interop/ml-dsa/trust_policy_fixture.py` uses Python `cbor2` deterministic encoding; the isolated Rust harness uses `ciborium`. CI requires byte-for-byte equality of both the encoded policy body and:
+
+`SHA-256(PARITY_POLICY_V1 || canonical_policy_body)`
+
+The fixture uses policy_id = 32 bytes of `0x44`, archive_id = 32 bytes of `0x11`, two sorted signer fingerprints (32 bytes of `0x22` and 32 bytes of `0x33`), threshold 2, algorithm `-49`, roles `[1, 2]`, and fixed timestamp `1760000000`.
+
+This is an encoder-agreement test only. It does not implement or validate a production policy parser, key resolution, policy signature, authority bootstrap, trusted time, revocation, threshold evaluation, role matching, or ACCEPT/REJECT/INDETERMINATE decisions. The fixture fingerprints are deterministic byte patterns, not public-key fingerprints derived from real DER SPKI keys.
+
 ## 13. Explicitly unresolved
 
 - Policy-authority bootstrap and governance quorum.
