@@ -194,6 +194,7 @@ fn trusted_commitment_verifier_rejects_untrusted_expected_value() {
 fn trusted_commitment_verifier_preserves_format_errors() {
     let mut d = descriptor();
     d.shard_len = 15;
+    d.original_data_bytes = 150;
     let p = parity();
     let expected = [0u8; 32];
 
