@@ -15,8 +15,7 @@ pub use crc32c::{crc32c, validate_block_record, BlockRecordError, BlockRecordVie
 pub use error::{CommitmentError, FormatError, MerkleError};
 pub use format::{
     hash_archive_id, hash_leaf, hash_node, hash_parity_shard, hash_stripe_commitment, verify_parity_shard, verify_stripe_commitment, CanonicalMetadata, StripeDescriptor, DOMAIN_LEAF, DOMAIN_META,
-    DOMAIN_NODE, DOMAIN_PARITY,
-    DOMAIN_STRIPE,
+    DOMAIN_NODE, DOMAIN_PARITY, DOMAIN_STRIPE,
 };
 pub use merkle::verify_proof;
 pub use recovery::{
