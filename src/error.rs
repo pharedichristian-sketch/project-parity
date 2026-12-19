@@ -1,0 +1,29 @@
+/// Errors produced while constructing canonical RR-001-M01 encodings.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FormatError {
+    /// A variable-length field cannot be represented by the u32 length prefix.
+    LengthOverflow,
+    /// A metadata field is not valid UTF-8.
+    InvalidUtf8,
+}
+
+/// Errors produced while verifying an RR-001-M01 Merkle proof.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MerkleError {
+    /// A Merkle tree cannot contain zero leaves.
+    EmptyTree,
+    /// The requested leaf index is outside the tree.
+    IndexOutOfRange,
+    /// The proof has missing or unused sibling hashes.
+    InvalidProofLength,
+    /// The reconstructed root differs from the trusted expected root.
+    RootMismatch,
+    /// Canonical leaf encoding failed.
+    Format(FormatError),
+}
+
+impl From<FormatError> for MerkleError {
+    fn from(error: FormatError) -> Self {
+        Self::Format(error)
+    }
+}
