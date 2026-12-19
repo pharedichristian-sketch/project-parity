@@ -1,5 +1,6 @@
 use rr001_core::{
-    hash_parity_shard, hash_stripe_commitment, verify_parity_shard, verify_stripe_commitment,
+    hash_parity_shard, hash_stripe_commitment, hash_stripe_commitment_from_parity_hashes,
+    verify_parity_shard, verify_stripe_commitment,
     CommitmentError, Digest, DigestState, FormatError, StripeDescriptor,
 };
 use sha2::{Digest as Sha2Digest, Sha256};
@@ -251,4 +252,25 @@ fn individual_parity_commitment_binds_archive_stripe_and_position() {
         verify_parity_shard::<Sha256Provider>(&d.archive_id, d.stripe_index, 1, &p[2], &expected),
         Err(CommitmentError::Mismatch)
     );
+}
+
+#[test]
+fn aggregate_from_individual_hashes_matches_aggregate_from_parity_bytes() {
+    let descriptor = descriptor();
+    let shards = parity();
+    let individual = std::array::from_fn(|index| {
+        hash_parity_shard::<Sha256Provider>(
+            &descriptor.archive_id,
+            descriptor.stripe_index,
+            index as u16,
+            &shards[index],
+        )
+        .unwrap()
+    });
+    let from_bytes =
+        hash_stripe_commitment::<Sha256Provider>(&descriptor, &refs(&shards)).unwrap();
+    let from_hashes =
+        hash_stripe_commitment_from_parity_hashes::<Sha256Provider>(&descriptor, &individual)
+            .unwrap();
+    assert_eq!(from_hashes, from_bytes);
 }
