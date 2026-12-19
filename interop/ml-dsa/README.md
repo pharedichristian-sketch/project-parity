@@ -24,7 +24,7 @@ Both implementations must reject a mutated Sig_structure payload and a mutated s
 
 This now includes a test-only complete detached COSE_Sign envelope fixture: Python/cbor2 emits tag 98 and the four-element COSE_Sign array with a null payload, and validates the signed envelope's protected headers, empty unprotected maps, signature size, canonical CBOR representation and reconstructed Sig_structure. It rejects malformed variants including wrong tags, wrong array shape, embedded payloads, non-empty unprotected maps, empty/malformed signature entries, trailing bytes and non-deterministic protected-map encoding. This is a strict structural test harness, not yet a production parser or a cross-test against an independent COSE-specific library.
 
-The Rust and Python code independently encode the Sig_structure data item, but the protected-header byte strings are passed in as exact inputs. The Python fixture independently creates the protected maps and checks the body-protected encoding against the fixed profile bytes. A complete independent COSE_Sign parser/encoder test using separate COSE-specific libraries (for example, coset and PyCOSE) remains a later gate.
+The Rust and Python code independently encode the Sig_structure data item, but the protected-header byte strings are passed in as exact inputs. The Python fixture independently creates the protected maps and checks the body-protected encoding against the fixed profile bytes. The coset parser/round-trip gate is now executable. A second independent COSE-specific implementation (for example, PyCOSE) and a two-signer envelope test remain later gates.
 
 ## Key handling
 
@@ -43,3 +43,8 @@ OpenSSL is built from the official `openssl-3.5.10` release archive and checked 
 ## Running in CI
 
 The workflow is `.github/workflows/mldsa-interop.yml`. It runs on changes to this directory or its workflow file, and can also be started manually through GitHub Actions.
+
+
+## Independent COSE library gate
+
+The harness pins `coset = 0.4.2` and uses `CoseSign::from_tagged_slice` to parse the actual tagged envelope. It checks that the payload is detached, the body and signer unprotected maps are empty, protected-header byte strings are preserved exactly, and the signature is 3309 bytes for this ML-DSA-65 fixture. It then calls coset's detached `tbs_detached_data` method and compares the resulting bytes with the independently generated Python/Rust Sig_structure. Finally, `to_tagged_vec` must reproduce the exact original envelope bytes. This is a parser/serializer interoperability test, not a production trust decision or parser approval.
