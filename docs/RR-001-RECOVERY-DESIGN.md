@@ -520,3 +520,35 @@ The tree root itself is not authenticated by this module. It becomes trusted
 only when the exact manifest header containing it is authenticated by the
 separate manifest trust mechanism. The data Merkle root and parity metadata
 root remain distinct commitments with distinct meanings.
+
+## 15. Parity-tree proof integrated into archive verification
+
+`ArchiveVerificationSession` now receives the trusted parity-commitment root
+at construction. Before attempting recovery for the next expected stripe,
+`verify_next_stripe` requires the stripe's 32-byte aggregate commitment and
+its parity-tree inclusion proof. The verifier derives the expected stripe
+position from the session cursor and verifies the proof against the
+session-held parity root.
+
+Only after this proof succeeds does the session pass the individual
+per-parity-shard commitments to the authenticated recovery pipeline. That
+pipeline checks each available parity shard against its expected commitment
+before Reed–Solomon decoding. The resulting data records are then verified
+against the separate archive-content Merkle root.
+
+The archive integration test now builds a two-leaf parity tree for its two
+stripes, verifies both inclusion proofs, and demonstrates that a forged
+stripe-tree sibling is rejected before recovery. A failed parity-tree proof
+does not mutate the caller's shard buffer and does not advance the archive
+coverage cursor.
+
+This closes the previous gap between the parity-tree proof API and the
+archive coordinator. It does not authenticate the two roots themselves:
+both roots, the Archive_ID, leaf count and coding profile still depend on the
+exact manifest header being authenticated by a future detached trust
+envelope. The archive coordinator also relies on the caller to supply the
+individual parity-shard commitments that are covered by the proved aggregate
+stripe commitment; implementations must ensure these are the exact
+per-shard values used to construct that aggregate. A future manifest reader
+should derive or validate this relationship rather than accept unrelated
+commitment arrays from an untrusted caller.
