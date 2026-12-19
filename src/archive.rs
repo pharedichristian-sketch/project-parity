@@ -125,11 +125,7 @@ impl<'a> ArchiveVerificationSession<'a> {
             proofs,
         };
 
-        let report = recover_verified_block_record_stripe_10_4::<L, D>(
-            shards,
-            present,
-            &context,
-        )?;
+        let report = recover_verified_block_record_stripe_10_4::<L, D>(shards, present, &context)?;
 
         self.recovered_data_records += u64::from(report.recovery.recovered_data_records);
         self.recovered_parity_shards += u64::from(report.recovery.recovered_parity_shards);
