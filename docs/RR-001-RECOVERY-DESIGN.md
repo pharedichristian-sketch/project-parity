@@ -454,3 +454,69 @@ is truthful, complete in a historical sense, or authored honestly.
 A deterministic SHA-256 reference hash for the 140-byte header is checked in
 `tests/manifest_header.rs`. It is a serialization regression vector, not a
 signature test or evidence that the manifest trust system is complete.
+
+## 14. Parity-commitment Merkle tree (implemented candidate)
+
+The parity-commitment tree provides a bounded-size root for the ordered list
+of stripe commitments. Its root is intended to be stored in
+`ManifestHeaderV1.parity_commitment_root`. This tree is separate from the
+archive-content Merkle tree: it commits to recovery metadata, not payload
+leaves.
+
+### 14.1 Stripe commitment leaf
+
+For stripe index `i` and its 32-byte stripe commitment `C_i`, calculate:
+
+`SHA256(DOMAIN_PARITY_TREE_LEAF || i_u64_be || C_i)`
+
+`DOMAIN_PARITY_TREE_LEAF` is the exact 16-byte string
+`PARITY_SLEAF_V1` followed by one NUL byte. Including the stripe index binds
+each commitment to its position and prevents moving a valid commitment to a
+different stripe.
+
+### 14.2 Internal node and tree shape
+
+For left and right child hashes:
+
+`SHA256(DOMAIN_PARITY_TREE_NODE || left || right)`
+
+`DOMAIN_PARITY_TREE_NODE` is the exact 16-byte string
+`PARITY_SNODE_V1` followed by one NUL byte.
+
+Leaves are ordered by ascending stripe index starting at zero. At each level,
+if the number of nodes is odd, the final node is duplicated to form a pair.
+The process continues until one 32-byte root remains. The tree contains one
+leaf for every stripe; an empty parity tree is invalid because v1 manifests
+reject empty archives.
+
+### 14.3 Inclusion proofs
+
+A proof contains only 32-byte sibling hashes. It carries no direction bits.
+The verifier derives sibling order and odd-node duplication from the stripe
+index and current tree width. It rejects an empty tree, out-of-range stripe
+index, missing or extra proof hashes, and root mismatch. The proof must be
+verified against the parity-commitment root obtained from the trusted
+manifest header.
+
+The implementation exposes `hash_stripe_commitment_leaf`,
+`hash_parity_tree_node`, and `verify_stripe_commitment_proof`. The tests cover
+all leaves in a five-stripe odd-width tree, wrong stripe positions, modified
+commitments, malformed proof lengths and invalid indices. A deterministic
+five-leaf root vector is pinned in `tests/parity_merkle.rs` and was independently
+calculated using Python's standard SHA-256 implementation.
+
+### 14.4 Trust boundary and integration status
+
+This is a candidate tree construction with executable proof verification.
+It does not yet build a complete manifest from archive inputs, persist stripe
+commitment tables, or connect the parity-tree proof to
+`ArchiveVerificationSession`. The current session still accepts individual
+parity-shard commitments supplied by its caller. Before calling the complete
+archive workflow manifest-authenticated, the session must require a stripe
+commitment plus its inclusion proof and verify that proof against the
+header's parity root before using the individual parity commitments.
+
+The tree root itself is not authenticated by this module. It becomes trusted
+only when the exact manifest header containing it is authenticated by the
+separate manifest trust mechanism. The data Merkle root and parity metadata
+root remain distinct commitments with distinct meanings.
