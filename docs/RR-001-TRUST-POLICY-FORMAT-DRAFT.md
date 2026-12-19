@@ -92,6 +92,8 @@ The COSE `kid` is the first 16 bytes of the 32-byte fingerprint. It is a lookup 
 
 This rule is a draft profile decision. If the public-key encoding or algorithm changes, a new profile/version must define the fingerprint input explicitly.
 
+**Compatibility note:** the current COSE manifest interoperability harness still uses its earlier eight-byte, non-domain-separated test `kid`. That harness is a test fixture, not this trust-policy profile. Its successful interoperability run does not establish conformance to the 16-byte domain-separated key identifier defined here. A dedicated policy-profile fixture and cross-implementation tests must be added before this draft can be declared implemented.
+
 ## 5. Threshold and role semantics
 
 A signature counts only if:
