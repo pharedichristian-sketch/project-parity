@@ -45,7 +45,7 @@ FIPS 204 assigns ML-DSA-65 security strength Category 3 and specifies these enco
 
 A conforming verifier MUST reject public keys and signatures whose lengths do not match the selected parameter set. FIPS 204 also requires at least 192-bit security strength from the approved random bit generator used for ML-DSA-65 key generation. Its default hedged signing procedure uses fresh 32-byte randomness. A signing key pair MUST be dedicated to its signature purpose and MUST NOT be reused for unrelated cryptographic purposes.
 
-Normative source: NIST FIPS 204, especially Sections 3.5–3.6, 4, 5.1–5.3 and Table 2. The FIPS 204 publication page also maintains errata; implementations MUST track the current publication and applicable errata.
+Normative source: [NIST FIPS 204](https://csrc.nist.gov/pubs/fips/204/final), especially Sections 3.5–3.6, 4, 5.1–5.3 and Table 2. The FIPS 204 publication page maintains errata; implementations MUST track the current publication and applicable errata.
 
 ## 4. Proposed manifest-signing operation
 
@@ -99,7 +99,7 @@ NIST FIPS 203 specifies ML-KEM for establishing a shared secret over a public ch
 
 A public archive that needs integrity and signer authentication does not need ML-KEM merely to sign or verify a manifest. If confidentiality is introduced, the protocol must separately specify the KEM, key derivation, symmetric authenticated-encryption algorithm, nonce rules, key rotation and recovery consequences. ML-KEM alone does not encrypt an archive.
 
-Normative source: NIST FIPS 203 and NIST SP 800-227.
+Normative sources: [NIST FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) and [NIST SP 800-227](https://csrc.nist.gov/pubs/sp/800/227/final).
 
 ## 7. Hash-suite boundary and migration
 
