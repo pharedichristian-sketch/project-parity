@@ -13,6 +13,8 @@ pub const DOMAIN_NODE: [u8; 16] = *b"PARITY_NODE_V01\0";
 pub enum MerkleError {
     /// A Merkle tree cannot contain zero leaves.
     EmptyTree,
+    /// The logical payload exceeds the RR-001 v1 limit.
+    PayloadTooLarge,
     /// The requested leaf index is outside the tree.
     IndexOutOfRange,
     /// The proof contains too few or too many sibling hashes.
@@ -22,16 +24,22 @@ pub enum MerkleError {
 }
 
 /// Hash one record's logical content into its RR-001 v1 leaf hash.
-pub fn hash_leaf(archive_id: &[u8; 32], sequence: u32, payload: &[u8]) -> [u8; 32] {
-    let payload_len = u32::try_from(payload.len())
-        .expect("RR-001 v1 payload length is bounded to 4,096 bytes");
+pub fn hash_leaf(
+    archive_id: &[u8; 32],
+    sequence: u32,
+    payload: &[u8],
+) -> Result<[u8; 32], MerkleError> {
+    let payload_len = u32::try_from(payload.len()).map_err(|_| MerkleError::PayloadTooLarge)?;
+    if payload_len > 4_096 {
+        return Err(MerkleError::PayloadTooLarge);
+    }
     let mut hasher = Sha256::new();
     hasher.update(DOMAIN_LEAF);
     hasher.update(archive_id);
     hasher.update(sequence.to_be_bytes());
     hasher.update(payload_len.to_be_bytes());
     hasher.update(payload);
-    hasher.finalize().into()
+    Ok(hasher.finalize().into())
 }
 
 /// Hash an ordered pair of 32-byte child hashes.
@@ -141,13 +149,46 @@ mod tests {
 
     #[test]
     fn leaf_hash_matches_frozen_vector() {
-        assert_eq!(hash_leaf(&ARCHIVE, 0, b"RR001-VECTOR-RECORD-00"), LEAVES[0]);
+        assert_eq!(hash_leaf(&ARCHIVE, 0, b"RR001-VECTOR-RECORD-00").unwrap(), LEAVES[0]);
     }
 
     #[test]
     fn ten_leaf_root_matches_frozen_vector() {
         let mut leaves = LEAVES;
         assert_eq!(root_in_place(&mut leaves).unwrap(), ROOT);
+    }
+
+    #[test]
+    fn verifies_first_and_last_inclusion_proofs_with_odd_duplication() {
+        let level_one = [
+            super::hash_node(&LEAVES[0], &LEAVES[1]),
+            super::hash_node(&LEAVES[2], &LEAVES[3]),
+            super::hash_node(&LEAVES[4], &LEAVES[5]),
+            super::hash_node(&LEAVES[6], &LEAVES[7]),
+            super::hash_node(&LEAVES[8], &LEAVES[9]),
+        ];
+        let level_two = [
+            super::hash_node(&level_one[0], &level_one[1]),
+            super::hash_node(&level_one[2], &level_one[3]),
+            super::hash_node(&level_one[4], &level_one[4]),
+        ];
+        let level_three = [
+            super::hash_node(&level_two[0], &level_two[1]),
+            super::hash_node(&level_two[2], &level_two[2]),
+        ];
+        let first_proof = [LEAVES[1], level_one[1], level_two[2], level_three[1]];
+        verify_inclusion(LEAVES[0], 0, 10, &first_proof, &ROOT).unwrap();
+        let last_proof = [LEAVES[8], level_three[0]];
+        verify_inclusion(LEAVES[9], 9, 10, &last_proof, &ROOT).unwrap();
+    }
+
+    #[test]
+    fn rejects_payload_over_capacity() {
+        let payload = [0u8; 4097];
+        assert_eq!(
+            hash_leaf(&ARCHIVE, 0, &payload),
+            Err(MerkleError::PayloadTooLarge)
+        );
     }
 
     #[test]
