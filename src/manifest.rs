@@ -125,15 +125,14 @@ pub fn parse_manifest_header(bytes: &[u8]) -> Result<ManifestHeader, ManifestErr
     }
 
     let total_leaves = u64::from_be_bytes([
-        bytes[50], bytes[51], bytes[52], bytes[53],
-        bytes[54], bytes[55], bytes[56], bytes[57],
+        bytes[50], bytes[51], bytes[52], bytes[53], bytes[54], bytes[55], bytes[56], bytes[57],
     ]);
     if total_leaves == 0 || total_leaves % 10 != 0 {
         return Err(ManifestError::InvalidLeafCount);
     }
     let stripe_count = u64::from_be_bytes([
-        bytes[100], bytes[101], bytes[102], bytes[103],
-        bytes[104], bytes[105], bytes[106], bytes[107],
+        bytes[100], bytes[101], bytes[102], bytes[103], bytes[104], bytes[105], bytes[106],
+        bytes[107],
     ]);
     if stripe_count != total_leaves / 10 {
         return Err(ManifestError::InvalidStripeCount);
@@ -157,8 +156,7 @@ pub fn parse_manifest_header(bytes: &[u8]) -> Result<ManifestHeader, ManifestErr
 #[cfg(test)]
 mod tests {
     use super::{
-        DOMAIN_MANIFEST, MANIFEST_HEADER_LEN, ManifestError, ManifestHeader,
-        parse_manifest_header,
+        DOMAIN_MANIFEST, MANIFEST_HEADER_LEN, ManifestError, ManifestHeader, parse_manifest_header,
     };
 
     const EXPECTED_HEADER: [u8; 140] = [
@@ -203,20 +201,32 @@ mod tests {
         );
         let mut bad = EXPECTED_HEADER;
         bad[0] ^= 1;
-        assert_eq!(parse_manifest_header(&bad), Err(ManifestError::DomainMismatch));
+        assert_eq!(
+            parse_manifest_header(&bad),
+            Err(ManifestError::DomainMismatch)
+        );
         let mut bad = EXPECTED_HEADER;
         bad[49] = 2;
-        assert_eq!(parse_manifest_header(&bad), Err(ManifestError::UnsupportedVersion));
+        assert_eq!(
+            parse_manifest_header(&bad),
+            Err(ManifestError::UnsupportedVersion)
+        );
         let mut bad = EXPECTED_HEADER;
         bad[91] = 2;
-        assert_eq!(parse_manifest_header(&bad), Err(ManifestError::UnsupportedProfile));
+        assert_eq!(
+            parse_manifest_header(&bad),
+            Err(ManifestError::UnsupportedProfile)
+        );
     }
 
     #[test]
     fn parser_rejects_invalid_profile_parameters_and_counts() {
         let mut bad = EXPECTED_HEADER;
         bad[93] = 9;
-        assert_eq!(parse_manifest_header(&bad), Err(ManifestError::InvalidProfileParameters));
+        assert_eq!(
+            parse_manifest_header(&bad),
+            Err(ManifestError::InvalidProfileParameters)
+        );
         let mut bad = EXPECTED_HEADER;
         bad[57] = 0;
         bad[56] = 0;
@@ -226,10 +236,16 @@ mod tests {
         bad[52] = 0;
         bad[51] = 0;
         bad[50] = 0;
-        assert_eq!(parse_manifest_header(&bad), Err(ManifestError::InvalidLeafCount));
+        assert_eq!(
+            parse_manifest_header(&bad),
+            Err(ManifestError::InvalidLeafCount)
+        );
         let mut bad = EXPECTED_HEADER;
         bad[107] = 2;
-        assert_eq!(parse_manifest_header(&bad), Err(ManifestError::InvalidStripeCount));
+        assert_eq!(
+            parse_manifest_header(&bad),
+            Err(ManifestError::InvalidStripeCount)
+        );
     }
 
     #[test]
