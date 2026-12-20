@@ -78,3 +78,10 @@ All notable project changes are recorded here.
 - Added frozen-vector tests for all four parity-shard commitments, stripe commitment, parity leaf and single-stripe root.
 - Added odd-width parity-tree root and proof tests, plus invalid-index, empty-tree and proof-shape rejection.
 - CI is pending; no Round 8 test result is claimed until the relevant run completes.
+
+### Round 8 verification result
+
+- GitHub Actions run `50598898408` completed successfully on commit `90557e738a84bc51b2de25a032dddf9f3138e9d3`.
+- Formatting and Clippy passed; all 29 unit tests passed.
+- Frozen vectors matched for all four parity-shard commitments, the stripe commitment, parity-tree leaf and root. Odd-width parity proofs also passed.
+- This verifies parity commitment operations, not signer authenticity or full archive verification.
