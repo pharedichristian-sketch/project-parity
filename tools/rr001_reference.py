@@ -166,6 +166,81 @@ def encode_parity(data_shards: list[bytes]) -> list[bytes]:
     return outputs
 
 
+
+def generator_row(shard_index: int) -> list[int]:
+    """Return one row of the systematic 14-by-10 generator matrix."""
+    if not 0 <= shard_index < DATA_SHARDS + PARITY_SHARDS:
+        raise ValueError("shard index outside RS(14,10)")
+    if shard_index < DATA_SHARDS:
+        return [1 if index == shard_index else 0 for index in range(DATA_SHARDS)]
+    return generator_matrix()[shard_index - DATA_SHARDS]
+
+
+def invert_matrix(matrix: list[list[int]]) -> list[list[int]]:
+    """Invert a square matrix over GF(256) using Gauss-Jordan elimination."""
+    size = len(matrix)
+    if size == 0 or any(len(row) != size for row in matrix):
+        raise ValueError("matrix must be non-empty and square")
+    augmented = [
+        list(row) + [1 if row_index == column else 0 for column in range(size)]
+        for row_index, row in enumerate(matrix)
+    ]
+    for column in range(size):
+        pivot = next(
+            (row for row in range(column, size) if augmented[row][column] != 0),
+            None,
+        )
+        if pivot is None:
+            raise ValueError("singular generator submatrix")
+        augmented[column], augmented[pivot] = augmented[pivot], augmented[column]
+        scale = gf_inverse(augmented[column][column])
+        augmented[column] = [gf_mul(value, scale) for value in augmented[column]]
+        for row in range(size):
+            if row == column:
+                continue
+            factor = augmented[row][column]
+            if factor:
+                augmented[row] = [
+                    current ^ gf_mul(factor, pivot_value)
+                    for current, pivot_value in zip(augmented[row], augmented[column])
+                ]
+    return [row[size:] for row in augmented]
+
+
+def decode_data(shards: list[bytes | None]) -> list[bytes]:
+    """Recover ten data shards from any ten or more of fourteen shards."""
+    if len(shards) != DATA_SHARDS + PARITY_SHARDS:
+        raise ValueError("RS(14,10) requires fourteen shard positions")
+    selected_indices = [index for index, shard in enumerate(shards) if shard is not None][:10]
+    if len(selected_indices) < DATA_SHARDS:
+        raise ValueError("fewer than ten shards are available")
+    selected_shards = [shards[index] for index in selected_indices]
+    shard_len = len(selected_shards[0])
+    if any(shard is None or len(shard) != shard_len for shard in selected_shards):
+        raise ValueError("available shards must have equal lengths")
+
+    inverse = invert_matrix([generator_row(index) for index in selected_indices])
+    recovered = []
+    for data_index in range(DATA_SHARDS):
+        output = bytearray(shard_len)
+        for row_index, shard in enumerate(selected_shards):
+            coefficient = inverse[data_index][row_index]
+            if coefficient:
+                for offset, value in enumerate(shard):
+                    output[offset] ^= gf_mul(coefficient, value)
+        recovered.append(bytes(output))
+
+    for data_index in range(DATA_SHARDS):
+        if shards[data_index] is not None and recovered[data_index] != shards[data_index]:
+            raise ValueError("inconsistent surviving data shard")
+    expected_parity = encode_parity(recovered)
+    for parity_index in range(PARITY_SHARDS):
+        supplied = shards[DATA_SHARDS + parity_index]
+        if supplied is not None and expected_parity[parity_index] != supplied:
+            raise ValueError("inconsistent surviving parity shard")
+    return recovered
+
+
 def parity_shard_hash(
     archive_id: bytes, stripe_index: int, parity_index: int, shard: bytes
 ) -> bytes:
