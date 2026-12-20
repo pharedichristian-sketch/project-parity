@@ -197,8 +197,8 @@ pub fn decode_data(
 /// Add one data shard's weighted contribution to a parity output buffer.
 ///
 /// The caller must zero the output buffer before the first contribution and
-/// supply each data index exactly once. This supports sequential, bounded-
-—memory parity construction without retaining ten full data shards.
+/// supply each data index exactly once. This supports sequential, bounded-memory
+/// parity construction without retaining ten full data shards.
 pub fn accumulate_parity_shard(
     parity_index: usize,
     data_index: usize,
