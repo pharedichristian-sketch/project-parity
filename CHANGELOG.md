@@ -182,3 +182,12 @@ All notable project changes are recorded here.
 - Defined the proposed signed message and context, while leaving the envelope and trust-bundle wire formats open until signer authorization, revocation, timestamp and key-lifecycle requirements are specified.
 - Documented that the current SHA-256 v1 commitments do not receive an end-to-end ML-DSA-65 Category 3 claim.
 - No signature implementation or authenticated-provenance capability is claimed.
+
+## Round 16 — portable trust evidence model
+
+- Defined the trust roles required for offline archival verification: signer, authorization authority, trust anchor, time authority, revocation authority and verifier.
+- Specified the evidence a future trust bundle must preserve, including key authorization, scope, validity, rotation, revocation, timestamps, policy and status material.
+- Defined separate verification outcomes for integrity, signature validity, key authorization, time evidence, historical key status and policy acceptance.
+- Documented uncertainty when compromise time or independent timestamp evidence is unavailable.
+- Specified key lifecycle, revocation and algorithm-migration requirements while deliberately leaving the wire format open until the complete model is agreed.
+- No trust-bundle implementation or production trust claim is made.
