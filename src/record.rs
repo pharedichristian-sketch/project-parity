@@ -132,7 +132,7 @@ mod tests {
 
     #[test]
     fn rejects_wrong_length() {
-        assert_eq!(validate_record(&[0u8; RECORD_LEN - 1], &ARCHIVE, 0), Err(RecordError::IncorrectRecordLength));
+        assert!(matches!(validate_record(&[0u8; RECORD_LEN - 1], &ARCHIVE, 0), Err(RecordError::IncorrectRecordLength)));
     }
 
     #[test]
