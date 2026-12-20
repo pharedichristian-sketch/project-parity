@@ -13,6 +13,8 @@ pub const DOMAIN_NODE: [u8; 16] = *b"PARITY_NODE_V01\0";
 pub enum MerkleError {
     /// A Merkle tree cannot contain zero leaves.
     EmptyTree,
+    /// The leaf count would overflow the supported 64-bit count.
+    TooManyLeaves,
     /// The logical payload exceeds the RR-001 v1 limit.
     PayloadTooLarge,
     /// The requested leaf index is outside the tree.
@@ -75,6 +77,85 @@ pub fn root_in_place(hashes: &mut [[u8; 32]]) -> Result<[u8; 32], MerkleError> {
         width = next_width;
     }
     Ok(hashes[0])
+}
+
+
+/// Fixed-memory streaming Merkle accumulator.
+///
+/// The frontier stores at most one subtree root per level. It uses O(log N)
+/// fixed storage and reproduces the v1 odd-level duplicate rule at finalize.
+pub struct MerkleAccumulator {
+    frontier: [Option<[u8; 32]>; 64],
+    leaf_count: u64,
+}
+
+impl MerkleAccumulator {
+    /// Create an empty streaming Merkle accumulator.
+    pub const fn new() -> Self {
+        Self {
+            frontier: [None; 64],
+            leaf_count: 0,
+        }
+    }
+
+    /// Return the number of leaves accepted so far.
+    pub const fn leaf_count(&self) -> u64 {
+        self.leaf_count
+    }
+
+    /// Add one leaf hash to the streaming tree.
+    pub fn push(&mut self, leaf: [u8; 32]) -> Result<(), MerkleError> {
+        if self.leaf_count == u64::MAX {
+            return Err(MerkleError::TooManyLeaves);
+        }
+        let mut node = leaf;
+        let mut level = 0usize;
+        loop {
+            if level >= self.frontier.len() {
+                return Err(MerkleError::TooManyLeaves);
+            }
+            if let Some(left) = self.frontier[level].take() {
+                node = hash_node(&left, &node);
+                level += 1;
+            } else {
+                self.frontier[level] = Some(node);
+                break;
+            }
+        }
+        self.leaf_count += 1;
+        Ok(())
+    }
+
+    /// Finalize the current tree and return its root without allocating.
+    pub fn root(&self) -> Result<[u8; 32], MerkleError> {
+        if self.leaf_count == 0 {
+            return Err(MerkleError::EmptyTree);
+        }
+        let mut accumulated: Option<[u8; 32]> = None;
+        let mut accumulated_level = 0usize;
+        for (level, entry) in self.frontier.iter().enumerate() {
+            if let Some(left) = entry {
+                if let Some(mut right) = accumulated {
+                    while accumulated_level < level {
+                        right = hash_node(&right, &right);
+                        accumulated_level += 1;
+                    }
+                    accumulated = Some(hash_node(left, &right));
+                    accumulated_level = level + 1;
+                } else {
+                    accumulated = Some(*left);
+                    accumulated_level = level;
+                }
+            }
+        }
+        accumulated.ok_or(MerkleError::EmptyTree)
+    }
+}
+
+impl Default for MerkleAccumulator {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 /// Verify a data-leaf inclusion proof against an expected root.
@@ -187,6 +268,34 @@ mod tests {
             0x51, 0xee, 0xdf, 0xdc,
         ],
     ];
+
+    #[test]
+    fn streaming_accumulator_matches_in_place_roots_for_odd_and_even_sizes() {
+        for count in 1..=31 {
+            let mut leaves = [[0u8; 32]; 31];
+            let mut accumulator = super::MerkleAccumulator::new();
+            for (index, leaf) in leaves.iter_mut().take(count).enumerate() {
+                *leaf = [index as u8; 32];
+                accumulator.push(*leaf).unwrap();
+            }
+            assert_eq!(accumulator.leaf_count(), count as u64);
+            assert_eq!(
+                accumulator.root().unwrap(),
+                root_in_place(&mut leaves[..count]).unwrap()
+            );
+        }
+    }
+
+    #[test]
+    fn streaming_accumulator_rejects_count_overflow_and_empty_root() {
+        let mut accumulator = super::MerkleAccumulator::new();
+        assert_eq!(accumulator.root(), Err(MerkleError::EmptyTree));
+        accumulator.leaf_count = u64::MAX;
+        assert_eq!(
+            accumulator.push([0u8; 32]),
+            Err(MerkleError::TooManyLeaves)
+        );
+    }
 
     #[test]
     fn leaf_hash_matches_frozen_vector() {
