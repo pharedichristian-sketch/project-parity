@@ -17,6 +17,12 @@ pub enum ReedSolomonError {
     InvalidParityIndex,
     /// Data column must be in the range 0 through 9.
     InvalidDataIndex,
+    /// Fewer than ten distinct shards were supplied.
+    NotEnoughShards,
+    /// The selected generator submatrix was singular.
+    SingularMatrix,
+    /// A surviving shard disagrees with the reconstructed stripe.
+    InconsistentShard,
 }
 
 /// Multiply two elements in GF(256), using the polynomial 0x11D.
@@ -71,6 +77,124 @@ pub fn generator_coefficient(
     ))
 }
 
+/// Return one row of the systematic 14-by-10 generator matrix.
+fn generator_row(shard_index: usize) -> [u8; DATA_SHARDS] {
+    let mut row = [0u8; DATA_SHARDS];
+    if shard_index < DATA_SHARDS {
+        row[shard_index] = 1;
+    } else {
+        let parity_index = shard_index - DATA_SHARDS;
+        for (data_index, coefficient) in row.iter_mut().enumerate() {
+            *coefficient =
+                gf_inverse((data_index as u8) ^ (DATA_SHARDS as u8 + parity_index as u8));
+        }
+    }
+    row
+}
+
+/// Invert a 10-by-10 matrix over GF(256) using Gauss–Jordan elimination.
+fn invert_matrix(
+    matrix: [[u8; DATA_SHARDS]; DATA_SHARDS],
+) -> Option<[[u8; DATA_SHARDS]; DATA_SHARDS]> {
+    let mut augmented = [[0u8; DATA_SHARDS * 2]; DATA_SHARDS];
+    for row in 0..DATA_SHARDS {
+        augmented[row][..DATA_SHARDS].copy_from_slice(&matrix[row]);
+        augmented[row][DATA_SHARDS + row] = 1;
+    }
+    for column in 0..DATA_SHARDS {
+        let pivot = (column..DATA_SHARDS).find(|&row| augmented[row][column] != 0)?;
+        augmented.swap(column, pivot);
+        let scale = gf_inverse(augmented[column][column]);
+        for value in &mut augmented[column] {
+            *value = gf_mul(*value, scale);
+        }
+        for row in 0..DATA_SHARDS {
+            if row == column {
+                continue;
+            }
+            let factor = augmented[row][column];
+            if factor != 0 {
+                for index in 0..(DATA_SHARDS * 2) {
+                    augmented[row][index] ^= gf_mul(factor, augmented[column][index]);
+                }
+            }
+        }
+    }
+    let mut inverse = [[0u8; DATA_SHARDS]; DATA_SHARDS];
+    for row in 0..DATA_SHARDS {
+        inverse[row].copy_from_slice(&augmented[row][DATA_SHARDS..]);
+    }
+    Some(inverse)
+}
+
+/// Reconstruct ten data records from any ten or more available stripe shards.
+///
+/// Shard positions 0–9 are data and 10–13 are parity. Missing positions
+/// are represented by None. On success, data_out contains all ten
+/// reconstructed 4,140-byte records. Every supplied shard is checked
+/// against the reconstructed stripe; disagreement returns InconsistentShard.
+/// If exactly ten shards are supplied, corruption among those ten cannot be
+/// detected by erasure coding alone. The archive Merkle root remains the
+/// final integrity check.
+pub fn decode_data(
+    shards: &[Option<&[u8; RECORD_LEN]>; DATA_SHARDS + PARITY_SHARDS],
+    data_out: &mut [[u8; RECORD_LEN]; DATA_SHARDS],
+) -> Result<(), ReedSolomonError> {
+    let mut selected = [0usize; DATA_SHARDS];
+    let mut selected_count = 0usize;
+    for (index, shard) in shards.iter().enumerate() {
+        if shard.is_some() && selected_count < DATA_SHARDS {
+            selected[selected_count] = index;
+            selected_count += 1;
+        }
+    }
+    if selected_count < DATA_SHARDS {
+        return Err(ReedSolomonError::NotEnoughShards);
+    }
+
+    let mut matrix = [[0u8; DATA_SHARDS]; DATA_SHARDS];
+    for (row_index, &shard_index) in selected.iter().enumerate() {
+        matrix[row_index] = generator_row(shard_index);
+    }
+    let inverse = invert_matrix(matrix).ok_or(ReedSolomonError::SingularMatrix)?;
+
+    for (data_index, output) in data_out.iter_mut().enumerate() {
+        for (offset, output_byte) in output.iter_mut().enumerate() {
+            let mut value = 0u8;
+            for (row_index, &shard_index) in selected.iter().enumerate() {
+                let shard = shards[shard_index].ok_or(ReedSolomonError::NotEnoughShards)?;
+                value ^= gf_mul(inverse[data_index][row_index], shard[offset]);
+            }
+            *output_byte = value;
+        }
+    }
+
+    for data_index in 0..DATA_SHARDS {
+        if let Some(shard) = shards[data_index] {
+            if &data_out[data_index] != shard {
+                return Err(ReedSolomonError::InconsistentShard);
+            }
+        }
+    }
+
+    for parity_index in 0..PARITY_SHARDS {
+        if let Some(shard) = shards[DATA_SHARDS + parity_index] {
+            for offset in 0..RECORD_LEN {
+                let mut expected = 0u8;
+                for data_index in 0..DATA_SHARDS {
+                    let coefficient = gf_inverse(
+                        (data_index as u8) ^ (DATA_SHARDS as u8 + parity_index as u8),
+                    );
+                    expected ^= gf_mul(coefficient, data_out[data_index][offset]);
+                }
+                if expected != shard[offset] {
+                    return Err(ReedSolomonError::InconsistentShard);
+                }
+            }
+        }
+    }
+    Ok(())
+}
 /// Fill four parity shards from ten complete serialized data records.
 ///
 /// Each parity shard is exactly 4,140 bytes. The operation covers every byte
