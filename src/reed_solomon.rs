@@ -147,9 +147,9 @@ mod tests {
 
     #[test]
     fn cauchy_matrix_matches_frozen_vector() {
-        for p in 0..PARITY_SHARDS {
-            for d in 0..DATA_SHARDS {
-                assert_eq!(generator_coefficient(p, d).unwrap(), EXPECTED_MATRIX[p][d]);
+        for (p, row) in EXPECTED_MATRIX.iter().enumerate() {
+            for (d, &expected) in row.iter().enumerate() {
+                assert_eq!(generator_coefficient(p, d).unwrap(), expected);
             }
         }
     }
@@ -172,9 +172,9 @@ mod tests {
             core::array::from_fn(|i| encode_record(&ARCHIVE, i as u32, PAYLOADS[i]).unwrap());
         let mut parity = [[0u8; RECORD_LEN]; PARITY_SHARDS];
         encode_parity(&data, &mut parity);
-        for index in 0..PARITY_SHARDS {
-            let hash: [u8; 32] = Sha256::digest(parity[index]).into();
-            assert_eq!(hash, EXPECTED_PARITY_HASHES[index]);
+        for (shard, expected_hash) in parity.iter().zip(EXPECTED_PARITY_HASHES.iter()) {
+            let hash: [u8; 32] = Sha256::digest(shard).into();
+            assert_eq!(&hash, expected_hash);
         }
     }
 }
