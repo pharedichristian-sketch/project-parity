@@ -218,7 +218,8 @@ pub fn encode_parity(
 #[cfg(test)]
 mod tests {
     use super::{
-        DATA_SHARDS, PARITY_SHARDS, ReedSolomonError, encode_parity, generator_coefficient,
+        DATA_SHARDS, PARITY_SHARDS, ReedSolomonError, decode_data, encode_parity,
+        generator_coefficient, generator_row, invert_matrix,
     };
     use crate::RECORD_LEN;
     use crate::record::encode_record;
@@ -268,6 +269,94 @@ mod tests {
             0xa4, 0xad, 0x45, 0xfd,
         ],
     ];
+
+    fn make_data() -> [[u8; RECORD_LEN]; DATA_SHARDS] {
+        core::array::from_fn(|i| encode_record(&ARCHIVE, i as u32, PAYLOADS[i]).unwrap())
+    }
+
+    fn make_parity(
+        data: &[[u8; RECORD_LEN]; DATA_SHARDS],
+    ) -> [[u8; RECORD_LEN]; PARITY_SHARDS] {
+        let mut parity = [[0u8; RECORD_LEN]; PARITY_SHARDS];
+        encode_parity(data, &mut parity);
+        parity
+    }
+
+    #[test]
+    fn every_erasure_pattern_up_to_four_has_an_invertible_decode_matrix() {
+        let shard_count = DATA_SHARDS + PARITY_SHARDS;
+        for erased_mask in 0u16..(1u16 << shard_count) {
+            if erased_mask.count_ones() > PARITY_SHARDS as u32 {
+                continue;
+            }
+            let mut matrix = [[0u8; DATA_SHARDS]; DATA_SHARDS];
+            let mut row = 0usize;
+            for shard_index in 0..shard_count {
+                if erased_mask & (1u16 << shard_index) == 0 {
+                    matrix[row] = generator_row(shard_index);
+                    row += 1;
+                    if row == DATA_SHARDS {
+                        break;
+                    }
+                }
+            }
+            assert_eq!(row, DATA_SHARDS);
+            assert!(invert_matrix(matrix).is_some(), "mask {erased_mask:#06x}");
+        }
+    }
+
+    #[test]
+    fn reconstructs_data_with_four_erasures() {
+        let data = make_data();
+        let parity = make_parity(&data);
+        let mut shards: [Option<&[u8; RECORD_LEN]>; DATA_SHARDS + PARITY_SHARDS] =
+            core::array::from_fn(|index| {
+                if index < DATA_SHARDS {
+                    Some(&data[index])
+                } else {
+                    Some(&parity[index - DATA_SHARDS])
+                }
+            });
+        for erased in [1usize, 5, 10, 13] {
+            shards[erased] = None;
+        }
+
+        let mut recovered = [[0u8; RECORD_LEN]; DATA_SHARDS];
+        decode_data(&shards, &mut recovered).unwrap();
+        assert_eq!(recovered, data);
+    }
+
+    #[test]
+    fn rejects_fewer_than_ten_shards() {
+        let shards: [Option<&[u8; RECORD_LEN]>; DATA_SHARDS + PARITY_SHARDS] =
+            [None; DATA_SHARDS + PARITY_SHARDS];
+        let mut recovered = [[0u8; RECORD_LEN]; DATA_SHARDS];
+        assert_eq!(
+            decode_data(&shards, &mut recovered),
+            Err(ReedSolomonError::NotEnoughShards)
+        );
+    }
+
+    #[test]
+    fn rejects_inconsistent_surviving_parity() {
+        let data = make_data();
+        let mut parity = make_parity(&data);
+        parity[0][0] ^= 1;
+        let shards: [Option<&[u8; RECORD_LEN]>; DATA_SHARDS + PARITY_SHARDS] =
+            core::array::from_fn(|index| {
+                if index < DATA_SHARDS {
+                    Some(&data[index])
+                } else {
+                    Some(&parity[index - DATA_SHARDS])
+                }
+            });
+
+        let mut recovered = [[0u8; RECORD_LEN]; DATA_SHARDS];
+        assert_eq!(
+            decode_data(&shards, &mut recovered),
+            Err(ReedSolomonError::InconsistentShard)
+        );
+    }
 
     #[test]
     fn cauchy_matrix_matches_frozen_vector() {
