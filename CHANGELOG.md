@@ -54,3 +54,12 @@ All notable project changes are recorded here.
 - GitHub Actions run `50598311431` completed successfully on commit `98438c46f647e7e8f465deecf11db682b9c4e4a2`.
 - Formatting and Clippy passed; all 20 unit tests passed, including exact Cauchy generator-matrix and four parity-shard SHA-256 frozen-vector checks.
 - This verifies parity encoding against the supplied vectors only. No erasure decoder or recovery claim is made.
+
+## Round 7 — RS erasure reconstruction
+
+- Implemented GF(256) Gauss–Jordan inversion for the selected 10-by-10 generator submatrix.
+- Implemented reconstruction of all ten data records from any ten or more supplied stripe shards.
+- Added post-reconstruction consistency checks for every surviving data and parity shard; mismatches return a defined error.
+- Added a test that checks invertibility for every erasure pattern of up to four shard positions, plus four-erasure reconstruction, insufficient-shard rejection and inconsistent-parity rejection.
+- The archive Merkle root remains the final integrity gate. With exactly ten shards, corruption among those ten cannot be distinguished by erasure coding alone.
+- CI is pending; no Round 7 test result is claimed until the relevant run completes.
