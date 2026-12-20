@@ -94,3 +94,10 @@ All notable project changes are recorded here.
 - Added a frozen 140-byte manifest vector round-trip test and malformed header rejection tests.
 - The manifest remains an unsigned commitment descriptor. Signatures, signer trust, key lifecycle and authenticated provenance are not implemented.
 - CI is pending; no Round 9 test result is claimed until the relevant run completes.
+
+### Round 9 verification result
+
+- GitHub Actions run `50599054498` completed successfully on commit `f5ba20d1184bea7244c88a1aad0ef14835b1001d`.
+- Formatting and Clippy passed; all 34 unit tests passed.
+- The frozen 140-byte manifest header parsed and re-encoded byte-for-byte. Invalid lengths, domains, versions, profiles, fixed parameters, record counts and stripe counts were rejected.
+- This confirms the fixed header format only. It does not authenticate the header or establish signer identity.
