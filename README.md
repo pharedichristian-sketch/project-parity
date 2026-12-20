@@ -41,7 +41,7 @@ CRC-32C is for accidental-error detection; it is not cryptographic authenticatio
 
 ## Repository status
 
-**Clean rebuild in progress.** The previous implementation was removed. The repository contains the README, initial security policy, changelog and the first normative RR-001 v1 core specification with its profile definition. There is no RR-001 implementation code yet.
+**Clean rebuild in progress.** The previous implementation was removed. The repository contains the README, initial security policy, changelog, normative RR-001 v1 specification and profile, language-neutral vectors, and the first Rust implementation components: a no_std crate, CRC-32C, and canonical record encoding and validation. Merkle hashing, Reed–Solomon coding, manifest parsing, archive-level verification and authentication are not implemented yet.
 
 The previous implementation's reported capabilities are historical and are not evidence of current functionality. They must be re-specified, independently checked and rebuilt only where they satisfy this project's requirements.
 
@@ -54,24 +54,24 @@ The intended structure is:
 - `spec/RR-001.md`: normative v1 core format and recovery rules.
 - `spec/profiles.md`: exact v1 profile parameters.
 - `vectors/rr001_v1.json`: frozen, language-neutral RR-001 v1 record, CRC, Merkle, Reed–Solomon, parity-commitment and manifest-header vectors.
-- `src/`: minimal Rust implementation of the specified core.
+- `Cargo.toml` and `rust-toolchain.toml`: minimal Rust crate and pinned compiler toolchain (Rust 1.100.1).\n- `src/`: allocation-free Rust implementation components.
 - `tests/`: integration and conformance tests that consume the frozen vectors.
 - `fuzz/`: parser and format fuzz targets.
 - `interop/`: independent-language and cryptographic interoperability checks.
 - `docs/`: explanatory design notes; these do not override the normative specification.
 - `.github/workflows/`: reproducible CI and interoperability checks.
 
-The layout is a plan, not a claim that these files or capabilities already exist. License selection and the exact Rust toolchain pin remain to be settled before those files are added.
+The remaining layout is a plan, not a claim that these files or capabilities already exist. The project license remains undecided.
 
 ## Honest limits
 
 At this rebuild baseline:
 
-- No current RR-001 code exists in the repository.
-- No production Reed–Solomon profile has been implemented or validated.
+- The current implementation covers CRC-32C and individual record encoding/validation only; it is not a complete RR-001 implementation.
+- No Reed–Solomon encoder, decoder or recovery path has been implemented or validated.
 - No production PQC manifest-signing or key-management path exists.
 - No production archive storage, migration or recovery deployment has been demonstrated.
-- No independent implementation has yet established wire-level interoperability for the rebuilt specification.
+- The Rust unit tests have been authored but must not be treated as passing until a GitHub Actions run is inspected. No independent implementation has established wire-level interoperability for the rebuilt specification.
 - No security audit or formal verification claim is made.
 
 These limits will change only when the corresponding work is implemented and supported by evidence.
