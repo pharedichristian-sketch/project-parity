@@ -123,4 +123,10 @@ All notable project changes are recorded here.
 - The verifier uses caller-provided data-leaf, parity-leaf and parity-shard scratch buffers and performs no heap allocation.
 - Added frozen complete-archive verification tests and rejection tests for invalid records, parity mismatch, count mismatch and wrong data root.
 - The verifier proves consistency relative to the supplied manifest roots; it does not authenticate the manifest or signer.
-- CI is pending; no Round 11 test result is claimed until the relevant run completes.
+
+### Round 11 verification result
+
+- GitHub Actions run `50599611198` completed successfully on commit `d47efa83ea72a67b6b2c40e1c6042810a37bf3f0`.
+- Formatting and Clippy passed; all 40 unit tests passed.
+- The complete frozen archive verified against both manifest roots. Tests also rejected invalid record CRC, mismatched parity, incorrect counts and a modified data root.
+- The verifier uses caller-provided scratch buffers and one parity-shard work buffer. Manifest authenticity remains outside the current implementation.
