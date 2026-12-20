@@ -91,9 +91,7 @@ pub fn hash_parity_node(left: &[u8; 32], right: &[u8; 32]) -> [u8; 32] {
 ///
 /// The caller supplies scratch storage. Odd-width levels duplicate their
 /// final hash, as required by RR-001 v1.
-pub fn parity_root_in_place(
-    hashes: &mut [[u8; 32]],
-) -> Result<[u8; 32], ParityCommitmentError> {
+pub fn parity_root_in_place(hashes: &mut [[u8; 32]]) -> Result<[u8; 32], ParityCommitmentError> {
     if hashes.is_empty() {
         return Err(ParityCommitmentError::EmptyTree);
     }
