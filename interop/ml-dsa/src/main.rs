@@ -39,7 +39,7 @@ fn trust_policy_fixture(public_keys_der: &[Vec<u8>]) -> ciborium::value::Value {
         .enumerate()
         .map(|(index, public_der)| {
             let mut hasher = Sha256::new();
-            hasher.update(b"PARITY_KEY_V1\\0\\0\\0");
+            hasher.update(b"PARITY_KEY_V1\0\0\0");
             hasher.update(public_der);
             let fingerprint = hasher.finalize().to_vec();
             let record = policy_map(vec![
