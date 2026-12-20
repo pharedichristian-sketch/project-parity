@@ -71,7 +71,7 @@ At this rebuild baseline:
 - The current implementation covers CRC-32C, individual record encoding/validation, data Merkle operations, RS(14,10) parity encoding and reconstruction from available shards, parity-shard and stripe commitments with a parity Merkle tree, and fixed 140-byte manifest header parsing and encoding. Manifest authentication and authenticated provenance are not implemented.
 - No production PQC manifest-signing or key-management path exists.
 - No production archive storage, migration or recovery deployment has been demonstrated.
-- The pinned GitHub Actions workflow passed formatting, Clippy and all 44 Rust unit tests and all 7 independent Python reference tests on commit 924dcc7afdbfc209dc9153f838be7f1414b693b7. This is component-level evidence, not full RR-001 conformance. The Python reference implementation independently recomputes the frozen vectors in CI; broader independent implementation and deployment interoperability remain outstanding.
+- The pinned GitHub Actions workflow passed formatting, Clippy and all 44 Rust unit tests and all 7 independent Python reference tests on commit a717cf76dbbf1c2c42bc77b33ef83addec742ea1. This is component-level evidence, not full RR-001 conformance. The same CI run also successfully cross-compiled the no_std library for thumbv7em-none-eabihf. The Python reference implementation independently recomputes the frozen vectors in CI; broader independent implementation and deployment interoperability remain outstanding.
 - No security audit or formal verification claim is made.
 
 These limits will change only when the corresponding work is implemented and supported by evidence.
