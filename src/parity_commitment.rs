@@ -115,7 +115,6 @@ pub fn parity_root_in_place(hashes: &mut [[u8; 32]]) -> Result<[u8; 32], ParityC
     Ok(hashes[0])
 }
 
-
 /// Fixed-memory streaming parity Merkle accumulator.
 ///
 /// The frontier stores at most one subtree root per level. Finalization
