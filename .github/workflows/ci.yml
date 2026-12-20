@@ -20,6 +20,9 @@ jobs:
       - name: Install pinned Rust toolchain
         run: rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy
 
+      - name: Install embedded no_std target
+        run: rustup +1.100.1 target add thumbv7em-none-eabihf
+
       - name: Check formatting
         run: cargo +1.100.1 fmt --all -- --check
 
@@ -28,6 +31,9 @@ jobs:
 
       - name: Run unit tests
         run: cargo +1.100.1 test --all-targets
+
+      - name: Cross-compile no_std library for embedded ARM
+        run: cargo +1.100.1 check --lib --target thumbv7em-none-eabihf
 
   python-reference:
     name: Independent Python reference vectors
