@@ -160,3 +160,10 @@ All notable project changes are recorded here.
 - The independent Python job passed all 4 tests, including recomputation of every published vector in the JSON set.
 - The Python implementation uses only the standard library and does not import the Rust crate.
 - This is initial cross-language vector evidence. It is not yet a separately maintained third-party implementation or an independent security audit.
+
+## Round 14 — independent erasure decoder
+
+- Added a separate Python GF(256) matrix inversion and RS(14,10) erasure decoder.
+- The decoder reconstructs data from any ten available shard positions and rejects inconsistent surviving shards when redundancy makes the inconsistency detectable.
+- Added a recovery test with four missing shards, a rejection test for inconsistent/insufficient shards, and exhaustive recovery across all 1,001 possible four-erasure subsets using compact synthetic shards.
+- CI is pending; no Round 14 result is claimed until the Python reference and Rust jobs complete.
