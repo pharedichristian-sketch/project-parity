@@ -5,6 +5,7 @@
 //! commitments and the parity Merkle root. It does not authenticate the
 //! manifest or establish signer identity.
 
+use crate::RECORD_LEN;
 use crate::manifest::{ManifestError, parse_manifest_header};
 use crate::merkle::{MerkleError, hash_leaf, root_in_place};
 use crate::parity_commitment::{
@@ -13,7 +14,6 @@ use crate::parity_commitment::{
 };
 use crate::record::{RecordError, validate_record};
 use crate::reed_solomon::{DATA_SHARDS, PARITY_SHARDS, ReedSolomonError, encode_parity_shard};
-use crate::RECORD_LEN;
 
 /// Failure while validating a complete RR-001 v1 archive.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -76,8 +76,8 @@ pub fn verify_archive(
     parity_leaf_scratch: &mut [[u8; 32]],
     parity_scratch: &mut [u8; RECORD_LEN],
 ) -> Result<(), ArchiveVerificationError> {
-    let manifest = parse_manifest_header(manifest_bytes)
-        .map_err(ArchiveVerificationError::Manifest)?;
+    let manifest =
+        parse_manifest_header(manifest_bytes).map_err(ArchiveVerificationError::Manifest)?;
     let total_leaves = usize::try_from(manifest.total_leaves())
         .map_err(|_| ArchiveVerificationError::CountNotRepresentable)?;
     let stripe_count = usize::try_from(manifest.stripe_count())
@@ -102,18 +102,15 @@ pub fn verify_archive(
     for (index, record) in data_records.iter().enumerate() {
         let sequence =
             u32::try_from(index).map_err(|_| ArchiveVerificationError::SequenceOutOfRange)?;
-        let validated = validate_record(record, manifest.archive_id(), sequence).map_err(
-            |reason| ArchiveVerificationError::InvalidRecord {
-                index: index as u64,
-                reason,
-            },
-        )?;
-        data_leaf_scratch[index] = hash_leaf(
-            manifest.archive_id(),
-            sequence,
-            validated.payload(),
-        )
-        .map_err(ArchiveVerificationError::DataMerkle)?;
+        let validated =
+            validate_record(record, manifest.archive_id(), sequence).map_err(|reason| {
+                ArchiveVerificationError::InvalidRecord {
+                    index: index as u64,
+                    reason,
+                }
+            })?;
+        data_leaf_scratch[index] = hash_leaf(manifest.archive_id(), sequence, validated.payload())
+            .map_err(ArchiveVerificationError::DataMerkle)?;
     }
 
     let data_root =
@@ -148,11 +145,8 @@ pub fn verify_archive(
             .map_err(ArchiveVerificationError::ParityCommitment)?;
         }
 
-        let stripe_commitment = hash_stripe_commitment(
-            manifest.archive_id(),
-            stripe_index as u64,
-            &parity_hashes,
-        );
+        let stripe_commitment =
+            hash_stripe_commitment(manifest.archive_id(), stripe_index as u64, &parity_hashes);
         parity_leaf_scratch[stripe_index] =
             hash_parity_leaf(stripe_index as u64, &stripe_commitment);
     }
@@ -174,8 +168,8 @@ mod tests {
     use crate::reed_solomon::{DATA_SHARDS, PARITY_SHARDS, encode_parity};
 
     const ARCHIVE: [u8; 32] = [
-        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
-        16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
+        25, 26, 27, 28, 29, 30, 31,
     ];
     const PAYLOADS: [&[u8]; 10] = [
         b"RR001-VECTOR-RECORD-00",
@@ -206,8 +200,9 @@ mod tests {
         [[u8; RECORD_LEN]; DATA_SHARDS],
         [[u8; RECORD_LEN]; PARITY_SHARDS],
     ) {
-        let data =
-            core::array::from_fn(|index| encode_record(&ARCHIVE, index as u32, PAYLOADS[index]).unwrap());
+        let data = core::array::from_fn(|index| {
+            encode_record(&ARCHIVE, index as u32, PAYLOADS[index]).unwrap()
+        });
         let mut parity = [[0u8; RECORD_LEN]; PARITY_SHARDS];
         encode_parity(&data, &mut parity);
         (data, parity)
