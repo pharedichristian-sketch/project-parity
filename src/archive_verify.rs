@@ -110,10 +110,9 @@ pub fn verify_archive_streaming<S: ArchiveSource>(
     let manifest = parse_manifest_header(manifest_bytes)
         .map_err(ArchiveVerificationError::Manifest)
         .map_err(StreamingVerificationError::Archive)?;
-    let stripe_count = usize::try_from(manifest.stripe_count())
-        .map_err(|_| StreamingVerificationError::Archive(
-            ArchiveVerificationError::CountNotRepresentable,
-        ))?;
+    let stripe_count = usize::try_from(manifest.stripe_count()).map_err(|_| {
+        StreamingVerificationError::Archive(ArchiveVerificationError::CountNotRepresentable)
+    })?;
 
     let mut data_accumulator = MerkleAccumulator::new();
     let mut parity_accumulator = ParityMerkleAccumulator::new();
@@ -124,30 +123,21 @@ pub fn verify_archive_streaming<S: ArchiveSource>(
         }
 
         for data_index in 0..DATA_SHARDS {
-            let sequence_u64 =
-                stripe_index as u64 * DATA_SHARDS as u64 + data_index as u64;
+            let sequence_u64 = stripe_index as u64 * DATA_SHARDS as u64 + data_index as u64;
             let sequence = u32::try_from(sequence_u64).map_err(|_| {
-                StreamingVerificationError::Archive(
-                    ArchiveVerificationError::SequenceOutOfRange,
-                )
+                StreamingVerificationError::Archive(ArchiveVerificationError::SequenceOutOfRange)
             })?;
             source
                 .read_data_record(sequence_u64, data_scratch)
                 .map_err(StreamingVerificationError::Source)?;
 
-            let validated = validate_record(
-                &data_scratch[..],
-                manifest.archive_id(),
-                sequence,
-            )
-            .map_err(|reason| {
-                StreamingVerificationError::Archive(
-                    ArchiveVerificationError::InvalidRecord {
+            let validated = validate_record(&data_scratch[..], manifest.archive_id(), sequence)
+                .map_err(|reason| {
+                    StreamingVerificationError::Archive(ArchiveVerificationError::InvalidRecord {
                         index: sequence_u64,
                         reason,
-                    },
-                )
-            })?;
+                    })
+                })?;
             let leaf = hash_leaf(manifest.archive_id(), sequence, validated.payload())
                 .map_err(ArchiveVerificationError::DataMerkle)
                 .map_err(StreamingVerificationError::Archive)?;
@@ -157,13 +147,8 @@ pub fn verify_archive_streaming<S: ArchiveSource>(
                 .map_err(StreamingVerificationError::Archive)?;
 
             for (parity_index, parity_output) in expected_parity_scratch.iter_mut().enumerate() {
-                accumulate_parity_shard(
-                    parity_index,
-                    data_index,
-                    data_scratch,
-                    parity_output,
-                )
-                .map_err(ArchiveVerificationError::ReedSolomon)
+                accumulate_parity_shard(parity_index, data_index, data_scratch, parity_output)
+                    .map_err(ArchiveVerificationError::ReedSolomon)
                 .map_err(StreamingVerificationError::Archive)?;
             }
         }
