@@ -28,3 +28,18 @@ jobs:
 
       - name: Run unit tests
         run: cargo +1.100.1 test --all-targets
+
+  python-reference:
+    name: Independent Python reference vectors
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run independent reference tests
+        run: python -m unittest discover -s tests -v
