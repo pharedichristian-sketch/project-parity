@@ -1,7 +1,7 @@
 //! Allocation-free full-archive verification against a parsed manifest header.
 //!
-//! The caller supplies all scratch buffers. This module verifies record
-//! structure and sequence, the data Merkle root, parity generation, parity
+//! The caller supplies one parity-shard scratch buffer. This module verifies
+//! record structure and sequence, the data Merkle root, parity generation, parity
 //! commitments and the parity Merkle root. It does not authenticate the
 //! manifest or establish signer identity.
 
