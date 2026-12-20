@@ -221,8 +221,7 @@ fn accumulate_parity_shard_unchecked(
     data: &[u8; RECORD_LEN],
     output: &mut [u8; RECORD_LEN],
 ) {
-    let coefficient =
-        gf_inverse((data_index as u8) ^ (DATA_SHARDS as u8 + parity_index as u8));
+    let coefficient = gf_inverse((data_index as u8) ^ (DATA_SHARDS as u8 + parity_index as u8));
     for (out_byte, &data_byte) in output.iter_mut().zip(data.iter()) {
         *out_byte ^= gf_mul(coefficient, data_byte);
     }
