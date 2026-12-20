@@ -202,6 +202,17 @@ mod tests {
     }
 
     #[test]
+    fn streaming_verifier_state_stays_within_fixed_memory_budget() {
+        let data_frontier = core::mem::size_of::<crate::merkle::MerkleAccumulator>();
+        let parity_frontier =
+            core::mem::size_of::<crate::parity_commitment::ParityMerkleAccumulator>();
+        let parity_work = core::mem::size_of::<[u8; RECORD_LEN]>();
+        assert!(data_frontier <= 2200);
+        assert!(parity_frontier <= 2200);
+        assert!(data_frontier + parity_frontier + parity_work <= 8540);
+    }
+
+    #[test]
     fn verifies_complete_frozen_archive() {
         let (data, parity) = fixture();
         let data_refs: [&[u8; RECORD_LEN]; DATA_SHARDS] =
