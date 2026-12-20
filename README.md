@@ -41,7 +41,18 @@ CRC-32C is for accidental-error detection; it is not cryptographic authenticatio
 
 ## Repository status
 
-**Clean rebuild in progress.** The previous implementation was removed. The repository contains the README, initial security policy, changelog, normative RR-001 v1 specification and profile, language-neutral vectors, an independent standard-library Python reference implementation with erasure decoding, and a Rust no_std implementation of CRC-32C, canonical record encoding and validation, data Merkle operations, RS(14,10) parity encoding and erasure reconstruction, parity commitments and parity Merkle proofs, and fixed 140-byte manifest header parsing and encoding, and allocation-free full-archive verification against both manifest roots through both slice-based and sequential source APIs using fixed-memory streaming Merkle accumulators, with a regression-tested bound of 8,540 bytes for both Merkle frontiers plus the parity work buffer. Parser robustness tests exercise all single-bit mutations of a valid record and manifest. CI also cross-compiles the no_std library for the 32-bit ARM Cortex-M target thumbv7em-none-eabihf. Security architecture and trust-evidence records define the unsigned-manifest boundary, proposed ML-DSA-65 signing profile and long-term offline trust requirements; signatures and trust-bundle encoding are not implemented. Manifest authentication and trusted signer identity are not implemented yet.
+**Clean rebuild in progress.** The previous implementation was removed. The repository now contains:
+
+- Normative RR-001 v1 specification, profile and language-neutral vectors.
+- An independent standard-library Python reference implementation with erasure decoding.
+- A Rust no_std implementation of CRC-32C, canonical record encoding/validation, data Merkle operations, RS(14,10) parity encoding and reconstruction, parity commitments, parity Merkle proofs, and fixed 140-byte manifest parsing/encoding.
+- Slice-based and sequential full-archive verification against both manifest roots, using fixed-memory streaming Merkle accumulators.
+- A regression-tested bound of 8,540 bytes for the two Merkle frontiers and the slice verifier's parity work buffer.
+- Parser robustness tests covering every single-bit mutation of a valid record and manifest.
+- CI cross-compilation for the 32-bit ARM Cortex-M target `thumbv7em-none-eabihf`.
+- Security architecture and trust-evidence records defining the unsigned-manifest boundary, proposed ML-DSA-65 signing profile and long-term offline trust requirements.
+
+Signatures, manifest authentication and trust-bundle encoding are not implemented.
 
 The previous implementation's reported capabilities are historical and are not evidence of current functionality. They must be re-specified, independently checked and rebuilt only where they satisfy this project's requirements.
 
@@ -68,7 +79,7 @@ The remaining layout is a plan, not a claim that these files or capabilities alr
 
 At this rebuild baseline:
 
-- The current implementation covers CRC-32C, individual record encoding/validation, data Merkle operations, RS(14,10) parity encoding and reconstruction from available shards, parity-shard and stripe commitments with a parity Merkle tree, and fixed 140-byte manifest header parsing and encoding. Manifest authentication and authenticated provenance are not implemented.
+- The current implementation covers CRC-32C, record encoding/validation, data Merkle operations, RS(14,10) parity encoding and erasure reconstruction, parity-shard and stripe commitments, manifest parsing/encoding, and slice-based plus sequential full-archive verification. Manifest authentication and authenticated provenance are not implemented.
 - No production PQC manifest-signing or key-management path exists.
 - No production archive storage, migration or recovery deployment has been demonstrated.
 - The pinned GitHub Actions workflow passed formatting, Clippy and all 50 Rust unit tests and all 7 independent Python reference tests on commit 09ad01b486f1b41b89fc2fcbaf39fcf1083fe3be. This is component-level evidence, not full RR-001 conformance. The same CI run also successfully cross-compiled the no_std library for thumbv7em-none-eabihf and enforced the fixed-state memory budget. Sequential archive verification is covered by CI. The Python reference implementation independently recomputes the frozen vectors in CI; broader independent implementation and deployment interoperability remain outstanding.
