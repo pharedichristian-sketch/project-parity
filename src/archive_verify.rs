@@ -149,7 +149,7 @@ pub fn verify_archive_streaming<S: ArchiveSource>(
             for (parity_index, parity_output) in expected_parity_scratch.iter_mut().enumerate() {
                 accumulate_parity_shard(parity_index, data_index, data_scratch, parity_output)
                     .map_err(ArchiveVerificationError::ReedSolomon)
-                .map_err(StreamingVerificationError::Archive)?;
+                    .map_err(StreamingVerificationError::Archive)?;
             }
         }
 
