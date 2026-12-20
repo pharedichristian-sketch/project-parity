@@ -191,3 +191,10 @@ All notable project changes are recorded here.
 - Documented uncertainty when compromise time or independent timestamp evidence is unavailable.
 - Specified key lifecycle, revocation and algorithm-migration requirements while deliberately leaving the wire format open until the complete model is agreed.
 - No trust-bundle implementation or production trust claim is made.
+
+## Round 17 — embedded no_std cross-compilation
+
+- Added a pinned CI target build for `thumbv7em-none-eabihf`, a 32-bit ARM Cortex-M target.
+- The gate compiles the library with its crate-level no_std configuration and no default runtime features.
+- This checks that the current core does not accidentally depend on host-only std functionality or 64-bit-only usize assumptions.
+- CI is pending; no cross-target result is claimed until the new workflow completes.
