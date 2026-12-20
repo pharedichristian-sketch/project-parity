@@ -303,12 +303,7 @@ mod tests {
         bad_header[58] ^= 1;
         let mut parity_scratch = [0u8; RECORD_LEN];
         assert_eq!(
-            verify_archive(
-                &bad_header,
-                &data_refs,
-                &parity_refs,
-                &mut parity_scratch,
-            ),
+            verify_archive(&bad_header, &data_refs, &parity_refs, &mut parity_scratch,),
             Err(ArchiveVerificationError::DataRootMismatch)
         );
     }
