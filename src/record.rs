@@ -100,8 +100,10 @@ pub fn validate_record<'a>(
     if sequence != expected_sequence {
         return Err(RecordError::SequenceMismatch);
     }
-    let payload_len =
-        u32::from_be_bytes([bytes[36], bytes[37], bytes[38], bytes[39]]) as usize;
+    let payload_len = usize::try_from(u32::from_be_bytes([
+        bytes[36], bytes[37], bytes[38], bytes[39],
+    ]))
+    .map_err(|_| RecordError::InvalidPayloadLength)?;
     if payload_len > MAX_PAYLOAD_LEN {
         return Err(RecordError::InvalidPayloadLength);
     }
