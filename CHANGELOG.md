@@ -229,3 +229,12 @@ All notable project changes are recorded here.
 - GitHub Actions run `50600945456` completed successfully on commit `6f5c399560254a524fd06b58b1c21304dd3a1689`.
 - Formatting, Clippy, all 47 Rust tests, all 7 Python reference tests and the embedded ARM no_std cross-compile passed.
 - Every single-bit mutation of a valid record was rejected. The manifest parser safely processed every single-bit mutation of the frozen header without panicking.
+
+## Round 20 — sequential archive verification
+
+- Added an ArchiveSource interface for reading data records and parity shards sequentially from files, removable media or other storage without binding the core to std I/O.
+- Added incremental parity accumulation so four parity outputs can be built as each data record is read, without retaining ten complete data records.
+- Implemented a one-pass streaming verifier that validates records, updates both Merkle frontiers, recomputes parity and checks stored parity commitments.
+- The streaming verifier uses one data buffer, four expected-parity buffers and one supplied-parity buffer, plus the fixed Merkle frontiers.
+- Added tests for successful sequential verification, source-error propagation and the bounded scratch footprint.
+- CI is pending; no Round 20 test result is claimed until the workflow completes.
