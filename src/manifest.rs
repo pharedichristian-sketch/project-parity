@@ -45,7 +45,7 @@ impl ManifestHeader {
         archive_merkle_root: [u8; 32],
         parity_commitment_root: [u8; 32],
     ) -> Result<Self, ManifestError> {
-        if total_leaves == 0 || total_leaves % 10 != 0 {
+        if total_leaves == 0 || total_leaves % 10 != 0 || total_leaves > (u32::MAX as u64) + 1 {
             return Err(ManifestError::InvalidLeafCount);
         }
         Ok(Self {
