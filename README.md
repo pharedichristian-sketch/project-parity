@@ -6,6 +6,14 @@ Project Parity is an independent initiative exploring durable, recoverable and v
 
 Its first engineering component is the **Rosetta Recovery Engine (RR-001)**.
 
+## Repository status
+
+**Clean rebuild in progress.** The previous implementation was intentionally removed. The repository currently retains this README as the governing project statement; no RR-001 implementation code is present yet.
+
+The earlier implementation described below is historical context only. It must not be interpreted as code currently available in this repository, nor as evidence that the described capabilities have been rebuilt or verified.
+
+The rebuild will proceed in small, reviewable rounds. After each round, implementation and tests will be checked against this README. Claims of functionality will be made only when supported by executable tests and inspected CI results.
+
 ## Core principles
 
 1. Recoverability first.
