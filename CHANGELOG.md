@@ -166,4 +166,10 @@ All notable project changes are recorded here.
 - Added a separate Python GF(256) matrix inversion and RS(14,10) erasure decoder.
 - The decoder reconstructs data from any ten available shard positions and rejects inconsistent surviving shards when redundancy makes the inconsistency detectable.
 - Added a recovery test with four missing shards, a rejection test for inconsistent/insufficient shards, and exhaustive recovery across all 1,001 possible four-erasure subsets using compact synthetic shards.
-- CI is pending; no Round 14 result is claimed until the Python reference and Rust jobs complete.
+
+### Round 14 verification result
+
+- GitHub Actions run `50600409580` completed successfully.
+- Rust formatting and Clippy passed; all 44 Rust unit tests passed.
+- All 7 Python reference tests passed, including exhaustive recovery for all 1,001 four-erasure subsets with compact shards.
+- The independent Python decoder also rejected inconsistent surviving parity and fewer than ten available shards.
