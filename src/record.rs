@@ -169,6 +169,21 @@ mod tests {
     }
 
     #[test]
+    fn rejects_every_single_bit_mutation_of_a_valid_record() {
+        let encoded = encode_record(&ARCHIVE, 17, b"mutation-test").unwrap();
+        for offset in 0..RECORD_LEN {
+            for bit in 0..8 {
+                let mut mutated = encoded;
+                mutated[offset] ^= 1u8 << bit;
+                assert!(
+                    validate_record(&mutated, &ARCHIVE, 17).is_err(),
+                    "single-bit mutation accepted at byte {offset}, bit {bit}"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn rejects_wrong_length() {
         assert!(matches!(
             validate_record(&[0u8; RECORD_LEN - 1], &ARCHIVE, 0),
