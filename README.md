@@ -54,7 +54,8 @@ The intended structure is:
 - `spec/RR-001.md`: normative v1 core format and recovery rules.
 - `spec/profiles.md`: exact v1 profile parameters.
 - `vectors/rr001_v1.json`: frozen, language-neutral RR-001 v1 record, CRC, Merkle, Reed–Solomon, parity-commitment and manifest-header vectors.
-- `Cargo.toml` and `rust-toolchain.toml`: minimal Rust crate and pinned compiler toolchain (Rust 1.100.1).\n- `src/`: allocation-free Rust implementation components.
+- `Cargo.toml` and `rust-toolchain.toml`: minimal Rust crate and pinned compiler toolchain (Rust 1.100.1).
+- `src/`: allocation-free Rust implementation components.
 - `tests/`: integration and conformance tests that consume the frozen vectors.
 - `fuzz/`: parser and format fuzz targets.
 - `interop/`: independent-language and cryptographic interoperability checks.
