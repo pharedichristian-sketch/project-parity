@@ -115,3 +115,12 @@ All notable project changes are recorded here.
 - Formatting and Clippy passed; all 35 unit tests passed.
 - The manifest constructor and parser accept the largest permitted multiple-of-ten count (4,294,967,290) and reject an oversized divisible count (4,294,967,300).
 - The 32-bit sequence-space limit is now explicit in the normative specification and enforced in code.
+
+## Round 11 — full archive verification
+
+- Added a single-parity-shard encoder so archive verification can check parity with one caller-provided 4,140-byte scratch buffer instead of materializing a complete 57,960-byte stripe.
+- Implemented full-archive verification against a parsed manifest: exact record count and sequence, record CRC and padding, data Merkle root, parity recomputation, parity-shard commitments, stripe commitments and parity Merkle root.
+- The verifier uses caller-provided data-leaf, parity-leaf and parity-shard scratch buffers and performs no heap allocation.
+- Added frozen complete-archive verification tests and rejection tests for invalid records, parity mismatch, count mismatch and wrong data root.
+- The verifier proves consistency relative to the supplied manifest roots; it does not authenticate the manifest or signer.
+- CI is pending; no Round 11 test result is claimed until the relevant run completes.
