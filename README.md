@@ -41,7 +41,7 @@ CRC-32C is for accidental-error detection; it is not cryptographic authenticatio
 
 ## Repository status
 
-**Clean rebuild in progress.** The previous implementation was removed. The repository contains the README, initial security policy, changelog, normative RR-001 v1 specification and profile, language-neutral vectors, and the first Rust implementation components: a no_std crate, CRC-32C, and canonical record encoding and validation. Merkle hashing, Reed–Solomon coding, manifest parsing, archive-level verification and authentication are not implemented yet.
+**Clean rebuild in progress.** The previous implementation was removed. The repository contains the README, initial security policy, changelog, normative RR-001 v1 specification and profile, language-neutral vectors, and the first Rust implementation components: a no_std crate, CRC-32C, canonical record encoding and validation, and SHA-256 data Merkle-tree operations. Reed–Solomon coding, manifest parsing, archive-level verification and authentication are not implemented yet.
 
 The previous implementation's reported capabilities are historical and are not evidence of current functionality. They must be re-specified, independently checked and rebuilt only where they satisfy this project's requirements.
 
@@ -54,7 +54,7 @@ The intended structure is:
 - `spec/RR-001.md`: normative v1 core format and recovery rules.
 - `spec/profiles.md`: exact v1 profile parameters.
 - `vectors/rr001_v1.json`: frozen, language-neutral RR-001 v1 record, CRC, Merkle, Reed–Solomon, parity-commitment and manifest-header vectors.
-- `Cargo.toml` and `rust-toolchain.toml`: minimal Rust crate and pinned compiler toolchain (Rust 1.100.1).
+- `Cargo.toml` and `rust-toolchain.toml`: minimal Rust crate, no_std SHA-256 dependency and pinned compiler toolchain (Rust 1.100.1).
 - `src/`: allocation-free Rust implementation components.
 - `tests/`: integration and conformance tests that consume the frozen vectors.
 - `fuzz/`: parser and format fuzz targets.
@@ -68,11 +68,11 @@ The remaining layout is a plan, not a claim that these files or capabilities alr
 
 At this rebuild baseline:
 
-- The current implementation covers CRC-32C and individual record encoding/validation only; it is not a complete RR-001 implementation.
+- The current implementation covers CRC-32C, individual record encoding/validation and data Merkle operations only; it is not a complete RR-001 implementation.
 - No Reed–Solomon encoder, decoder or recovery path has been implemented or validated.
 - No production PQC manifest-signing or key-management path exists.
 - No production archive storage, migration or recovery deployment has been demonstrated.
-- The Rust unit tests have been authored but must not be treated as passing until a GitHub Actions run is inspected. No independent implementation has established wire-level interoperability for the rebuilt specification.
+- The Rust unit tests, including Merkle frozen-vector and inclusion-proof tests, have been authored but must not be treated as passing until a GitHub Actions run is inspected. No independent implementation has established wire-level interoperability for the rebuilt specification.
 - No security audit or formal verification claim is made.
 
 These limits will change only when the corresponding work is implemented and supported by evidence.
