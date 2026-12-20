@@ -79,7 +79,6 @@ pub fn root_in_place(hashes: &mut [[u8; 32]]) -> Result<[u8; 32], MerkleError> {
     Ok(hashes[0])
 }
 
-
 /// Fixed-memory streaming Merkle accumulator.
 ///
 /// The frontier stores at most one subtree root per level. It uses O(log N)
@@ -291,10 +290,7 @@ mod tests {
         let mut accumulator = super::MerkleAccumulator::new();
         assert_eq!(accumulator.root(), Err(MerkleError::EmptyTree));
         accumulator.leaf_count = u64::MAX;
-        assert_eq!(
-            accumulator.push([0u8; 32]),
-            Err(MerkleError::TooManyLeaves)
-        );
+        assert_eq!(accumulator.push([0u8; 32]), Err(MerkleError::TooManyLeaves));
     }
 
     #[test]
