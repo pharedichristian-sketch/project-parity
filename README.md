@@ -1,18 +1,10 @@
 # Project Parity
 
-**Open, recoverable and verifiable knowledge preservation infrastructure.**
+**Open, recoverable and verifiable knowledge-preservation infrastructure.**
 
-Project Parity is an independent initiative exploring durable, recoverable and verifiable preservation of essential human knowledge.
+Project Parity is an independent initiative to preserve essential human knowledge in forms that can be inspected, recovered and reused long after the original creators, software and infrastructure are gone.
 
 Its first engineering component is the **Rosetta Recovery Engine (RR-001)**.
-
-## Repository status
-
-**Clean rebuild in progress.** The previous implementation was intentionally removed. The repository currently retains this README as the governing project statement; no RR-001 implementation code is present yet.
-
-The earlier implementation described below is historical context only. It must not be interpreted as code currently available in this repository, nor as evidence that the described capabilities have been rebuilt or verified.
-
-The rebuild will proceed in small, reviewable rounds. After each round, implementation and tests will be checked against this README. Claims of functionality will be made only when supported by executable tests and inspected CI results.
 
 ## Core principles
 
@@ -21,42 +13,71 @@ The rebuild will proceed in small, reviewable rounds. After each round, implemen
 3. Provenance third.
 4. Longevity throughout.
 
+## What RR-001 is intended to do
+
+RR-001 defines a compact, language-independent archive format and recovery process. It is intended to:
+
+- Encode records in a deterministic, documented byte format.
+- Detect accidental record corruption.
+- Recover missing or damaged data using Reed–Solomon erasure coding.
+- Verify recovered content against cryptographic commitments.
+- Authenticate archive manifests and provenance through a clearly defined trust policy.
+- Support independent implementations and long-term cryptographic migration.
+- Run with modest memory and compute resources, including Raspberry Pi-class and other onboard computers.
+
+The protocol must not depend on a cloud service, a particular vendor, a single programming language, or the continued existence of this project.
+
+## Design constraints
+
+- Keep the core small, modular and auditable.
+- Prefer fixed-size buffers and bounded resource use in the recovery path.
+- Avoid unnecessary runtime dependencies and mandatory network access.
+- Separate the normative wire specification from implementation notes.
+- Keep test-only profiles clearly distinct from production profiles.
+- Design post-quantum cryptographic protection into the trust architecture from the foundation. Do not claim PQC conformance until the algorithms, encodings, key lifecycle and verification paths are specified and implemented.
+- Treat algorithm agility and migration as longevity requirements, not optional future decoration.
+
+CRC-32C is for accidental-error detection; it is not cryptographic authentication. Reed–Solomon coding repairs erasures; it does not establish authenticity. Cryptographic commitments require a trusted root, and signatures require an explicit key and trust policy.
+
 ## Repository status
 
-The repository contains the first RR-001-M01 canonical-format and Merkle-verification core, plus an executable small-profile Reed–Solomon recovery prototype.
+**Clean rebuild in progress.** The previous implementation was removed. The repository currently contains this README, an initial security policy and a changelog. There is no RR-001 implementation code yet.
 
-Current contents:
+The previous implementation's reported capabilities are historical and are not evidence of current functionality. They must be re-specified, independently checked and rebuilt only where they satisfy this project's requirements.
 
-- A `no_std` Rust library core.
-- Domain-separated SHA-256 hashing for metadata, leaves and internal Merkle nodes.
-- CRC-32C (Castagnoli) calculation and physical block-record validation, including strict length checks.
-- Length-prefixed canonical metadata encoding for deriving a 32-byte Archive_ID.
-- Merkle inclusion-proof verification with deterministic odd-width leaf duplication.
-- Frozen three-leaf interoperability vectors and malformed-proof tests.
-- CRC-32C standard check vector, block-record parsing, corruption detection and recomputed-CRC demonstration tests.
-- A fixed RS(14,10) prototype over GF(2^8), using a systematic Cauchy generator matrix.
-- Domain-separated individual parity-shard and aggregate stripe commitments, with APIs to verify them against caller-supplied trusted commitments.
-- A candidate fixed-length binary manifest header that binds archive identity, the data Merkle root, the RS(14,10) profile and a separate parity-commitment root.
-- A domain-separated parity-commitment Merkle tree with position-bound stripe leaves and inclusion-proof verification.
-- Authenticated RS(14,10) recovery that rejects parity shards whose individual commitments do not match and treats them as erasures.
-- Transactional stripe recovery that verifies every recovered data record against a trusted archive Merkle root using per-leaf inclusion proofs.
-- An allocation-free archive verification session that enforces ascending, gap-free stripe coverage and emits a success report only after every expected stripe is verified.
-- Exhaustive recovery tests for every erasure pattern of up to four positions in the 14-shard prototype, plus deterministic parity-output vectors.
-- GitHub Actions checks for formatting, Clippy, debug tests, no_std library compilation and release tests.
-- An isolated COSE interoperability harness: Rust/Ciborium and Python/cbor2 independently encode the detached-signature structure; OpenSSL 3.5.10 and RustCrypto ML-DSA-65 cross-verify real ephemeral signatures; and the pinned Rust coset library independently parses, reconstructs and round-trips the tagged detached COSE_Sign envelope.
+The rebuild will proceed in small, reviewable engineering rounds. After every round, the code, tests and measured resource use must be checked against this README. No capability will be claimed without executable evidence and inspected CI results.
 
-## Scope and limitations
+## Planned repository layout
 
-The Reed–Solomon implementation is currently a **small RS(14,10) reference prototype**, not the production RS(140,100) profile. Its deterministic parity vectors were independently calculated in a separate Python implementation of the specified field arithmetic and matrix formula, but have not yet been checked against an established third-party Reed–Solomon implementation. Do not treat this as independent library interoperability certification.
+The intended structure is:
 
-The repository now implements small-profile RS(14,10) block-record triage, reconstruction, individual parity authentication, and a transactional verified-stripe API. The verified-stripe API checks all ten data records against a caller-supplied trusted archive Merkle root using one inclusion proof per record; it leaves the caller's shard buffer unchanged if any stage fails. The archive verification session now coordinates complete archives made of full ten-record stripes. It enforces stripe order and coverage and aggregates recovery results, while each stripe is authenticated against the same trusted root. The initial coordinator rejects empty archives, partial final stripes and leaf counts outside the u32 sequence space. It verifies stripe-commitment inclusion against a caller-supplied parity root, but does not authenticate or parse the manifest itself, persist output, or support arbitrary stripe profiles. The commitment encoding remains a candidate. The production RS(140,100) profile, partial-final-stripe semantics, frozen wire-standard commitment vectors, production COSE_Sign parsing/encoding, authenticated manifest trust policy, storage drivers and archive migration remain outstanding. The isolated test harness now cross-checks Rust/Ciborium and Python/cbor2 deterministic encoding, OpenSSL and RustCrypto ML-DSA-65 signatures in both directions, and independent parsing/reconstruction/round-trip with Rust coset. It also exercises two-signer ordering, signature verification and malformed-envelope rejection. These are CI-gated interoperability tests, not a production parser, trust evaluator, security audit or production cryptographic approval.
+- `spec/RR-001.md`: normative protocol and wire-format specification.
+- `spec/profiles.md`: explicit separation of small test profiles and production profiles.
+- `vectors/`: frozen, language-neutral test vectors.
+- `src/`: minimal Rust implementation of the specified core.
+- `tests/`: integration and conformance tests that consume the frozen vectors.
+- `fuzz/`: parser and format fuzz targets.
+- `interop/`: independent-language and cryptographic interoperability checks.
+- `docs/`: explanatory design notes; these do not override the normative specification.
+- `.github/workflows/`: reproducible CI and interoperability checks.
 
-The core delegates SHA-256 to an implementation supplied by the caller. RR-001-M01 conformance requires SHA-256.
+The layout is a plan, not a claim that these files or capabilities already exist. License selection and the exact Rust toolchain pin remain to be settled before those files are added.
 
-Metadata inputs must already be NFC-normalized UTF-8, and timestamps must use the exact UTC form `YYYY-MM-DDTHH:MM:SSZ`. The current core validates UTF-8 and length bounds but does not perform Unicode normalization or timestamp/calendar validation. Those requirements must be enforced by a higher-level canonical metadata layer before independent interoperability can be claimed.
+## Honest limits
 
-A Merkle proof establishes that a leaf matches a supplied expected root. It does not establish who created the archive or whether its contents are true. The expected root must be obtained from a separately trusted manifest or equivalent trust mechanism.
+At this rebuild baseline:
+
+- No current RR-001 code exists in the repository.
+- No production Reed–Solomon profile has been implemented or validated.
+- No production PQC manifest-signing or key-management path exists.
+- No production archive storage, migration or recovery deployment has been demonstrated.
+- No independent implementation has yet established wire-level interoperability for the rebuilt specification.
+- No security audit or formal verification claim is made.
+
+These limits will change only when the corresponding work is implemented and supported by evidence.
 
 ## Engineering discipline
 
-No implementation is considered verified merely because it has been committed. Build and test claims must be supported by actual CI results.
+The README is the project baseline. The normative specification will define exact bytes and required behaviour. Tests must prove implementation conformance to that specification. Design notes may explain decisions but cannot silently change them.
+
+At the end of every engineering round, return here and ask: **Are we still building the system described above, and can we demonstrate what we claim?**
