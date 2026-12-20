@@ -214,8 +214,7 @@ fn encode_parity_shard_unchecked(
 ) {
     output.fill(0);
     for (data_index, shard) in data.iter().enumerate() {
-        let coefficient =
-            gf_inverse((data_index as u8) ^ (DATA_SHARDS as u8 + parity_index as u8));
+        let coefficient = gf_inverse((data_index as u8) ^ (DATA_SHARDS as u8 + parity_index as u8));
         for (out_byte, &data_byte) in output.iter_mut().zip(shard.iter()) {
             *out_byte ^= gf_mul(coefficient, data_byte);
         }
@@ -230,8 +229,7 @@ pub fn encode_parity(
     data: &[[u8; RECORD_LEN]; DATA_SHARDS],
     parity: &mut [[u8; RECORD_LEN]; PARITY_SHARDS],
 ) {
-    let data_refs: [&[u8; RECORD_LEN]; DATA_SHARDS] =
-        core::array::from_fn(|index| &data[index]);
+    let data_refs: [&[u8; RECORD_LEN]; DATA_SHARDS] = core::array::from_fn(|index| &data[index]);
     for (parity_index, output) in parity.iter_mut().enumerate() {
         encode_parity_shard_unchecked(&data_refs, parity_index, output);
     }
