@@ -219,7 +219,6 @@ mod tests {
         0x87, 0xa3,
     ];
 
-
     #[test]
     fn parity_shard_commitments_match_frozen_vectors() {
         let data: [[u8; RECORD_LEN]; DATA_SHARDS] =
