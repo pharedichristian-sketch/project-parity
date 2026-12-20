@@ -68,8 +68,7 @@ pub fn encode_record(
     if payload.len() > MAX_PAYLOAD_LEN {
         return Err(RecordError::PayloadTooLarge);
     }
-    let payload_len =
-        u32::try_from(payload.len()).map_err(|_| RecordError::PayloadTooLarge)?;
+    let payload_len = u32::try_from(payload.len()).map_err(|_| RecordError::PayloadTooLarge)?;
     let mut record = [0u8; RECORD_LEN];
     record[..32].copy_from_slice(archive_id);
     record[32..36].copy_from_slice(&sequence.to_be_bytes());
