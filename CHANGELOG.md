@@ -223,4 +223,9 @@ All notable project changes are recorded here.
 - Added a record robustness test that flips every bit in a valid 4,140-byte record and requires validation to reject each single-bit mutation.
 - Added a manifest parser robustness test that exercises every single-bit mutation of the 140-byte frozen header and requires the parser to return safely without panicking.
 - These deterministic mutation tests add no fuzzing dependency and keep the runtime small enough for ordinary CI.
-- CI is pending; no Round 19 test result is claimed until the workflow completes.
+
+### Round 19 verification result
+
+- GitHub Actions run `50600945456` completed successfully on commit `6f5c399560254a524fd06b58b1c21304dd3a1689`.
+- Formatting, Clippy, all 47 Rust tests, all 7 Python reference tests and the embedded ARM no_std cross-compile passed.
+- Every single-bit mutation of a valid record was rejected. The manifest parser safely processed every single-bit mutation of the frozen header without panicking.
