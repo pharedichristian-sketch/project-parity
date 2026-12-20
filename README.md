@@ -72,7 +72,7 @@ At this rebuild baseline:
 - No Reed–Solomon encoder, decoder or recovery path has been implemented or validated.
 - No production PQC manifest-signing or key-management path exists.
 - No production archive storage, migration or recovery deployment has been demonstrated.
-- The Rust unit tests, including Merkle frozen-vector and inclusion-proof tests, have been authored but must not be treated as passing until a GitHub Actions run is inspected. No independent implementation has established wire-level interoperability for the rebuilt specification.
+- The pinned GitHub Actions workflow passed formatting, Clippy and all 17 current unit tests on commit bc450c0568683a616351f3d1ee47ab74f1cc97a8. This is component-level evidence, not full RR-001 conformance. No independent implementation has established wire-level interoperability for the rebuilt specification.
 - No security audit or formal verification claim is made.
 
 These limits will change only when the corresponding work is implemented and supported by evidence.
