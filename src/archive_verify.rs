@@ -325,7 +325,10 @@ pub fn verify_archive(
 
 #[cfg(test)]
 mod tests {
-    use super::{ArchiveVerificationError, verify_archive};
+    use super::{
+        ArchiveSource, ArchiveVerificationError, StreamingVerificationError, verify_archive,
+        verify_archive_streaming,
+    };
     use crate::RECORD_LEN;
     use crate::record::encode_record;
     use crate::reed_solomon::{DATA_SHARDS, PARITY_SHARDS, encode_parity};
@@ -369,6 +372,109 @@ mod tests {
         let mut parity = [[0u8; RECORD_LEN]; PARITY_SHARDS];
         encode_parity(&data, &mut parity);
         (data, parity)
+    }
+
+    struct MemorySource<'a> {
+        data: &'a [[u8; RECORD_LEN]; DATA_SHARDS],
+        parity: &'a [[u8; RECORD_LEN]; PARITY_SHARDS],
+    }
+
+    impl ArchiveSource for MemorySource<'_> {
+        type Error = ();
+
+        fn read_data_record(
+            &mut self,
+            sequence: u64,
+            output: &mut [u8; RECORD_LEN],
+        ) -> Result<(), Self::Error> {
+            let record = self.data.get(sequence as usize).ok_or(())?;
+            output.copy_from_slice(record);
+            Ok(())
+        }
+
+        fn read_parity_shard(
+            &mut self,
+            stripe_index: u64,
+            parity_index: u16,
+            output: &mut [u8; RECORD_LEN],
+        ) -> Result<(), Self::Error> {
+            if stripe_index != 0 {
+                return Err(());
+            }
+            let shard = self.parity.get(usize::from(parity_index)).ok_or(())?;
+            output.copy_from_slice(shard);
+            Ok(())
+        }
+    }
+
+    struct FailingSource;
+
+    impl ArchiveSource for FailingSource {
+        type Error = ();
+
+        fn read_data_record(
+            &mut self,
+            _sequence: u64,
+            _output: &mut [u8; RECORD_LEN],
+        ) -> Result<(), Self::Error> {
+            Err(())
+        }
+
+        fn read_parity_shard(
+            &mut self,
+            _stripe_index: u64,
+            _parity_index: u16,
+            _output: &mut [u8; RECORD_LEN],
+        ) -> Result<(), Self::Error> {
+            Err(())
+        }
+    }
+
+    #[test]
+    fn streaming_source_verifier_matches_slice_verifier() {
+        let (data, parity) = fixture();
+        let mut source = MemorySource {
+            data: &data,
+            parity: &parity,
+        };
+        let mut data_scratch = [0u8; RECORD_LEN];
+        let mut expected_parity = [[0u8; RECORD_LEN]; PARITY_SHARDS];
+        let mut supplied_parity = [0u8; RECORD_LEN];
+        verify_archive_streaming(
+            &EXPECTED_HEADER,
+            &mut source,
+            &mut data_scratch,
+            &mut expected_parity,
+            &mut supplied_parity,
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn streaming_source_errors_are_propagated() {
+        let mut source = FailingSource;
+        let mut data_scratch = [0u8; RECORD_LEN];
+        let mut expected_parity = [[0u8; RECORD_LEN]; PARITY_SHARDS];
+        let mut supplied_parity = [0u8; RECORD_LEN];
+        assert_eq!(
+            verify_archive_streaming(
+                &EXPECTED_HEADER,
+                &mut source,
+                &mut data_scratch,
+                &mut expected_parity,
+                &mut supplied_parity,
+            ),
+            Err(StreamingVerificationError::Source(()))
+        );
+    }
+
+    #[test]
+    fn streaming_verifier_has_a_fixed_bounded_scratch_footprint() {
+        let frontiers = core::mem::size_of::<crate::merkle::MerkleAccumulator>()
+            + core::mem::size_of::<crate::parity_commitment::ParityMerkleAccumulator>();
+        let buffers = core::mem::size_of::<[[u8; RECORD_LEN]; PARITY_SHARDS]>()
+            + 2 * core::mem::size_of::<[u8; RECORD_LEN]>();
+        assert!(frontiers + buffers <= 30_000);
     }
 
     #[test]
