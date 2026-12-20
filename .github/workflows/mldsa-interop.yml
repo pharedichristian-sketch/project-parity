@@ -75,7 +75,7 @@ jobs:
           for index in 0 1; do
             openssl genpkey -algorithm ML-DSA-65 -out "$work/private-$index.pem"
             chmod 600 "$work/private-$index.pem"
-            openssl pkey -in "$work/private-$index.pem" -pubout -outform DER \\
+            openssl pkey -in "$work/private-$index.pem" -pubout -outform DER \
               -out "$work/public-$index.der"
           done
           python3 interop/ml-dsa/trust_policy_fixture.py "$work"
