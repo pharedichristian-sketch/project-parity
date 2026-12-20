@@ -237,4 +237,10 @@ All notable project changes are recorded here.
 - Implemented a one-pass streaming verifier that validates records, updates both Merkle frontiers, recomputes parity and checks stored parity commitments.
 - The streaming verifier uses one data buffer, four expected-parity buffers and one supplied-parity buffer, plus the fixed Merkle frontiers.
 - Added tests for successful sequential verification, source-error propagation and the bounded scratch footprint.
-- CI is pending; no Round 20 test result is claimed until the workflow completes.
+
+### Round 20 verification result
+
+- GitHub Actions run `50601439557` completed successfully on commit `09ad01b486f1b41b89fc2fcbaf39fcf1083fe3be`.
+- Formatting, Clippy, all 50 Rust tests, all 7 Python reference tests and the embedded ARM no_std cross-compile passed.
+- Sequential source verification matched the slice-based verifier on the frozen archive and propagated source read failures.
+- The streaming verifier reads each data record once, updates all four parity accumulators incrementally, and uses fixed buffers independent of archive length.
