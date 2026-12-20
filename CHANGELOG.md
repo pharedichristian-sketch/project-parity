@@ -204,3 +204,10 @@ All notable project changes are recorded here.
 - Rust formatting, Clippy, all 44 Rust tests and all 7 Python reference tests passed.
 - The no_std library cross-compiled successfully for `thumbv7em-none-eabihf`, a 32-bit ARM Cortex-M target.
 - This establishes a successful cross-target build, not measured runtime performance or a production embedded deployment.
+
+## Round 18 — verifier memory budget regression
+
+- Added a regression test that measures the in-memory sizes of the two 64-level Merkle frontiers and the one 4,140-byte parity work buffer.
+- Enforced a combined fixed-state budget of 8,540 bytes for those components, independent of archive length.
+- The bound excludes small fixed stack locals and caller-owned archive references; it is not a complete process peak-memory measurement.
+- CI is pending; no Round 18 test result is claimed until the workflow completes.
