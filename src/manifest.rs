@@ -266,6 +266,17 @@ mod tests {
     }
 
     #[test]
+    fn parser_handles_every_single_bit_manifest_mutation_without_panicking() {
+        for offset in 0..MANIFEST_HEADER_LEN {
+            for bit in 0..8 {
+                let mut mutated = EXPECTED_HEADER;
+                mutated[offset] ^= 1u8 << bit;
+                let _ = parse_manifest_header(&mutated);
+            }
+        }
+    }
+
+    #[test]
     fn manifest_domain_is_exactly_sixteen_bytes() {
         assert_eq!(&EXPECTED_HEADER[..16], &DOMAIN_MANIFEST);
     }
