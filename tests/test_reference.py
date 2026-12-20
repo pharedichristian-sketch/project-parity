@@ -1,10 +1,13 @@
 """Independent Python reference implementation tests."""
 
 import unittest
+from itertools import combinations
 from pathlib import Path
 
 from tools.rr001_reference import (
     crc32c,
+    decode_data,
+    encode_parity,
     encode_record,
     gf_inverse,
     gf_mul,
@@ -25,6 +28,35 @@ class ReferenceImplementationTests(unittest.TestCase):
     def test_field_inverse_identity(self):
         for value in range(1, 256):
             self.assertEqual(gf_mul(value, gf_inverse(value)), 1)
+
+    def test_independent_decoder_recovers_four_erasures(self):
+        data = [bytes((index + offset) & 0xFF for offset in range(64)) for index in range(10)]
+        parity = encode_parity(data)
+        shards = data + parity
+        for erased in (1, 5, 10, 13):
+            shards[erased] = None
+        self.assertEqual(decode_data(shards), data)
+
+    def test_all_1001_ten_shard_subsets_recover(self):
+        data = [bytes((index * 17 + offset) & 0xFF for offset in range(8)) for index in range(10)]
+        complete = data + encode_parity(data)
+        for erased in combinations(range(14), 4):
+            missing = set(erased)
+            available = [
+                None if index in missing else shard
+                for index, shard in enumerate(complete)
+            ]
+            self.assertEqual(decode_data(available), data)
+
+    def test_independent_decoder_rejects_inconsistent_and_insufficient_shards(self):
+        data = [bytes((index + offset) & 0xFF for offset in range(16)) for index in range(10)]
+        parity = encode_parity(data)
+        bad_parity = bytearray(parity[0])
+        bad_parity[0] ^= 1
+        with self.assertRaises(ValueError):
+            decode_data(data + [bytes(bad_parity)] + parity[1:])
+        with self.assertRaises(ValueError):
+            decode_data(data[:9] + [None] * 5)
 
     def test_record_bounds_are_enforced(self):
         archive_id = bytes(range(32))
