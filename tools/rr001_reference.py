@@ -326,7 +326,6 @@ def verify_vector_file(path: str | Path) -> None:
     descriptor = (
         archive_id
         + struct.pack(">QHHIQ", 0, 10, 4, RECORD_LEN, 10 * RECORD_LEN)
-        + b"".join(parity_hashes)
     )
     if descriptor.hex() != parity_case["stripe_descriptor_hex"]:
         raise AssertionError("stripe descriptor mismatch")
