@@ -66,7 +66,9 @@ pub fn generator_coefficient(
     if data_index >= DATA_SHARDS {
         return Err(ReedSolomonError::InvalidDataIndex);
     }
-    Ok(gf_inverse((data_index as u8) ^ (DATA_SHARDS as u8 + parity_index as u8)))
+    Ok(gf_inverse(
+        (data_index as u8) ^ (DATA_SHARDS as u8 + parity_index as u8),
+    ))
 }
 
 /// Fill four parity shards from ten complete serialized data records.
@@ -94,13 +96,13 @@ mod tests {
     use super::{
         DATA_SHARDS, PARITY_SHARDS, ReedSolomonError, encode_parity, generator_coefficient,
     };
-    use crate::record::encode_record;
     use crate::RECORD_LEN;
+    use crate::record::encode_record;
     use sha2::{Digest, Sha256};
 
     const ARCHIVE: [u8; 32] = [
-        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
-        16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
+        25, 26, 27, 28, 29, 30, 31,
     ];
     const PAYLOADS: [&[u8]; 10] = [
         b"RR001-VECTOR-RECORD-00",
@@ -140,7 +142,7 @@ mod tests {
             0xd5, 0xdd, 0x06, 0x01, 0xa4, 0xe6, 0xf5, 0x37, 0x65, 0x13, 0xe2, 0xf1, 0x32, 0x8a,
             0x63, 0x77, 0x1a, 0x1f, 0xb7, 0x40, 0x52, 0xf6, 0x8e, 0xf7, 0x81, 0x06, 0x5f, 0x14,
             0xa4, 0xad, 0x45, 0xfd,
-        ]
+        ],
     ];
 
     #[test]
@@ -154,15 +156,20 @@ mod tests {
 
     #[test]
     fn rejects_out_of_range_matrix_indices() {
-        assert_eq!(generator_coefficient(4, 0), Err(ReedSolomonError::InvalidParityIndex));
-        assert_eq!(generator_coefficient(0, 10), Err(ReedSolomonError::InvalidDataIndex));
+        assert_eq!(
+            generator_coefficient(4, 0),
+            Err(ReedSolomonError::InvalidParityIndex)
+        );
+        assert_eq!(
+            generator_coefficient(0, 10),
+            Err(ReedSolomonError::InvalidDataIndex)
+        );
     }
 
     #[test]
     fn parity_shard_hashes_match_frozen_vector() {
-        let data: [[u8; RECORD_LEN]; DATA_SHARDS] = core::array::from_fn(|i| {
-            encode_record(&ARCHIVE, i as u32, PAYLOADS[i]).unwrap()
-        });
+        let data: [[u8; RECORD_LEN]; DATA_SHARDS] =
+            core::array::from_fn(|i| encode_record(&ARCHIVE, i as u32, PAYLOADS[i]).unwrap());
         let mut parity = [[0u8; RECORD_LEN]; PARITY_SHARDS];
         encode_parity(&data, &mut parity);
         for index in 0..PARITY_SHARDS {
