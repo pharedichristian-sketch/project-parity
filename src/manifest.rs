@@ -249,6 +249,31 @@ mod tests {
     }
 
     #[test]
+    fn sequence_number_space_bounds_archive_size() {
+        assert!(
+            ManifestHeader::new(
+                [0; 32],
+                4_294_967_290,
+                [0; 32],
+                [0; 32]
+            )
+            .is_ok()
+        );
+        assert_eq!(
+            ManifestHeader::new([0; 32], 4_294_967_300, [0; 32], [0; 32]),
+            Err(ManifestError::InvalidLeafCount)
+        );
+
+        let mut oversized = EXPECTED_HEADER;
+        oversized[50..58].copy_from_slice(&4_294_967_300u64.to_be_bytes());
+        oversized[100..108].copy_from_slice(&429_496_730u64.to_be_bytes());
+        assert_eq!(
+            parse_manifest_header(&oversized),
+            Err(ManifestError::InvalidLeafCount)
+        );
+    }
+
+    #[test]
     fn manifest_domain_is_exactly_sixteen_bytes() {
         assert_eq!(&EXPECTED_HEADER[..16], &DOMAIN_MANIFEST);
     }
