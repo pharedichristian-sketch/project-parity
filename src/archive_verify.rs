@@ -249,8 +249,6 @@ mod tests {
             core::array::from_fn(|index| &data[index]);
         let parity_refs: [&[u8; RECORD_LEN]; PARITY_SHARDS] =
             core::array::from_fn(|index| &parity[index]);
-        let mut data_scratch = [[0u8; 32]; DATA_SHARDS];
-        let mut parity_scratch_hashes = [[0u8; 32]; 1];
         let mut parity_scratch = [0u8; RECORD_LEN];
         assert_eq!(
             verify_archive(
@@ -273,16 +271,12 @@ mod tests {
             core::array::from_fn(|index| &data[index]);
         let parity_refs: [&[u8; RECORD_LEN]; PARITY_SHARDS] =
             core::array::from_fn(|index| &parity[index]);
-        let mut data_scratch = [[0u8; 32]; DATA_SHARDS];
-        let mut parity_scratch_hashes = [[0u8; 32]; 1];
         let mut parity_scratch = [0u8; RECORD_LEN];
         assert_eq!(
             verify_archive(
                 &EXPECTED_HEADER,
                 &data_refs[..9],
                 &parity_refs,
-                &mut data_scratch,
-                &mut parity_scratch_hashes,
                 &mut parity_scratch,
             ),
             Err(ArchiveVerificationError::DataCountMismatch)
@@ -292,8 +286,6 @@ mod tests {
                 &EXPECTED_HEADER,
                 &data_refs,
                 &parity_refs[..3],
-                &mut data_scratch,
-                &mut parity_scratch_hashes,
                 &mut parity_scratch,
             ),
             Err(ArchiveVerificationError::ParityCountMismatch)
@@ -309,16 +301,12 @@ mod tests {
             core::array::from_fn(|index| &parity[index]);
         let mut bad_header = EXPECTED_HEADER;
         bad_header[58] ^= 1;
-        let mut data_scratch = [[0u8; 32]; DATA_SHARDS];
-        let mut parity_scratch_hashes = [[0u8; 32]; 1];
         let mut parity_scratch = [0u8; RECORD_LEN];
         assert_eq!(
             verify_archive(
                 &bad_header,
                 &data_refs,
                 &parity_refs,
-                &mut data_scratch,
-                &mut parity_scratch_hashes,
                 &mut parity_scratch,
             ),
             Err(ArchiveVerificationError::DataRootMismatch)
