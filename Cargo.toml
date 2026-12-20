@@ -9,3 +9,4 @@ description = "Reference implementation components for the RR-001 Rosetta Recove
 path = "src/lib.rs"
 
 [dependencies]
+sha2 = { version = "=0.10.9", default-features = false }
