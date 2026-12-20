@@ -194,6 +194,40 @@ pub fn decode_data(
     }
     Ok(())
 }
+/// Add one data shard's weighted contribution to a parity output buffer.
+///
+/// The caller must zero the output buffer before the first contribution and
+/// supply each data index exactly once. This supports sequential, bounded-
+—memory parity construction without retaining ten full data shards.
+pub fn accumulate_parity_shard(
+    parity_index: usize,
+    data_index: usize,
+    data: &[u8; RECORD_LEN],
+    output: &mut [u8; RECORD_LEN],
+) -> Result<(), ReedSolomonError> {
+    if parity_index >= PARITY_SHARDS {
+        return Err(ReedSolomonError::InvalidParityIndex);
+    }
+    if data_index >= DATA_SHARDS {
+        return Err(ReedSolomonError::InvalidDataIndex);
+    }
+    accumulate_parity_shard_unchecked(parity_index, data_index, data, output);
+    Ok(())
+}
+
+fn accumulate_parity_shard_unchecked(
+    parity_index: usize,
+    data_index: usize,
+    data: &[u8; RECORD_LEN],
+    output: &mut [u8; RECORD_LEN],
+) {
+    let coefficient =
+        gf_inverse((data_index as u8) ^ (DATA_SHARDS as u8 + parity_index as u8));
+    for (out_byte, &data_byte) in output.iter_mut().zip(data.iter()) {
+        *out_byte ^= gf_mul(coefficient, data_byte);
+    }
+}
+
 /// Encode one parity shard from ten complete data-record shards.
 pub fn encode_parity_shard(
     data: &[&[u8; RECORD_LEN]; DATA_SHARDS],
@@ -214,10 +248,7 @@ fn encode_parity_shard_unchecked(
 ) {
     output.fill(0);
     for (data_index, shard) in data.iter().enumerate() {
-        let coefficient = gf_inverse((data_index as u8) ^ (DATA_SHARDS as u8 + parity_index as u8));
-        for (out_byte, &data_byte) in output.iter_mut().zip(shard.iter()) {
-            *out_byte ^= gf_mul(coefficient, data_byte);
-        }
+        accumulate_parity_shard_unchecked(parity_index, data_index, shard, output);
     }
 }
 
