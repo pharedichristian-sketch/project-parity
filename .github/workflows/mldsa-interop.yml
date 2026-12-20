@@ -72,12 +72,18 @@ jobs:
           set -euo pipefail
           work="$RUNNER_TEMP/rr001-policy-fixture"
           mkdir -m 700 "$work"
+          for index in 0 1; do
+            openssl genpkey -algorithm ML-DSA-65 -out "$work/private-$index.pem"
+            chmod 600 "$work/private-$index.pem"
+            openssl pkey -in "$work/private-$index.pem" -pubout -outform DER \\
+              -out "$work/public-$index.der"
+          done
           python3 interop/ml-dsa/trust_policy_fixture.py "$work"
           interop/ml-dsa/target/release/rr001-mldsa-interop policy-fixture "$work"
           cmp "$work/python-policy-body.bin" "$work/rust-policy-body.bin"
           cmp "$work/python-policy-digest.bin" "$work/rust-policy-digest.bin"
           test "$(wc -c < "$work/python-policy-digest.bin")" -eq 32
-          echo "PASS: Python cbor2 and Rust ciborium produced byte-identical policy bodies and SHA-256 policy digests."
+          echo "PASS: Python cbor2 and Rust ciborium derived matching policy bodies and digests from actual ephemeral ML-DSA-65 public keys."
 
       - name: OpenSSL signs; independent CBOR encoders agree; RustCrypto verifies
         shell: bash

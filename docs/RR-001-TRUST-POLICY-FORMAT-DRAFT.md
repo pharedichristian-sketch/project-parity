@@ -212,13 +212,13 @@ No production trust-evaluator API should be added until these fixtures and the p
 
 ### 12.1 Initial deterministic-encoding fixture
 
-The repository now contains a deliberately narrow cross-encoder fixture for the version-1 policy shape. `interop/ml-dsa/trust_policy_fixture.py` uses Python `cbor2` deterministic encoding; the isolated Rust harness uses `ciborium`. CI requires byte-for-byte equality of both the encoded policy body and:
+The repository contains a deliberately narrow cross-encoder fixture for the version-1 policy shape. `interop/ml-dsa/trust_policy_fixture.py` uses Python `cbor2` deterministic encoding; the isolated Rust harness uses `ciborium`. During CI, OpenSSL generates two fresh ephemeral ML-DSA-65 key pairs. Both encoders read only the resulting DER SubjectPublicKeyInfo public keys and independently derive each full fingerprint as `SHA-256(PARITY_KEY_V1\\0\\0\\0 || DER_SPKI)`; the 16-byte `kid` is the first 16 bytes of that fingerprint. Private keys remain in the ephemeral runner workspace and are not read by either policy encoder.
+
+The policy and archive fixture identifiers are stable SHA-256 digests of explicit test-fixture labels. CI requires byte-for-byte equality of both the encoded policy body and:
 
 `SHA-256(PARITY_POLICY_V1 || canonical_policy_body)`
 
-The fixture uses policy_id = 32 bytes of `0x44`, archive_id = 32 bytes of `0x11`, two sorted signer fingerprints (32 bytes of `0x22` and 32 bytes of `0x33`), threshold 2, algorithm `-49`, roles `[1, 2]`, and fixed timestamp `1760000000`.
-
-This is an encoder-agreement test only. It does not implement or validate a production policy parser, key resolution, policy signature, authority bootstrap, trusted time, revocation, threshold evaluation, role matching, or ACCEPT/REJECT/INDETERMINATE decisions. The fixture fingerprints are deterministic byte patterns, not public-key fingerprints derived from real DER SPKI keys.
+This is an encoder-agreement test only. It does not implement or validate a production policy parser, policy signature, authority bootstrap, trusted time, revocation, threshold evaluation, role matching, or ACCEPT/REJECT/INDETERMINATE decisions. The ephemeral signer records exercise the actual SPKI fingerprint and `kid` derivation rules, but do not establish real-world signer identity or authorization.
 
 ## 13. Explicitly unresolved
 

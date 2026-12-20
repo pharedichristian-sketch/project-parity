@@ -31,33 +31,45 @@ fn policy_map(entries: Vec<(u64, ciborium::value::Value)>) -> ciborium::value::V
     )
 }
 
-fn trust_policy_fixture() -> ciborium::value::Value {
+fn trust_policy_fixture(public_keys_der: &[Vec<u8>]) -> ciborium::value::Value {
     use ciborium::value::Value;
 
-    let signer = |fingerprint_byte: u8, role: u64| {
-        let fingerprint = vec![fingerprint_byte; 32];
-        policy_map(vec![
-            (0, policy_bytes(fingerprint.clone())),
-            (1, policy_bytes(fingerprint[..16].to_vec())),
-            (2, Value::Array(vec![policy_uint(role)])),
-            (3, policy_uint(1_760_000_000)),
-            (4, Value::Null),
-        ])
-    };
+    let mut signer_records: Vec<(Vec<u8>, ciborium::value::Value)> = public_keys_der
+        .iter()
+        .enumerate()
+        .map(|(index, public_der)| {
+            let mut hasher = Sha256::new();
+            hasher.update(b"PARITY_KEY_V1\\0\\0\\0");
+            hasher.update(public_der);
+            let fingerprint = hasher.finalize().to_vec();
+            let record = policy_map(vec![
+                (0, policy_bytes(fingerprint.clone())),
+                (1, policy_bytes(fingerprint[..16].to_vec())),
+                (2, Value::Array(vec![policy_uint((index + 1) as u64)])),
+                (3, policy_uint(1_760_000_000)),
+                (4, Value::Null),
+            ]);
+            (fingerprint, record)
+        })
+        .collect();
+    signer_records.sort_by(|left, right| left.0.cmp(&right.0));
+
+    let policy_id = Sha256::digest(b"RR-001 deterministic trust-policy fixture id v1").to_vec();
+    let archive_id = Sha256::digest(b"RR-001 deterministic archive fixture id v1").to_vec();
 
     policy_map(vec![
         (0, Value::Text("RR-001-TRUST-POLICY".to_owned())),
         (1, policy_uint(1)),
-        (2, policy_bytes(vec![0x44; 32])),
+        (2, policy_bytes(policy_id)),
         (3, policy_uint(1)),
         (4, Value::Null),
         (5, policy_uint(1_760_000_000)),
         (6, policy_uint(1_760_000_000)),
         (7, Value::Null),
-        (8, policy_bytes(vec![0x11; 32])),
+        (8, policy_bytes(archive_id)),
         (9, Value::Array(vec![Value::Integer((-49).into())])),
         (10, policy_uint(2)),
-        (11, Value::Array(vec![signer(0x22, 1), signer(0x33, 2)])),
+        (11, Value::Array(signer_records.into_iter().map(|(_, record)| record).collect())),
         (12, Value::Array(vec![policy_uint(1), policy_uint(2)])),
         (13, policy_uint(1)),
         (14, policy_uint(1)),
@@ -253,15 +265,19 @@ fn run() -> Result<(), Box<dyn Error>> {
         Some("policy-fixture") if args.len() == 3 => {
             let directory = std::path::Path::new(&args[2]);
             fs::create_dir_all(directory)?;
+            let public_keys_der = [
+                fs::read(directory.join("public-0.der"))?,
+                fs::read(directory.join("public-1.der"))?,
+            ];
             let mut body = Vec::new();
-            ciborium::ser::into_writer(&trust_policy_fixture(), &mut body)?;
+            ciborium::ser::into_writer(&trust_policy_fixture(&public_keys_der), &mut body)?;
             let mut hasher = Sha256::new();
             hasher.update(b"PARITY_POLICY_V1");
             hasher.update(&body);
             let digest = hasher.finalize();
             fs::write(directory.join("rust-policy-body.bin"), &body)?;
             fs::write(directory.join("rust-policy-digest.bin"), digest)?;
-            println!("Rust ciborium encoded the trust-policy fixture and computed its domain-separated digest.");
+            println!("Rust ciborium encoded the trust-policy fixture from two actual ephemeral SPKI public keys.");
             Ok(())
         }
         Some("verify") if args.len() == 5 => {
