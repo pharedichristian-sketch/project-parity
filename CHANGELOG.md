@@ -108,4 +108,10 @@ All notable project changes are recorded here.
 - Normatively bounded v1 archives to at most 2^32 records and required parsers to reject larger counts.
 - Applied the same bound to manifest construction and parsing.
 - Added boundary tests for the largest valid multiple-of-ten record count and an oversized divisible count.
-- CI is pending; no Round 10 test result is claimed until the relevant run completes.
+
+### Round 10 verification result
+
+- GitHub Actions run `50599268648` completed successfully on commit `8840a8ceed1c2a5ef7c36c19b2cbde45667e9469`.
+- Formatting and Clippy passed; all 35 unit tests passed.
+- The manifest constructor and parser accept the largest permitted multiple-of-ten count (4,294,967,290) and reject an oversized divisible count (4,294,967,300).
+- The 32-bit sequence-space limit is now explicit in the normative specification and enforced in code.
