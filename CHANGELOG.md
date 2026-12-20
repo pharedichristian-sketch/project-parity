@@ -33,3 +33,9 @@ All notable project changes are recorded here.
 - Added tests against the frozen ten-leaf vector set, including the first leaf hash, complete root and first/last proof paths, plus malformed proof and bounds cases.
 - Tests are authored; no Merkle CI pass is claimed until the workflow result is inspected.
 - Reed–Solomon, parity commitment tree and manifest implementation remain outstanding.
+
+### Round 5 verification result
+
+- GitHub Actions run `50598105052` completed successfully on commit `bc450c0568683a616351f3d1ee47ab74f1cc97a8`.
+- Formatting and Clippy passed; all 17 unit tests passed, including the frozen ten-leaf Merkle root and first/last inclusion proofs.
+- This verifies the current tested components only. It does not establish full RR-001 conformance, independent interoperability or security assurance.
