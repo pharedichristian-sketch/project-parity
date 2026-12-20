@@ -194,6 +194,34 @@ pub fn decode_data(
     }
     Ok(())
 }
+/// Encode one parity shard from ten complete data-record shards.
+pub fn encode_parity_shard(
+    data: &[&[u8; RECORD_LEN]; DATA_SHARDS],
+    parity_index: usize,
+    output: &mut [u8; RECORD_LEN],
+) -> Result<(), ReedSolomonError> {
+    if parity_index >= PARITY_SHARDS {
+        return Err(ReedSolomonError::InvalidParityIndex);
+    }
+    encode_parity_shard_unchecked(data, parity_index, output);
+    Ok(())
+}
+
+fn encode_parity_shard_unchecked(
+    data: &[&[u8; RECORD_LEN]; DATA_SHARDS],
+    parity_index: usize,
+    output: &mut [u8; RECORD_LEN],
+) {
+    output.fill(0);
+    for (data_index, shard) in data.iter().enumerate() {
+        let coefficient =
+            gf_inverse((data_index as u8) ^ (DATA_SHARDS as u8 + parity_index as u8));
+        for (out_byte, &data_byte) in output.iter_mut().zip(shard.iter()) {
+            *out_byte ^= gf_mul(coefficient, data_byte);
+        }
+    }
+}
+
 /// Fill four parity shards from ten complete serialized data records.
 ///
 /// Each parity shard is exactly 4,140 bytes. The operation covers every byte
@@ -202,15 +230,10 @@ pub fn encode_parity(
     data: &[[u8; RECORD_LEN]; DATA_SHARDS],
     parity: &mut [[u8; RECORD_LEN]; PARITY_SHARDS],
 ) {
+    let data_refs: [&[u8; RECORD_LEN]; DATA_SHARDS] =
+        core::array::from_fn(|index| &data[index]);
     for (parity_index, output) in parity.iter_mut().enumerate() {
-        output.fill(0);
-        for (data_index, shard) in data.iter().enumerate() {
-            let coefficient =
-                gf_inverse((data_index as u8) ^ (DATA_SHARDS as u8 + parity_index as u8));
-            for (out_byte, &data_byte) in output.iter_mut().zip(shard.iter()) {
-                *out_byte ^= gf_mul(coefficient, data_byte);
-            }
-        }
+        encode_parity_shard_unchecked(&data_refs, parity_index, output);
     }
 }
 
