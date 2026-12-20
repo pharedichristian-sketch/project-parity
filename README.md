@@ -71,7 +71,7 @@ At this rebuild baseline:
 - The current implementation covers CRC-32C, individual record encoding/validation, data Merkle operations, RS(14,10) parity encoding and reconstruction from available shards, parity-shard and stripe commitments with a parity Merkle tree, and fixed 140-byte manifest header parsing and encoding. Manifest authentication and authenticated provenance are not implemented.
 - No production PQC manifest-signing or key-management path exists.
 - No production archive storage, migration or recovery deployment has been demonstrated.
-- The pinned GitHub Actions workflow passed formatting, Clippy and all 40 current unit tests on commit d47efa83ea72a67b6b2c40e1c6042810a37bf3f0. This is component-level evidence, not full RR-001 conformance. No independent implementation has established wire-level interoperability for the rebuilt specification.
+- The pinned GitHub Actions workflow passed formatting, Clippy and all 44 current unit tests on commit 5cc54a4b953e7eefd44af56641976d70a17b868a. This is component-level evidence, not full RR-001 conformance. No independent implementation has established wire-level interoperability for the rebuilt specification.
 - No security audit or formal verification claim is made.
 
 These limits will change only when the corresponding work is implemented and supported by evidence.
