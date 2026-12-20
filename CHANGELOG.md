@@ -138,4 +138,10 @@ All notable project changes are recorded here.
 - Reworked full-archive verification to use O(log N) Merkle state and one caller-provided 4,140-byte parity scratch buffer instead of scratch arrays proportional to archive size.
 - Removed archive-verifier dependence on per-record and per-stripe leaf scratch arrays.
 - Added overflow and empty-tree tests for both accumulators.
-- CI is pending; no Round 12 test result is claimed until the relevant run completes.
+
+### Round 12 verification result
+
+- GitHub Actions run `50599975080` completed successfully on commit `5cc54a4b953e7eefd44af56641976d70a17b868a`.
+- Formatting and Clippy passed; all 44 unit tests passed.
+- Streaming data and parity accumulators matched in-place roots for leaf counts 1 through 31, including odd widths. Overflow and empty-tree cases were rejected.
+- Full archive verification now uses fixed 64-level frontiers and one 4,140-byte parity scratch buffer rather than memory proportional to archive size.
