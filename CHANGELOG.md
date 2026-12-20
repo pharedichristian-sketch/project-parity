@@ -173,3 +173,12 @@ All notable project changes are recorded here.
 - Rust formatting and Clippy passed; all 44 Rust unit tests passed.
 - All 7 Python reference tests passed, including exhaustive recovery for all 1,001 four-erasure subsets with compact shards.
 - The independent Python decoder also rejected inconsistent surviving parity and fewer than ten available shards.
+
+## Round 15 — PQC signature and trust architecture
+
+- Added a security architecture record distinguishing CRC error detection, RS recovery, content integrity, signer authentication, key trust, trusted time and confidentiality.
+- Selected ML-DSA-65 as the initial detached-manifest-signature candidate, based on NIST FIPS 204. Recorded its key/signature sizes, security category, randomness requirements and context constraints.
+- Explicitly excluded ML-KEM from signature/authentication; ML-KEM-768 is conditional on a future confidentiality or key-establishment requirement.
+- Defined the proposed signed message and context, while leaving the envelope and trust-bundle wire formats open until signer authorization, revocation, timestamp and key-lifecycle requirements are specified.
+- Documented that the current SHA-256 v1 commitments do not receive an end-to-end ML-DSA-65 Category 3 claim.
+- No signature implementation or authenticated-provenance capability is claimed.
