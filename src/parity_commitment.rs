@@ -21,6 +21,8 @@ pub enum ParityCommitmentError {
     InvalidParityIndex,
     /// The parity commitment tree contains zero stripes.
     EmptyTree,
+    /// The stripe count would overflow the supported 64-bit count.
+    TooManyStripes,
     /// Stripe index is outside the committed stripe count.
     IndexOutOfRange,
     /// Inclusion proof has missing or extra siblings.
@@ -111,6 +113,85 @@ pub fn parity_root_in_place(hashes: &mut [[u8; 32]]) -> Result<[u8; 32], ParityC
         width = next_width;
     }
     Ok(hashes[0])
+}
+
+
+/// Fixed-memory streaming parity Merkle accumulator.
+///
+/// The frontier stores at most one subtree root per level. Finalization
+/// reproduces the RR-001 v1 odd-level duplicate rule.
+pub struct ParityMerkleAccumulator {
+    frontier: [Option<[u8; 32]>; 64],
+    stripe_count: u64,
+}
+
+impl ParityMerkleAccumulator {
+    /// Create an empty parity commitment accumulator.
+    pub const fn new() -> Self {
+        Self {
+            frontier: [None; 64],
+            stripe_count: 0,
+        }
+    }
+
+    /// Return the number of stripe leaves accepted so far.
+    pub const fn stripe_count(&self) -> u64 {
+        self.stripe_count
+    }
+
+    /// Add one parity-tree leaf hash.
+    pub fn push(&mut self, leaf: [u8; 32]) -> Result<(), ParityCommitmentError> {
+        if self.stripe_count == u64::MAX {
+            return Err(ParityCommitmentError::TooManyStripes);
+        }
+        let mut node = leaf;
+        let mut level = 0usize;
+        loop {
+            if level >= self.frontier.len() {
+                return Err(ParityCommitmentError::TooManyStripes);
+            }
+            if let Some(left) = self.frontier[level].take() {
+                node = hash_parity_node(&left, &node);
+                level += 1;
+            } else {
+                self.frontier[level] = Some(node);
+                break;
+            }
+        }
+        self.stripe_count += 1;
+        Ok(())
+    }
+
+    /// Finalize the parity commitment tree without allocating.
+    pub fn root(&self) -> Result<[u8; 32], ParityCommitmentError> {
+        if self.stripe_count == 0 {
+            return Err(ParityCommitmentError::EmptyTree);
+        }
+        let mut accumulated: Option<[u8; 32]> = None;
+        let mut accumulated_level = 0usize;
+        for (level, entry) in self.frontier.iter().enumerate() {
+            if let Some(left) = entry {
+                if let Some(mut right) = accumulated {
+                    while accumulated_level < level {
+                        right = hash_parity_node(&right, &right);
+                        accumulated_level += 1;
+                    }
+                    accumulated = Some(hash_parity_node(left, &right));
+                    accumulated_level = level + 1;
+                } else {
+                    accumulated = Some(*left);
+                    accumulated_level = level;
+                }
+            }
+        }
+        accumulated.ok_or(ParityCommitmentError::EmptyTree)
+    }
+}
+
+impl Default for ParityMerkleAccumulator {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 /// Verify a parity-stripe inclusion proof against a trusted expected root.
@@ -218,6 +299,34 @@ mod tests {
         0x53, 0xa9, 0x5b, 0xcd, 0x99, 0xc5, 0xbd, 0x0d, 0x82, 0xec, 0xe5, 0xea, 0x6f, 0x0a, 0x7b,
         0x87, 0xa3,
     ];
+
+    #[test]
+    fn streaming_parity_accumulator_matches_in_place_roots() {
+        for count in 1..=31 {
+            let mut leaves = [[0u8; 32]; 31];
+            let mut accumulator = super::ParityMerkleAccumulator::new();
+            for (index, leaf) in leaves.iter_mut().take(count).enumerate() {
+                *leaf = [index as u8; 32];
+                accumulator.push(*leaf).unwrap();
+            }
+            assert_eq!(accumulator.stripe_count(), count as u64);
+            assert_eq!(
+                accumulator.root().unwrap(),
+                parity_root_in_place(&mut leaves[..count]).unwrap()
+            );
+        }
+    }
+
+    #[test]
+    fn streaming_parity_accumulator_rejects_overflow_and_empty_root() {
+        let mut accumulator = super::ParityMerkleAccumulator::new();
+        assert_eq!(accumulator.root(), Err(ParityCommitmentError::EmptyTree));
+        accumulator.stripe_count = u64::MAX;
+        assert_eq!(
+            accumulator.push([0u8; 32]),
+            Err(ParityCommitmentError::TooManyStripes)
+        );
+    }
 
     #[test]
     fn parity_shard_commitments_match_frozen_vectors() {
