@@ -41,7 +41,7 @@ CRC-32C is for accidental-error detection; it is not cryptographic authenticatio
 
 ## Repository status
 
-**Clean rebuild in progress.** The previous implementation was removed. The repository contains the README, initial security policy, changelog, normative RR-001 v1 specification and profile, language-neutral vectors, and a Rust no_std implementation of CRC-32C, canonical record encoding and validation, data Merkle operations, RS(14,10) parity encoding and erasure reconstruction, parity commitments and parity Merkle proofs, and fixed 140-byte manifest header parsing and encoding, and allocation-free full-archive verification against both manifest roots using fixed-memory streaming Merkle accumulators. Manifest authentication and trusted signer identity are not implemented yet.
+**Clean rebuild in progress.** The previous implementation was removed. The repository contains the README, initial security policy, changelog, normative RR-001 v1 specification and profile, language-neutral vectors, an independent standard-library Python reference implementation, and a Rust no_std implementation of CRC-32C, canonical record encoding and validation, data Merkle operations, RS(14,10) parity encoding and erasure reconstruction, parity commitments and parity Merkle proofs, and fixed 140-byte manifest header parsing and encoding, and allocation-free full-archive verification against both manifest roots using fixed-memory streaming Merkle accumulators. Manifest authentication and trusted signer identity are not implemented yet.
 
 The previous implementation's reported capabilities are historical and are not evidence of current functionality. They must be re-specified, independently checked and rebuilt only where they satisfy this project's requirements.
 
@@ -71,7 +71,7 @@ At this rebuild baseline:
 - The current implementation covers CRC-32C, individual record encoding/validation, data Merkle operations, RS(14,10) parity encoding and reconstruction from available shards, parity-shard and stripe commitments with a parity Merkle tree, and fixed 140-byte manifest header parsing and encoding. Manifest authentication and authenticated provenance are not implemented.
 - No production PQC manifest-signing or key-management path exists.
 - No production archive storage, migration or recovery deployment has been demonstrated.
-- The pinned GitHub Actions workflow passed formatting, Clippy and all 44 current unit tests on commit 5cc54a4b953e7eefd44af56641976d70a17b868a. This is component-level evidence, not full RR-001 conformance. No independent implementation has established wire-level interoperability for the rebuilt specification.
+- The pinned GitHub Actions workflow passed formatting, Clippy and all 44 current unit tests on commit 5cc54a4b953e7eefd44af56641976d70a17b868a. This is component-level evidence, not full RR-001 conformance. The Python reference implementation independently recomputes the frozen vectors in CI; broader independent implementation and deployment interoperability remain outstanding.
 - No security audit or formal verification claim is made.
 
 These limits will change only when the corresponding work is implemented and supported by evidence.
