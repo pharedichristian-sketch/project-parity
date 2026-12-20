@@ -70,3 +70,11 @@ All notable project changes are recorded here.
 - Formatting and Clippy passed; all 24 unit tests passed.
 - The test suite checked invertibility for every erasure pattern of up to four shard positions, reconstructed a stripe with four erasures, rejected fewer than ten shards and rejected an inconsistent surviving parity shard.
 - This does not replace archive-level CRC and Merkle verification after recovery.
+
+## Round 8 — parity commitments
+
+- Implemented domain-separated SHA-256 commitments for complete parity shards and exact v1 stripe descriptors.
+- Implemented parity-tree leaf and internal-node hashing, allocation-free root reduction and inclusion-proof verification.
+- Added frozen-vector tests for all four parity-shard commitments, stripe commitment, parity leaf and single-stripe root.
+- Added odd-width parity-tree root and proof tests, plus invalid-index, empty-tree and proof-shape rejection.
+- CI is pending; no Round 8 test result is claimed until the relevant run completes.
