@@ -250,15 +250,7 @@ mod tests {
 
     #[test]
     fn sequence_number_space_bounds_archive_size() {
-        assert!(
-            ManifestHeader::new(
-                [0; 32],
-                4_294_967_290,
-                [0; 32],
-                [0; 32]
-            )
-            .is_ok()
-        );
+        assert!(ManifestHeader::new([0; 32], 4_294_967_290, [0; 32], [0; 32]).is_ok());
         assert_eq!(
             ManifestHeader::new([0; 32], 4_294_967_300, [0; 32], [0; 32]),
             Err(ManifestError::InvalidLeafCount)
