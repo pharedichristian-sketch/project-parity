@@ -63,3 +63,10 @@ All notable project changes are recorded here.
 - Added a test that checks invertibility for every erasure pattern of up to four shard positions, plus four-erasure reconstruction, insufficient-shard rejection and inconsistent-parity rejection.
 - The archive Merkle root remains the final integrity gate. With exactly ten shards, corruption among those ten cannot be distinguished by erasure coding alone.
 - CI is pending; no Round 7 test result is claimed until the relevant run completes.
+
+### Round 7 verification result
+
+- GitHub Actions run `50598587276` completed successfully on commit `0732f63a795f9f19b9e99ab0310203116b2285d4`.
+- Formatting and Clippy passed; all 24 unit tests passed.
+- The test suite checked invertibility for every erasure pattern of up to four shard positions, reconstructed a stripe with four erasures, rejected fewer than ten shards and rejected an inconsistent surviving parity shard.
+- This does not replace archive-level CRC and Merkle verification after recovery.
