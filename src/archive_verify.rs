@@ -13,7 +13,9 @@ use crate::parity_commitment::{
     hash_stripe_commitment,
 };
 use crate::record::{RecordError, validate_record};
-use crate::reed_solomon::{DATA_SHARDS, PARITY_SHARDS, ReedSolomonError, encode_parity_shard};
+use crate::reed_solomon::{
+    DATA_SHARDS, PARITY_SHARDS, ReedSolomonError, accumulate_parity_shard, encode_parity_shard,
+};
 
 /// Failure while validating a complete RR-001 v1 archive.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -52,6 +54,174 @@ pub enum ArchiveVerificationError {
     ParityRootMismatch,
     /// Reed–Solomon parity encoding failed.
     ReedSolomon(ReedSolomonError),
+}
+
+/// Sequential source interface for a complete archive.
+///
+/// Implementations must return the exact requested serialized shard or an
+/// error. Data records are requested in ascending sequence order, followed by
+/// parity shards in stripe order and parity-index order.
+pub trait ArchiveSource {
+    /// Error type returned by the underlying storage or transport.
+    type Error;
+
+    /// Read one complete data record by its zero-based sequence number.
+    fn read_data_record(
+        &mut self,
+        sequence: u64,
+        output: &mut [u8; RECORD_LEN],
+    ) -> Result<(), Self::Error>;
+
+    /// Read one complete parity shard by stripe and parity index.
+    fn read_parity_shard(
+        &mut self,
+        stripe_index: u64,
+        parity_index: u16,
+        output: &mut [u8; RECORD_LEN],
+    ) -> Result<(), Self::Error>;
+}
+
+/// Failure from sequential archive verification or its underlying source.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum StreamingVerificationError<E> {
+    /// Archive content or manifest validation failed.
+    Archive(ArchiveVerificationError),
+    /// The archive source could not supply the requested shard.
+    Source(E),
+}
+
+/// Verify a complete archive through a sequential source using fixed memory.
+///
+/// The verifier reads each data record once, updates the data Merkle frontier,
+/// and incrementally accumulates all four parity outputs for its stripe. It
+/// then reads and checks the four stored parity shards, builds the parity
+/// commitment frontier and advances to the next stripe.
+///
+/// Scratch requirements are one data-record buffer, four expected-parity
+/// buffers and one supplied-parity buffer. The two Merkle frontiers are fixed
+/// 64-level structures. No heap allocation or archive-sized buffer is used.
+pub fn verify_archive_streaming<S: ArchiveSource>(
+    manifest_bytes: &[u8],
+    source: &mut S,
+    data_scratch: &mut [u8; RECORD_LEN],
+    expected_parity_scratch: &mut [[u8; RECORD_LEN]; PARITY_SHARDS],
+    supplied_parity_scratch: &mut [u8; RECORD_LEN],
+) -> Result<(), StreamingVerificationError<S::Error>> {
+    let manifest = parse_manifest_header(manifest_bytes)
+        .map_err(ArchiveVerificationError::Manifest)
+        .map_err(StreamingVerificationError::Archive)?;
+    let stripe_count = usize::try_from(manifest.stripe_count())
+        .map_err(|_| StreamingVerificationError::Archive(
+            ArchiveVerificationError::CountNotRepresentable,
+        ))?;
+
+    let mut data_accumulator = MerkleAccumulator::new();
+    let mut parity_accumulator = ParityMerkleAccumulator::new();
+
+    for stripe_index in 0..stripe_count {
+        for parity_output in expected_parity_scratch.iter_mut() {
+            parity_output.fill(0);
+        }
+
+        for data_index in 0..DATA_SHARDS {
+            let sequence_u64 =
+                stripe_index as u64 * DATA_SHARDS as u64 + data_index as u64;
+            let sequence = u32::try_from(sequence_u64).map_err(|_| {
+                StreamingVerificationError::Archive(
+                    ArchiveVerificationError::SequenceOutOfRange,
+                )
+            })?;
+            source
+                .read_data_record(sequence_u64, data_scratch)
+                .map_err(StreamingVerificationError::Source)?;
+
+            let validated = validate_record(
+                &data_scratch[..],
+                manifest.archive_id(),
+                sequence,
+            )
+            .map_err(|reason| {
+                StreamingVerificationError::Archive(
+                    ArchiveVerificationError::InvalidRecord {
+                        index: sequence_u64,
+                        reason,
+                    },
+                )
+            })?;
+            let leaf = hash_leaf(manifest.archive_id(), sequence, validated.payload())
+                .map_err(ArchiveVerificationError::DataMerkle)
+                .map_err(StreamingVerificationError::Archive)?;
+            data_accumulator
+                .push(leaf)
+                .map_err(ArchiveVerificationError::DataMerkle)
+                .map_err(StreamingVerificationError::Archive)?;
+
+            for (parity_index, parity_output) in expected_parity_scratch.iter_mut().enumerate() {
+                accumulate_parity_shard(
+                    parity_index,
+                    data_index,
+                    data_scratch,
+                    parity_output,
+                )
+                .map_err(ArchiveVerificationError::ReedSolomon)
+                .map_err(StreamingVerificationError::Archive)?;
+            }
+        }
+
+        let mut parity_hashes = [[0u8; 32]; PARITY_SHARDS];
+        for (parity_index, expected_parity) in expected_parity_scratch.iter().enumerate() {
+            source
+                .read_parity_shard(
+                    stripe_index as u64,
+                    parity_index as u16,
+                    supplied_parity_scratch,
+                )
+                .map_err(StreamingVerificationError::Source)?;
+            if expected_parity.as_slice() != supplied_parity_scratch.as_slice() {
+                return Err(StreamingVerificationError::Archive(
+                    ArchiveVerificationError::ParityMismatch {
+                        stripe_index: stripe_index as u64,
+                        parity_index: parity_index as u16,
+                    },
+                ));
+            }
+            parity_hashes[parity_index] = hash_parity_shard(
+                manifest.archive_id(),
+                stripe_index as u64,
+                parity_index as u16,
+                supplied_parity_scratch,
+            )
+            .map_err(ArchiveVerificationError::ParityCommitment)
+            .map_err(StreamingVerificationError::Archive)?;
+        }
+
+        let stripe_commitment =
+            hash_stripe_commitment(manifest.archive_id(), stripe_index as u64, &parity_hashes);
+        parity_accumulator
+            .push(hash_parity_leaf(stripe_index as u64, &stripe_commitment))
+            .map_err(ArchiveVerificationError::ParityCommitment)
+            .map_err(StreamingVerificationError::Archive)?;
+    }
+
+    let data_root = data_accumulator
+        .root()
+        .map_err(ArchiveVerificationError::DataMerkle)
+        .map_err(StreamingVerificationError::Archive)?;
+    if &data_root != manifest.archive_merkle_root() {
+        return Err(StreamingVerificationError::Archive(
+            ArchiveVerificationError::DataRootMismatch,
+        ));
+    }
+    let parity_root = parity_accumulator
+        .root()
+        .map_err(ArchiveVerificationError::ParityCommitment)
+        .map_err(StreamingVerificationError::Archive)?;
+    if &parity_root != manifest.parity_commitment_root() {
+        return Err(StreamingVerificationError::Archive(
+            ArchiveVerificationError::ParityRootMismatch,
+        ));
+    }
+    Ok(())
 }
 
 /// Verify all records and parity shards against an exact RR-001 v1 manifest.
