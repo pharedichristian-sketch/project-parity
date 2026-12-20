@@ -197,4 +197,10 @@ All notable project changes are recorded here.
 - Added a pinned CI target build for `thumbv7em-none-eabihf`, a 32-bit ARM Cortex-M target.
 - The gate compiles the library with its crate-level no_std configuration and no default runtime features.
 - This checks that the current core does not accidentally depend on host-only std functionality or 64-bit-only usize assumptions.
-- CI is pending; no cross-target result is claimed until the new workflow completes.
+
+### Round 17 verification result
+
+- GitHub Actions run `50600724361` completed successfully on commit `a717cf76dbbf1c2c42bc77b33ef83addec742ea1`.
+- Rust formatting, Clippy, all 44 Rust tests and all 7 Python reference tests passed.
+- The no_std library cross-compiled successfully for `thumbv7em-none-eabihf`, a 32-bit ARM Cortex-M target.
+- This establishes a successful cross-target build, not measured runtime performance or a production embedded deployment.
