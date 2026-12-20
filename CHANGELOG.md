@@ -39,3 +39,12 @@ All notable project changes are recorded here.
 - GitHub Actions run `50598105052` completed successfully on commit `bc450c0568683a616351f3d1ee47ab74f1cc97a8`.
 - Formatting and Clippy passed; all 17 unit tests passed, including the frozen ten-leaf Merkle root and first/last inclusion proofs.
 - This verifies the current tested components only. It does not establish full RR-001 conformance, independent interoperability or security assurance.
+
+## Round 6 — RS(14,10) parity encoder
+
+- Implemented GF(256) multiplication and exponentiation using the v1 field polynomial 0x11D.
+- Implemented the normative systematic Cauchy parity coefficients and RS(14,10) parity encoding over complete 4,140-byte records.
+- Encoding uses caller-provided fixed-size parity buffers and includes record padding and CRC bytes as required by the specification.
+- Added frozen generator-matrix and parity-shard SHA-256 test vectors.
+- The encoder does not yet include erasure decoding, reconstruction, stripe validation or parity commitment verification.
+- CI is running; no Round 6 test result is claimed until the relevant run completes.
