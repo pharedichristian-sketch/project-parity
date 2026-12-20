@@ -210,4 +210,10 @@ All notable project changes are recorded here.
 - Added a regression test that measures the in-memory sizes of the two 64-level Merkle frontiers and the one 4,140-byte parity work buffer.
 - Enforced a combined fixed-state budget of 8,540 bytes for those components, independent of archive length.
 - The bound excludes small fixed stack locals and caller-owned archive references; it is not a complete process peak-memory measurement.
-- CI is pending; no Round 18 test result is claimed until the workflow completes.
+
+### Round 18 verification result
+
+- GitHub Actions run `50600822743` completed successfully on commit `af09e6240295758007e2a2d5336807665c2327cb`.
+- Formatting, Clippy, all 45 Rust tests, all 7 Python reference tests and the embedded ARM no_std cross-compile passed.
+- The memory regression test confirmed both Merkle frontiers and the parity work buffer fit within the 8,540-byte combined budget on the CI host.
+- This is a bound on those named state objects, not a full process or embedded-device peak-memory measurement.
