@@ -23,3 +23,13 @@ All notable project changes are recorded here.
 - Added unit tests for the CRC check value, empty input, valid empty/maximum/ordinary records, malformed lengths, identity/sequence mismatch, non-zero padding, CRC mismatch and oversized payloads.
 - Tests are authored but not yet reported as passing; CI must execute them and its results must be inspected.
 - Merkle, Reed–Solomon, manifest, archive-level verification and authenticated provenance remain unimplemented.
+
+## Round 5 — data Merkle implementation
+
+- Added SHA-256 through the no_std-compatible RustCrypto sha2 crate, pinned to version 0.10.9.
+- Implemented the RR-001 v1 data-leaf and ordered-node domain-separated hashes.
+- Implemented allocation-free Merkle root reduction using caller-provided scratch storage and the specified odd-level duplicate rule.
+- Implemented inclusion-proof verification with index-derived direction, odd-node handling, exact sibling consumption and root comparison.
+- Added tests against the frozen ten-leaf vector set, including the first leaf hash, complete root and first/last proof paths, plus malformed proof and bounds cases.
+- Tests are authored; no Merkle CI pass is claimed until the workflow result is inspected.
+- Reed–Solomon, parity commitment tree and manifest implementation remain outstanding.
