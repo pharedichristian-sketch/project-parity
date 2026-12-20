@@ -47,7 +47,7 @@ CRC-32C is for accidental-error detection; it is not cryptographic authenticatio
 - An independent standard-library Python reference implementation with erasure decoding.
 - A Rust no_std implementation of CRC-32C, canonical record encoding/validation, data Merkle operations, RS(14,10) parity encoding and reconstruction, parity commitments, parity Merkle proofs, and fixed 140-byte manifest parsing/encoding.
 - Slice-based and sequential full-archive verification against both manifest roots, using fixed-memory streaming Merkle accumulators.
-- A regression-tested bound of 8,540 bytes for the two Merkle frontiers and the slice verifier's parity work buffer.
+- Regression-tested fixed-memory bounds: 8,540 bytes for the two Merkle frontiers plus the slice verifier's parity work buffer, and 30,000 bytes for the sequential verifier's frontiers and six record-sized scratch buffers.
 - Parser robustness tests covering every single-bit mutation of a valid record and manifest.
 - CI cross-compilation for the 32-bit ARM Cortex-M target `thumbv7em-none-eabihf`.
 - Security architecture and trust-evidence records defining the unsigned-manifest boundary, proposed ML-DSA-65 signing profile and long-term offline trust requirements.
