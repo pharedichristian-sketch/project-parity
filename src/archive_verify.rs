@@ -103,7 +103,7 @@ pub fn verify_archive(
         let sequence =
             u32::try_from(index).map_err(|_| ArchiveVerificationError::SequenceOutOfRange)?;
         let validated =
-            validate_record(record, manifest.archive_id(), sequence).map_err(|reason| {
+            validate_record(&record[..], manifest.archive_id(), sequence).map_err(|reason| {
                 ArchiveVerificationError::InvalidRecord {
                     index: index as u64,
                     reason,
@@ -163,7 +163,6 @@ pub fn verify_archive(
 mod tests {
     use super::{ArchiveVerificationError, verify_archive};
     use crate::RECORD_LEN;
-    use crate::manifest::parse_manifest_header;
     use crate::record::encode_record;
     use crate::reed_solomon::{DATA_SHARDS, PARITY_SHARDS, encode_parity};
 
