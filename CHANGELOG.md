@@ -101,3 +101,11 @@ All notable project changes are recorded here.
 - Formatting and Clippy passed; all 34 unit tests passed.
 - The frozen 140-byte manifest header parsed and re-encoded byte-for-byte. Invalid lengths, domains, versions, profiles, fixed parameters, record counts and stripe counts were rejected.
 - This confirms the fixed header format only. It does not authenticate the header or establish signer identity.
+
+## Round 10 — sequence-space boundary audit
+
+- Audited the 32-bit record sequence field against the 64-bit manifest record count.
+- Normatively bounded v1 archives to at most 2^32 records and required parsers to reject larger counts.
+- Applied the same bound to manifest construction and parsing.
+- Added boundary tests for the largest valid multiple-of-ten record count and an oversized divisible count.
+- CI is pending; no Round 10 test result is claimed until the relevant run completes.
