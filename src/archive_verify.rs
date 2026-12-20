@@ -119,7 +119,7 @@ pub fn verify_archive(
         return Err(ArchiveVerificationError::DataRootMismatch);
     }
 
-    for stripe_index in 0..stripe_count {
+    for (stripe_index, parity_leaf) in parity_leaf_scratch.iter_mut().enumerate() {
         let data_start = stripe_index * DATA_SHARDS;
         let data_refs: [&[u8; RECORD_LEN]; DATA_SHARDS] =
             core::array::from_fn(|index| data_records[data_start + index]);
@@ -147,8 +147,7 @@ pub fn verify_archive(
 
         let stripe_commitment =
             hash_stripe_commitment(manifest.archive_id(), stripe_index as u64, &parity_hashes);
-        parity_leaf_scratch[stripe_index] =
-            hash_parity_leaf(stripe_index as u64, &stripe_commitment);
+        *parity_leaf = hash_parity_leaf(stripe_index as u64, &stripe_commitment);
     }
 
     let parity_root = parity_root_in_place(parity_leaf_scratch)
