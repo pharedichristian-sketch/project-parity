@@ -7,10 +7,10 @@
 
 use crate::RECORD_LEN;
 use crate::manifest::{ManifestError, parse_manifest_header};
-use crate::merkle::{MerkleError, hash_leaf, root_in_place};
+use crate::merkle::{MerkleAccumulator, MerkleError, hash_leaf};
 use crate::parity_commitment::{
-    ParityCommitmentError, hash_parity_leaf, hash_parity_shard, hash_stripe_commitment,
-    parity_root_in_place,
+    ParityCommitmentError, ParityMerkleAccumulator, hash_parity_leaf, hash_parity_shard,
+    hash_stripe_commitment,
 };
 use crate::record::{RecordError, validate_record};
 use crate::reed_solomon::{DATA_SHARDS, PARITY_SHARDS, ReedSolomonError, encode_parity_shard};
@@ -24,10 +24,6 @@ pub enum ArchiveVerificationError {
     DataCountMismatch,
     /// Parity shard count differs from the manifest stripe count.
     ParityCountMismatch,
-    /// Caller-provided data leaf scratch has the wrong length.
-    DataScratchLengthMismatch,
-    /// Caller-provided parity leaf scratch has the wrong length.
-    ParityScratchLengthMismatch,
     /// Manifest record count cannot be represented by this platform.
     CountNotRepresentable,
     /// Record sequence cannot be represented by the v1 record field.
@@ -61,10 +57,9 @@ pub enum ArchiveVerificationError {
 /// Verify all records and parity shards against an exact RR-001 v1 manifest.
 ///
 /// Data records must be supplied in ascending sequence order. Parity shards
-/// must be ordered by stripe, then parity index 0 through 3. Scratch slices
-/// must have exactly total_leaves and stripe_count entries respectively.
-/// The caller supplies one 4,140-byte parity scratch buffer; no heap
-/// allocation or 57,960-byte stripe copy is required.
+/// must be ordered by stripe, then parity index 0 through 3. The caller
+/// supplies one 4,140-byte parity scratch buffer. Merkle roots are accumulated
+/// in fixed O(log N) memory; no heap allocation or full-stripe copy is required.
 ///
 /// Successful verification proves internal consistency with the two roots
 /// in the supplied manifest. It does not authenticate the manifest source.
@@ -72,8 +67,6 @@ pub fn verify_archive(
     manifest_bytes: &[u8],
     data_records: &[&[u8; RECORD_LEN]],
     parity_shards: &[&[u8; RECORD_LEN]],
-    data_leaf_scratch: &mut [[u8; 32]],
-    parity_leaf_scratch: &mut [[u8; 32]],
     parity_scratch: &mut [u8; RECORD_LEN],
 ) -> Result<(), ArchiveVerificationError> {
     let manifest =
@@ -92,13 +85,7 @@ pub fn verify_archive(
     if parity_shards.len() != expected_parity_count {
         return Err(ArchiveVerificationError::ParityCountMismatch);
     }
-    if data_leaf_scratch.len() != total_leaves {
-        return Err(ArchiveVerificationError::DataScratchLengthMismatch);
-    }
-    if parity_leaf_scratch.len() != stripe_count {
-        return Err(ArchiveVerificationError::ParityScratchLengthMismatch);
-    }
-
+    let mut data_accumulator = MerkleAccumulator::new();
     for (index, record) in data_records.iter().enumerate() {
         let sequence =
             u32::try_from(index).map_err(|_| ArchiveVerificationError::SequenceOutOfRange)?;
@@ -109,17 +96,22 @@ pub fn verify_archive(
                     reason,
                 }
             })?;
-        data_leaf_scratch[index] = hash_leaf(manifest.archive_id(), sequence, validated.payload())
+        let leaf = hash_leaf(manifest.archive_id(), sequence, validated.payload())
+            .map_err(ArchiveVerificationError::DataMerkle)?;
+        data_accumulator
+            .push(leaf)
             .map_err(ArchiveVerificationError::DataMerkle)?;
     }
 
-    let data_root =
-        root_in_place(data_leaf_scratch).map_err(ArchiveVerificationError::DataMerkle)?;
+    let data_root = data_accumulator
+        .root()
+        .map_err(ArchiveVerificationError::DataMerkle)?;
     if &data_root != manifest.archive_merkle_root() {
         return Err(ArchiveVerificationError::DataRootMismatch);
     }
 
-    for (stripe_index, parity_leaf) in parity_leaf_scratch.iter_mut().enumerate() {
+    let mut parity_accumulator = ParityMerkleAccumulator::new();
+    for stripe_index in 0..stripe_count {
         let data_start = stripe_index * DATA_SHARDS;
         let data_refs: [&[u8; RECORD_LEN]; DATA_SHARDS] =
             core::array::from_fn(|index| data_records[data_start + index]);
@@ -147,10 +139,13 @@ pub fn verify_archive(
 
         let stripe_commitment =
             hash_stripe_commitment(manifest.archive_id(), stripe_index as u64, &parity_hashes);
-        *parity_leaf = hash_parity_leaf(stripe_index as u64, &stripe_commitment);
+        parity_accumulator
+            .push(hash_parity_leaf(stripe_index as u64, &stripe_commitment))
+            .map_err(ArchiveVerificationError::ParityCommitment)?;
     }
 
-    let parity_root = parity_root_in_place(parity_leaf_scratch)
+    let parity_root = parity_accumulator
+        .root()
         .map_err(ArchiveVerificationError::ParityCommitment)?;
     if &parity_root != manifest.parity_commitment_root() {
         return Err(ArchiveVerificationError::ParityRootMismatch);
@@ -213,15 +208,11 @@ mod tests {
             core::array::from_fn(|index| &data[index]);
         let parity_refs: [&[u8; RECORD_LEN]; PARITY_SHARDS] =
             core::array::from_fn(|index| &parity[index]);
-        let mut data_scratch = [[0u8; 32]; DATA_SHARDS];
-        let mut parity_scratch_hashes = [[0u8; 32]; 1];
         let mut parity_scratch = [0u8; RECORD_LEN];
         verify_archive(
             &EXPECTED_HEADER,
             &data_refs,
             &parity_refs,
-            &mut data_scratch,
-            &mut parity_scratch_hashes,
             &mut parity_scratch,
         )
         .unwrap();
@@ -243,8 +234,6 @@ mod tests {
                 &EXPECTED_HEADER,
                 &data_refs,
                 &parity_refs,
-                &mut data_scratch,
-                &mut parity_scratch_hashes,
                 &mut parity_scratch,
             ),
             Err(ArchiveVerificationError::InvalidRecord {
