@@ -182,9 +182,8 @@ pub fn decode_data(
             for offset in 0..RECORD_LEN {
                 let mut expected = 0u8;
                 for data_index in 0..DATA_SHARDS {
-                    let coefficient = gf_inverse(
-                        (data_index as u8) ^ (DATA_SHARDS as u8 + parity_index as u8),
-                    );
+                    let coefficient =
+                        gf_inverse((data_index as u8) ^ (DATA_SHARDS as u8 + parity_index as u8));
                     expected ^= gf_mul(coefficient, data_out[data_index][offset]);
                 }
                 if expected != shard[offset] {
