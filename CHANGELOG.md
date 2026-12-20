@@ -130,3 +130,12 @@ All notable project changes are recorded here.
 - Formatting and Clippy passed; all 40 unit tests passed.
 - The complete frozen archive verified against both manifest roots. Tests also rejected invalid record CRC, mismatched parity, incorrect counts and a modified data root.
 - The verifier uses caller-provided scratch buffers and one parity-shard work buffer. Manifest authenticity remains outside the current implementation.
+
+## Round 12 — fixed-memory streaming Merkle roots
+
+- Added fixed 64-level streaming accumulators for data and parity Merkle trees.
+- Verified streaming roots against in-place tree reduction for 1 through 31 leaves, including odd widths and duplicate-final-node behavior.
+- Reworked full-archive verification to use O(log N) Merkle state and one caller-provided 4,140-byte parity scratch buffer instead of scratch arrays proportional to archive size.
+- Removed archive-verifier dependence on per-record and per-stripe leaf scratch arrays.
+- Added overflow and empty-tree tests for both accumulators.
+- CI is pending; no Round 12 test result is claimed until the relevant run completes.
