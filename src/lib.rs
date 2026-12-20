@@ -5,6 +5,7 @@
 //! Minimal, allocation-free RR-001 core components.
 
 pub mod crc32c;
+pub mod merkle;
 pub mod record;
 
 pub use record::{RecordError, ValidatedRecord, encode_record, validate_record};
