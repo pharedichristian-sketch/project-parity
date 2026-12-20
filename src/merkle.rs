@@ -176,7 +176,7 @@ mod tests {
             super::hash_node(&level_two[0], &level_two[1]),
             super::hash_node(&level_two[2], &level_two[2]),
         ];
-        let first_proof = [LEAVES[1], level_one[1], level_two[2], level_three[1]];
+        let first_proof = [LEAVES[1], level_one[1], level_two[1], level_three[1]];
         verify_inclusion(LEAVES[0], 0, 10, &first_proof, &ROOT).unwrap();
         let last_proof = [LEAVES[8], level_three[0]];
         verify_inclusion(LEAVES[9], 9, 10, &last_proof, &ROOT).unwrap();
