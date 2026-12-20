@@ -41,7 +41,7 @@ CRC-32C is for accidental-error detection; it is not cryptographic authenticatio
 
 ## Repository status
 
-**Clean rebuild in progress.** The previous implementation was removed. The repository currently contains this README, an initial security policy and a changelog. There is no RR-001 implementation code yet.
+**Clean rebuild in progress.** The previous implementation was removed. The repository contains the README, initial security policy, changelog and the first normative RR-001 v1 core specification with its profile definition. There is no RR-001 implementation code yet.
 
 The previous implementation's reported capabilities are historical and are not evidence of current functionality. They must be re-specified, independently checked and rebuilt only where they satisfy this project's requirements.
 
@@ -51,8 +51,8 @@ The rebuild will proceed in small, reviewable engineering rounds. After every ro
 
 The intended structure is:
 
-- `spec/RR-001.md`: normative protocol and wire-format specification.
-- `spec/profiles.md`: explicit separation of small test profiles and production profiles.
+- `spec/RR-001.md`: normative v1 core format and recovery rules.
+- `spec/profiles.md`: exact v1 profile parameters.
 - `vectors/`: frozen, language-neutral test vectors.
 - `src/`: minimal Rust implementation of the specified core.
 - `tests/`: integration and conformance tests that consume the frozen vectors.
