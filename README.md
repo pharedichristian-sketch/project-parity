@@ -41,7 +41,7 @@ CRC-32C is for accidental-error detection; it is not cryptographic authenticatio
 
 ## Repository status
 
-**Clean rebuild in progress.** The previous implementation was removed. The repository contains the README, initial security policy, changelog, normative RR-001 v1 specification and profile, language-neutral vectors, and the first Rust implementation components: a no_std crate, CRC-32C, canonical record encoding and validation, and SHA-256 data Merkle-tree operations. Archive-level verification and authentication are not implemented yet.
+**Clean rebuild in progress.** The previous implementation was removed. The repository contains the README, initial security policy, changelog, normative RR-001 v1 specification and profile, language-neutral vectors, and a Rust no_std implementation of CRC-32C, canonical record encoding and validation, data Merkle operations, RS(14,10) parity encoding and erasure reconstruction, parity commitments and parity Merkle proofs, and fixed 140-byte manifest header parsing and encoding. Archive-level verification and authentication are not implemented yet.
 
 The previous implementation's reported capabilities are historical and are not evidence of current functionality. They must be re-specified, independently checked and rebuilt only where they satisfy this project's requirements.
 
@@ -68,11 +68,10 @@ The remaining layout is a plan, not a claim that these files or capabilities alr
 
 At this rebuild baseline:
 
-- The current implementation covers CRC-32C, individual record encoding/validation, data Merkle operations, RS(14,10) parity encoding and data reconstruction from available shards, plus parity-shard and stripe commitments with a parity Merkle tree, and fixed 140-byte manifest header parsing and encoding. Full archive verification and authenticated provenance are not implemented.
-- No Reed–Solomon encoder, decoder or recovery path has been implemented or validated.
+- The current implementation covers CRC-32C, individual record encoding/validation, data Merkle operations, RS(14,10) parity encoding and reconstruction from available shards, parity-shard and stripe commitments with a parity Merkle tree, and fixed 140-byte manifest header parsing and encoding. Full archive verification and authenticated provenance are not implemented.
 - No production PQC manifest-signing or key-management path exists.
 - No production archive storage, migration or recovery deployment has been demonstrated.
-- The pinned GitHub Actions workflow passed formatting, Clippy and all 17 current unit tests on commit bc450c0568683a616351f3d1ee47ab74f1cc97a8. This is component-level evidence, not full RR-001 conformance. No independent implementation has established wire-level interoperability for the rebuilt specification.
+- The pinned GitHub Actions workflow passed formatting, Clippy and all 34 current unit tests on commit f5ba20d1184bea7244c88a1aad0ef14835b1001d. This is component-level evidence, not full RR-001 conformance. No independent implementation has established wire-level interoperability for the rebuilt specification.
 - No security audit or formal verification claim is made.
 
 These limits will change only when the corresponding work is implemented and supported by evidence.
