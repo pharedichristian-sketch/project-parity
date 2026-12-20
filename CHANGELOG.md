@@ -85,3 +85,12 @@ All notable project changes are recorded here.
 - Formatting and Clippy passed; all 29 unit tests passed.
 - Frozen vectors matched for all four parity-shard commitments, the stripe commitment, parity-tree leaf and root. Odd-width parity proofs also passed.
 - This verifies parity commitment operations, not signer authenticity or full archive verification.
+
+## Round 9 — manifest header parser and encoder
+
+- Implemented exact 140-byte RR-001 v1 manifest header parsing and serialization.
+- Enforced the v1 domain, version, profile identifier, RS(14,10) parameters, positive record count divisible by ten and exact stripe count.
+- Exposed a validated header type with private fields and read-only accessors; construction rejects invalid record counts.
+- Added a frozen 140-byte manifest vector round-trip test and malformed header rejection tests.
+- The manifest remains an unsigned commitment descriptor. Signatures, signer trust, key lifecycle and authenticated provenance are not implemented.
+- CI is pending; no Round 9 test result is claimed until the relevant run completes.
