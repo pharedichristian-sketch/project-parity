@@ -152,4 +152,11 @@ All notable project changes are recorded here.
 - Reimplemented record encoding, CRC-32C, data Merkle hashing and proofs, GF(256), RS(14,10) parity encoding, parity commitments and manifest header parsing/encoding.
 - Added tests that independently recompute the complete language-neutral vector set, including all record CRCs and leaf proofs, the generator matrix, parity hashes, parity commitments and manifest bytes.
 - Added a separate Python CI job using Python 3.12 and no third-party runtime packages.
-- CI is pending; no Round 13 test result is claimed until both Rust and Python jobs complete.
+
+### Round 13 verification result
+
+- GitHub Actions run `50600248615` completed successfully.
+- Rust formatting and Clippy passed; all 44 Rust unit tests passed.
+- The independent Python job passed all 4 tests, including recomputation of every published vector in the JSON set.
+- The Python implementation uses only the standard library and does not import the Rust crate.
+- This is initial cross-language vector evidence. It is not yet a separately maintained third-party implementation or an independent security audit.
