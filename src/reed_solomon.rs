@@ -80,8 +80,8 @@ pub fn encode_parity(
     for (parity_index, output) in parity.iter_mut().enumerate() {
         output.fill(0);
         for (data_index, shard) in data.iter().enumerate() {
-            let coefficient = generator_coefficient(parity_index, data_index)
-                .expect("fixed RS(14,10) matrix indices are in range");
+            let coefficient =
+                gf_inverse((data_index as u8) ^ (DATA_SHARDS as u8 + parity_index as u8));
             for (out_byte, &data_byte) in output.iter_mut().zip(shard.iter()) {
                 *out_byte ^= gf_mul(coefficient, data_byte);
             }
