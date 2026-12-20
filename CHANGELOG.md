@@ -145,3 +145,11 @@ All notable project changes are recorded here.
 - Formatting and Clippy passed; all 44 unit tests passed.
 - Streaming data and parity accumulators matched in-place roots for leaf counts 1 through 31, including odd widths. Overflow and empty-tree cases were rejected.
 - Full archive verification now uses fixed 64-level frontiers and one 4,140-byte parity scratch buffer rather than memory proportional to archive size.
+
+## Round 13 — independent Python reference implementation
+
+- Added a second, standard-library-only Python implementation independent of the Rust crate.
+- Reimplemented record encoding, CRC-32C, data Merkle hashing and proofs, GF(256), RS(14,10) parity encoding, parity commitments and manifest header parsing/encoding.
+- Added tests that independently recompute the complete language-neutral vector set, including all record CRCs and leaf proofs, the generator matrix, parity hashes, parity commitments and manifest bytes.
+- Added a separate Python CI job using Python 3.12 and no third-party runtime packages.
+- CI is pending; no Round 13 test result is claimed until both Rust and Python jobs complete.
