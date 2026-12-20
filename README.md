@@ -53,7 +53,7 @@ The intended structure is:
 
 - `spec/RR-001.md`: normative v1 core format and recovery rules.
 - `spec/profiles.md`: exact v1 profile parameters.
-- `vectors/`: frozen, language-neutral test vectors.
+- `vectors/rr001_v1.json`: frozen, language-neutral RR-001 v1 record, CRC, Merkle, Reed–Solomon, parity-commitment and manifest-header vectors.
 - `src/`: minimal Rust implementation of the specified core.
 - `tests/`: integration and conformance tests that consume the frozen vectors.
 - `fuzz/`: parser and format fuzz targets.
