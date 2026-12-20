@@ -41,7 +41,7 @@ CRC-32C is for accidental-error detection; it is not cryptographic authenticatio
 
 ## Repository status
 
-**Clean rebuild in progress.** The previous implementation was removed. The repository contains the README, initial security policy, changelog, normative RR-001 v1 specification and profile, language-neutral vectors, and the first Rust implementation components: a no_std crate, CRC-32C, canonical record encoding and validation, and SHA-256 data Merkle-tree operations. Parity commitments, manifest parsing, archive-level verification and authentication are not implemented yet.
+**Clean rebuild in progress.** The previous implementation was removed. The repository contains the README, initial security policy, changelog, normative RR-001 v1 specification and profile, language-neutral vectors, and the first Rust implementation components: a no_std crate, CRC-32C, canonical record encoding and validation, and SHA-256 data Merkle-tree operations. Manifest parsing, archive-level verification and authentication are not implemented yet.
 
 The previous implementation's reported capabilities are historical and are not evidence of current functionality. They must be re-specified, independently checked and rebuilt only where they satisfy this project's requirements.
 
@@ -68,7 +68,7 @@ The remaining layout is a plan, not a claim that these files or capabilities alr
 
 At this rebuild baseline:
 
-- The current implementation covers CRC-32C, individual record encoding/validation, data Merkle operations, RS(14,10) parity encoding and data reconstruction from available shards. Full archive verification and authenticated provenance are not implemented.
+- The current implementation covers CRC-32C, individual record encoding/validation, data Merkle operations, RS(14,10) parity encoding and data reconstruction from available shards, plus parity-shard and stripe commitments with a parity Merkle tree. Full archive verification and authenticated provenance are not implemented.
 - No Reed–Solomon encoder, decoder or recovery path has been implemented or validated.
 - No production PQC manifest-signing or key-management path exists.
 - No production archive storage, migration or recovery deployment has been demonstrated.
