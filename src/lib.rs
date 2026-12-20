@@ -5,6 +5,7 @@
 //! Minimal, allocation-free RR-001 core components.
 
 pub mod crc32c;
+pub mod manifest;
 pub mod merkle;
 pub mod parity_commitment;
 pub mod record;
