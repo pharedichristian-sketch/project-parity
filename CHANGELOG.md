@@ -48,3 +48,9 @@ All notable project changes are recorded here.
 - Added frozen generator-matrix and parity-shard SHA-256 test vectors.
 - The encoder does not yet include erasure decoding, reconstruction, stripe validation or parity commitment verification.
 - CI is running; no Round 6 test result is claimed until the relevant run completes.
+
+### Round 6 verification result
+
+- GitHub Actions run `50598311431` completed successfully on commit `98438c46f647e7e8f465deecf11db682b9c4e4a2`.
+- Formatting and Clippy passed; all 20 unit tests passed, including exact Cauchy generator-matrix and four parity-shard SHA-256 frozen-vector checks.
+- This verifies parity encoding against the supplied vectors only. No erasure decoder or recovery claim is made.
