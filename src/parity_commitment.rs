@@ -251,6 +251,8 @@ mod tests {
         let pair = hash_parity_node(&leaves[0], &leaves[1]);
         let duplicated = hash_parity_node(&leaves[2], &leaves[2]);
         let root = hash_parity_node(&pair, &duplicated);
+        let mut scratch = leaves;
+        assert_eq!(parity_root_in_place(&mut scratch).unwrap(), root);
         let first_proof = [leaves[1], duplicated];
         verify_parity_inclusion(leaves[0], 0, 3, &first_proof, &root).unwrap();
         let last_proof = [pair];
