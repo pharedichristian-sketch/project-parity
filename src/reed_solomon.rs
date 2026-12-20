@@ -1,0 +1,157 @@
+//! RR-001 v1 systematic Reed–Solomon RS(14,10) parity encoding.
+//!
+//! Arithmetic is over GF(256) with primitive polynomial 0x11D. The
+//! systematic generator uses the normative Cauchy parity coefficients.
+
+use crate::RECORD_LEN;
+
+/// Number of data shards in one RR-001 v1 stripe.
+pub const DATA_SHARDS: usize = 10;
+/// Number of parity shards in one RR-001 v1 stripe.
+pub const PARITY_SHARDS: usize = 4;
+
+/// Invalid index supplied when requesting a generator coefficient.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ReedSolomonError {
+    /// Parity row must be in the range 0 through 3.
+    InvalidParityIndex,
+    /// Data column must be in the range 0 through 9.
+    InvalidDataIndex,
+}
+
+/// Multiply two elements in GF(256), using the polynomial 0x11D.
+fn gf_mul(mut left: u8, mut right: u8) -> u8 {
+    let mut product = 0u8;
+    for _ in 0..8 {
+        if right & 1 != 0 {
+            product ^= left;
+        }
+        let carry = left & 0x80;
+        left <<= 1;
+        if carry != 0 {
+            left ^= 0x1D;
+        }
+        right >>= 1;
+    }
+    product
+}
+
+/// Raise a nonzero GF(256) element to an integer power.
+fn gf_pow(mut value: u8, mut exponent: u16) -> u8 {
+    let mut result = 1u8;
+    while exponent != 0 {
+        if exponent & 1 != 0 {
+            result = gf_mul(result, value);
+        }
+        value = gf_mul(value, value);
+        exponent >>= 1;
+    }
+    result
+}
+
+/// Return the multiplicative inverse of a nonzero field element.
+fn gf_inverse(value: u8) -> u8 {
+    debug_assert_ne!(value, 0);
+    gf_pow(value, 254)
+}
+
+/// Return the normative Cauchy coefficient for one parity row and data column.
+pub fn generator_coefficient(
+    parity_index: usize,
+    data_index: usize,
+) -> Result<u8, ReedSolomonError> {
+    if parity_index >= PARITY_SHARDS {
+        return Err(ReedSolomonError::InvalidParityIndex);
+    }
+    if data_index >= DATA_SHARDS {
+        return Err(ReedSolomonError::InvalidDataIndex);
+    }
+    Ok(gf_inverse((data_index as u8) ^ (DATA_SHARDS as u8 + parity_index as u8)))
+}
+
+/// Fill four parity shards from ten complete serialized data records.
+///
+/// Each parity shard is exactly 4,140 bytes. The operation covers every byte
+/// of each data record, including zero padding and the stored CRC-32C.
+pub fn encode_parity(
+    data: &[[u8; RECORD_LEN]; DATA_SHARDS],
+    parity: &mut [[u8; RECORD_LEN]; PARITY_SHARDS],
+) {
+    for (parity_index, output) in parity.iter_mut().enumerate() {
+        output.fill(0);
+        for (data_index, shard) in data.iter().enumerate() {
+            let coefficient = generator_coefficient(parity_index, data_index)
+                .expect("fixed RS(14,10) matrix indices are in range");
+            for (out_byte, &data_byte) in output.iter_mut().zip(shard.iter()) {
+                *out_byte ^= gf_mul(coefficient, data_byte);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{
+        DATA_SHARDS, PARITY_SHARDS, ReedSolomonError, encode_parity, generator_coefficient,
+    };
+    use crate::record::encode_record;
+    use crate::RECORD_LEN;
+    use sha2::{Digest, Sha256};
+
+    const ARCHIVE: [u8; 32] = [
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+        16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
+    ];
+    const PAYLOADS: [&[u8]; 10] = [
+        b"RR001-VECTOR-RECORD-00",
+        b"RR001-VECTOR-RECORD-01",
+        b"RR001-VECTOR-RECORD-02",
+        b"RR001-VECTOR-RECORD-03",
+        b"RR001-VECTOR-RECORD-04",
+        b"RR001-VECTOR-RECORD-05",
+        b"RR001-VECTOR-RECORD-06",
+        b"RR001-VECTOR-RECORD-07",
+        b"RR001-VECTOR-RECORD-08",
+        b"RR001-VECTOR-RECORD-09",
+    ];
+    const EXPECTED_MATRIX: [[u8; 10]; 4] = [
+        [0xdd, 0x98, 0xad, 0x9d, 0x5d, 0x96, 0x3d, 0xaa, 0x8e, 0xf4],
+        [0x98, 0xdd, 0x9d, 0xad, 0x96, 0x5d, 0xaa, 0x3d, 0xf4, 0x8e],
+        [0x3d, 0xaa, 0x5d, 0x96, 0xad, 0x9d, 0xdd, 0x98, 0x47, 0xa7],
+        [0xaa, 0x3d, 0x96, 0x5d, 0x9d, 0xad, 0x98, 0xdd, 0xa7, 0x47],
+    ];
+    const EXPECTED_PARITY_HASHES: [[u8; 32]; 4] = [
+        [0x46,0xe5,0x2a,0xbc,0x32,0xef,0x86,0xf3,0xad,0x17,0x88,0x4b,0xb8,0xf6,0xd3,0x74,0x6f,0x18,0x6f,0xd1,0x4f,0xb9,0xe6,0x61,0x4d,0x5c,0x44,0x9b,0x22,0x9b,0x5e,0xcb],
+        [0x5a,0x66,0x43,0xca,0xaf,0x33,0xb1,0x3f,0xa4,0x83,0x17,0x0d,0x9b,0xc2,0x8c,0xbe,0x05,0xe0,0x27,0xab,0x7d,0x11,0xba,0x55,0x7d,0xc1,0xe3,0xa6,0xdb,0x26,0x39,0x2],
+        [0xf0,0xe0,0x72,0x3b,0x49,0xdd,0x34,0x8,0x94,0xa4,0x59,0x68,0xb4,0x13,0x5c,0x1d,0xd0,0x0c,0xaf,0x04,0xe6,0xc0,0xf0,0xa6,0xc2,0xe3,0x85,0x46,0x9f,0x95,0xf7,0xc],
+        [0xd5,0xdd,0x06,0x01,0xa4,0xe6,0xf5,0x37,0x65,0x13,0xe2,0xf1,0x32,0x8a,0x63,0x77,0x1a,0x1f,0xb7,0x40,0x52,0xf6,0x8e,0xf7,0x81,0x06,0x5f,0x14,0xa4,0xad,0x45,0xfd],
+    ];
+
+    #[test]
+    fn cauchy_matrix_matches_frozen_vector() {
+        for p in 0..PARITY_SHARDS {
+            for d in 0..DATA_SHARDS {
+                assert_eq!(generator_coefficient(p, d).unwrap(), EXPECTED_MATRIX[p][d]);
+            }
+        }
+    }
+
+    #[test]
+    fn rejects_out_of_range_matrix_indices() {
+        assert_eq!(generator_coefficient(4, 0), Err(ReedSolomonError::InvalidParityIndex));
+        assert_eq!(generator_coefficient(0, 10), Err(ReedSolomonError::InvalidDataIndex));
+    }
+
+    #[test]
+    fn parity_shard_hashes_match_frozen_vector() {
+        let data: [[u8; RECORD_LEN]; DATA_SHARDS] = core::array::from_fn(|i| {
+            encode_record(&ARCHIVE, i as u32, PAYLOADS[i]).unwrap()
+        });
+        let mut parity = [[0u8; RECORD_LEN]; PARITY_SHARDS];
+        encode_parity(&data, &mut parity);
+        for index in 0..PARITY_SHARDS {
+            let hash: [u8; 32] = Sha256::digest(parity[index]).into();
+            assert_eq!(hash, EXPECTED_PARITY_HASHES[index]);
+        }
+    }
+}
