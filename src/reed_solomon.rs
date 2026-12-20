@@ -273,9 +273,7 @@ mod tests {
         core::array::from_fn(|i| encode_record(&ARCHIVE, i as u32, PAYLOADS[i]).unwrap())
     }
 
-    fn make_parity(
-        data: &[[u8; RECORD_LEN]; DATA_SHARDS],
-    ) -> [[u8; RECORD_LEN]; PARITY_SHARDS] {
+    fn make_parity(data: &[[u8; RECORD_LEN]; DATA_SHARDS]) -> [[u8; RECORD_LEN]; PARITY_SHARDS] {
         let mut parity = [[0u8; RECORD_LEN]; PARITY_SHARDS];
         encode_parity(data, &mut parity);
         parity
