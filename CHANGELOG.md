@@ -217,3 +217,10 @@ All notable project changes are recorded here.
 - Formatting, Clippy, all 45 Rust tests, all 7 Python reference tests and the embedded ARM no_std cross-compile passed.
 - The memory regression test confirmed both Merkle frontiers and the parity work buffer fit within the 8,540-byte combined budget on the CI host.
 - This is a bound on those named state objects, not a full process or embedded-device peak-memory measurement.
+
+## Round 19 — deterministic parser mutation testing
+
+- Added a record robustness test that flips every bit in a valid 4,140-byte record and requires validation to reject each single-bit mutation.
+- Added a manifest parser robustness test that exercises every single-bit mutation of the 140-byte frozen header and requires the parser to return safely without panicking.
+- These deterministic mutation tests add no fuzzing dependency and keep the runtime small enough for ordinary CI.
+- CI is pending; no Round 19 test result is claimed until the workflow completes.
