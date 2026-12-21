@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Build a self-contained, offline RR-001 recovery capsule.
+
+The capsule is a gzip-compressed tar archive containing the kernel source,
+normative specifications, frozen vectors, independent reference code, pinned
+Rust metadata, vendored Rust dependencies, an offline build script and a
+cryptographic inventory of every included file.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import shutil
+import subprocess
+import tarfile
+import tempfile
+from pathlib import Path
+
+REQUIRED_PATHS = (
+    "Cargo.toml",
+    "Cargo.lock",
+    "README.md",
+    "SECURITY.md",
+    "CHANGELOG.md",
+    "rust-toolchain.toml",
+    "spec",
+    "src",
+    "tests",
+    "tools/rr001_reference.py",
+    "tools/build_capsule.py",
+    "tools/verify_capsule.py",
+    "vectors/rr001_v1.json",
+)
+
+OFFLINE_BUILD = """#!/bin/sh
+set -eu
+
+ROOT=$(CDPATH= cd -- \"$(dirname -- \"$0\")\" && pwd)
+cd \"$ROOT\"
+
+cargo test --offline --locked --all-targets
+cargo fmt --all -- --check
+cargo clippy --offline --locked --all-targets -- -D warnings
+cargo build --offline --locked --release --bin rr001-verify --bin rr001-recover
+python3 -m unittest discover -s tests -v
+printf '%s\\n' 'RR-001 capsule build and verification succeeded.'
+"""
+
+
+def sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def copy_required(root: Path, stage: Path) -> None:
+    for relative in REQUIRED_PATHS:
+        source = root / relative
+        if not source.exists():
+            raise SystemExit(f"required capsule input is missing: {relative}")
+        destination = stage / relative
+        if source.is_dir():
+            shutil.copytree(source, destination)
+        else:
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, destination)
+
+
+def vendor_dependencies(root: Path, stage: Path) -> None:
+    vendor = stage / "vendor"
+    subprocess.run(["cargo", "vendor", str(vendor)], cwd=root, check=True)
+    cargo_config = stage / ".cargo" / "config.toml"
+    cargo_config.parent.mkdir(parents=True, exist_ok=True)
+    cargo_config.write_text(
+        "[source.crates-io]\nreplace-with = 'vendored-sources'\n\n"
+        "[source.vendored-sources]\ndirectory = 'vendor'\n",
+        encoding="utf-8",
+    )
+
+
+def write_inventory(stage: Path) -> None:
+    files = []
+    for path in sorted(path for path in stage.rglob("*") if path.is_file()):
+        relative = path.relative_to(stage).as_posix()
+        if relative in {"CAPSULE-MANIFEST.json", "CAPSULE-MANIFEST.sha256"}:
+            continue
+        files.append({"path": relative, "sha256": sha256(path), "bytes": path.stat().st_size})
+    manifest = {
+        "format": "RR-001-RECOVERY-CAPSULE-V1",
+        "purpose": "offline kernel rebuild, archive verification and shard recovery",
+        "requires_network": False,
+        "requires_cloud_api": False,
+        "files": files,
+    }
+    manifest_path = stage / "CAPSULE-MANIFEST.json"
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    (stage / "CAPSULE-MANIFEST.sha256").write_text(
+        f"{sha256(manifest_path)}  CAPSULE-MANIFEST.json\n", encoding="utf-8"
+    )
+
+
+def reproducible_tar(stage: Path, output: Path) -> None:
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(output, "w:gz", compresslevel=9) as archive:
+        for path in sorted(stage.rglob("*")):
+            relative = path.relative_to(stage).as_posix()
+            info = archive.gettarinfo(str(path), arcname=relative)
+            info.mtime = 0
+            info.uid = 0
+            info.gid = 0
+            info.uname = "root"
+            info.gname = "root"
+            if path.is_file():
+                with path.open("rb") as handle:
+                    archive.addfile(info, handle)
+            else:
+                archive.addfile(info)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, default=Path("dist/rr001-recovery-capsule.tar.gz"))
+    args = parser.parse_args()
+    root = Path(__file__).resolve().parents[1]
+    output = (root / args.output).resolve() if not args.output.is_absolute() else args.output
+    with tempfile.TemporaryDirectory(prefix="rr001-capsule-") as temporary:
+        stage = Path(temporary) / "capsule"
+        stage.mkdir()
+        copy_required(root, stage)
+        vendor_dependencies(root, stage)
+        build_script = stage / "BUILD-OFFLINE.sh"
+        build_script.write_text(OFFLINE_BUILD, encoding="utf-8")
+        build_script.chmod(0o755)
+        write_inventory(stage)
+        reproducible_tar(stage, output)
+    print(f"wrote {output}")
+    print(f"sha256 {sha256(output)}")
+
+
+if __name__ == "__main__":
+    main()

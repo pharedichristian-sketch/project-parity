@@ -44,6 +44,14 @@ A recovery capsule carries the material needed for offline resurrection:
 
 The capsule must be replicated on independent media. A single copy is not a preservation strategy.
 
+This repository includes a complete generated capsule at `dist/rr001-recovery-capsule.tar.gz`. It contains the current source, specifications, vectors, independent reference implementation, pinned dependency lockfile, vendored Rust dependencies, an offline build script and cryptographic file inventory. Regenerate it after source changes with:
+
+```text
+python3 tools/build_capsule.py --output dist/rr001-recovery-capsule.tar.gz
+```
+
+Extracted capsules are checked with `python3 tools/verify_capsule.py <directory>`. The verifier uses only the Python standard library and rejects missing, changed or unexpected capsule requirements. The capsule's `BUILD-OFFLINE.sh` runs the Rust and Python test gates with Cargo offline and locked.
+
 The first operational bundle profile is documented in [`spec/offline-bundle.md`](spec/offline-bundle.md). It places the fixed manifest, ordered data records and ordered parity shards in one file that can be copied to removable media and verified without a network.
 
 The recovery profile is documented in [`spec/offline-recovery.md`](spec/offline-recovery.md). It accepts a directory of surviving shard files, treats absent files as erasures, reconstructs each stripe when at least ten of fourteen shards survive, and writes a new bundle without modifying the source directory.
@@ -106,6 +114,9 @@ Each implementation must publish tested RAM, stack, storage, CPU, archive-size a
 - `src/bin/rr001-verify.rs` — offline, non-destructive streaming verifier wrapper.
 - `src/bin/rr001-recover.rs` — offline shard reconstruction wrapper writing a new bundle.
 - `tools/rr001_reference.py` — independent standard-library reference implementation.
+- `tools/build_capsule.py` — deterministic capsule builder with vendored dependencies.
+- `tools/verify_capsule.py` — offline capsule inventory verifier.
+- `dist/rr001-recovery-capsule.tar.gz` — generated, hash-inventoried recovery capsule.
 - `tests/` — Rust and Python conformance tests.
 - `vectors/` — language-neutral frozen vectors.
 

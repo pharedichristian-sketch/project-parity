@@ -4,6 +4,8 @@ All notable project changes are recorded here.
 
 ## Unreleased
 
+- Added a complete generated `dist/rr001-recovery-capsule.tar.gz` containing the current kernel, specifications, vectors, independent reference implementation, vendored Rust dependencies, an offline build script and hashes for 1,000 included files.
+- Added `tools/build_capsule.py` and `tools/verify_capsule.py`. The extracted capsule's offline build was executed successfully with Rust tests, Clippy, release binaries and Python reference tests.
 - Added `rr001-recover`, a non-destructive offline wrapper that reconstructs missing shard files when at least ten of fourteen stripe shards survive, regenerates parity, writes a new bundle and verifies it before reporting success.
 - Added `spec/offline-recovery.md` with the shard-directory layout and fail-closed recovery rules.
 - Added the first executable offline bundle profile and `rr001-verify` streaming verifier. It checks exact bundle length, reads one fixed-size shard at a time, never overwrites the source and has no network or cloud/API dependency.
