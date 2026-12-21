@@ -4,6 +4,11 @@ All notable project changes are recorded here.
 
 ## Unreleased
 
+- Reframed the project around an offline survivor kernel and self-contained recovery capsule.
+- Added `spec/survivor-kernel.md` with the kernel boundary, hardware tiers, recovery-capsule contents and acceptance gates.
+- Clarified that cloud APIs, networking, databases and server orchestration are outside the trusted recovery kernel.
+- Added the missing Python package marker so the independent reference tests run directly as well as through unittest discovery.
+- Corrected the crate's minimum Rust version to 1.87, matching the pinned ML-DSA dependency requirements.
 - Reset the implementation to begin a clean, lean rebuild.
 - Preserved the README as the governing project statement.
 - Added an initial security policy and documented the rebuild state honestly.

@@ -3,6 +3,12 @@
 import unittest
 from itertools import combinations
 from pathlib import Path
+import sys
+
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 from tools.rr001_reference import (
     crc32c,
@@ -13,9 +19,6 @@ from tools.rr001_reference import (
     gf_mul,
     verify_vector_file,
 )
-
-
-ROOT = Path(__file__).resolve().parents[1]
 
 
 class ReferenceImplementationTests(unittest.TestCase):

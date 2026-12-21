@@ -24,6 +24,7 @@ The design does not claim to prevent physical destruction of all copies, guarant
 - Hash commitments verify content against a trusted root; they do not identify the creator.
 - Signatures authenticate statements under a defined key and trust policy; they do not prove that the signed information is true.
 - Post-quantum algorithms must be selected and implemented against applicable standards. A label or isolated test harness is not production assurance.
+- The recovery kernel is deliberately offline and has no cloud/API dependency. Outer restoration tooling is outside the kernel security boundary.
 
 ## Reporting a vulnerability
 
@@ -33,4 +34,4 @@ Reports should include the affected revision, component, reproduction steps, imp
 
 ## Current assurance
 
-The repository is in a clean-rebuild state. There is currently no implementation to audit. This policy is a starting threat model, not a completed security assessment.
+The repository contains an allocation-free Rust reference kernel and an independent standard-library Python reference implementation. The RustCrypto ML-DSA verifier remains unaudited reference code; no production cryptographic assurance, formal verification, side-channel assurance or complete embedded deployment claim is made. This policy is a threat model and disclosure policy, not a completed security assessment.

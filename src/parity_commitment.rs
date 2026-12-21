@@ -216,7 +216,7 @@ pub fn verify_parity_inclusion(
             let sibling = siblings
                 .get(proof_position)
                 .ok_or(ParityCommitmentError::InvalidProofLength)?;
-            current = if stripe_index % 2 == 0 {
+            current = if stripe_index.is_multiple_of(2) {
                 hash_parity_node(&current, sibling)
             } else {
                 hash_parity_node(sibling, &current)

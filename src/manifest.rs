@@ -45,7 +45,10 @@ impl ManifestHeader {
         archive_merkle_root: [u8; 32],
         parity_commitment_root: [u8; 32],
     ) -> Result<Self, ManifestError> {
-        if total_leaves == 0 || total_leaves % 10 != 0 || total_leaves > (u32::MAX as u64) + 1 {
+        if total_leaves == 0
+            || !total_leaves.is_multiple_of(10)
+            || total_leaves > (u32::MAX as u64) + 1
+        {
             return Err(ManifestError::InvalidLeafCount);
         }
         Ok(Self {
@@ -127,7 +130,8 @@ pub fn parse_manifest_header(bytes: &[u8]) -> Result<ManifestHeader, ManifestErr
     let total_leaves = u64::from_be_bytes([
         bytes[50], bytes[51], bytes[52], bytes[53], bytes[54], bytes[55], bytes[56], bytes[57],
     ]);
-    if total_leaves == 0 || total_leaves % 10 != 0 || total_leaves > (u32::MAX as u64) + 1 {
+    if total_leaves == 0 || !total_leaves.is_multiple_of(10) || total_leaves > (u32::MAX as u64) + 1
+    {
         return Err(ManifestError::InvalidLeafCount);
     }
     let stripe_count = u64::from_be_bytes([

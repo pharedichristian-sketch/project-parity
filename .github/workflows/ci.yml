@@ -47,5 +47,5 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Run independent reference tests
+      - name: Run independent reference tests offline
         run: python -m unittest discover -s tests -v

@@ -183,7 +183,7 @@ pub fn verify_inclusion(
             let sibling = siblings
                 .get(proof_position)
                 .ok_or(MerkleError::InvalidProofLength)?;
-            current = if leaf_index % 2 == 0 {
+            current = if leaf_index.is_multiple_of(2) {
                 hash_node(&current, sibling)
             } else {
                 hash_node(sibling, &current)

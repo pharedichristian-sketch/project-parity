@@ -1,97 +1,108 @@
 # Project Parity
 
-**Open, recoverable and verifiable knowledge-preservation infrastructure.**
+**A small, offline, recoverable archive and rebuild kernel for long-lived digital systems.**
 
-Project Parity is an independent initiative to preserve essential human knowledge in forms that can be inspected, recovered and reused long after the original creators, software and infrastructure are gone.
+Project Parity develops **RR-001**, a deterministic archive and recovery protocol intended to remain usable when the original developers, cloud services, package registries and network infrastructure are gone.
 
-Its first engineering component is the **Rosetta Recovery Engine (RR-001)**.
+The design target is an independently replicated **recovery capsule** that a survivor can inspect, compile and run on a Raspberry Pi-class or equivalent small Linux board. The protocol is not tied to GitHub, a cloud provider, an API, a database or a single vendor.
 
-## Core principles
+## Mission
 
-1. Recoverability first.
-2. Verifiability second.
-3. Provenance third.
-4. Longevity throughout.
+RR-001 is intended to:
 
-## What RR-001 is intended to do
+- detect damaged or missing archive records;
+- reconstruct declared erasures with Reed–Solomon coding;
+- verify recovered content against cryptographic commitments;
+- authenticate manifests with the defined post-quantum signature profile;
+- operate offline with bounded memory;
+- remain implementable from a precise specification and frozen vectors;
+- provide the foundation for rebuilding damaged services without making service orchestration part of the trusted kernel.
 
-RR-001 defines a compact, language-independent archive format and recovery process. It is intended to:
+The protocol cannot recover information when every copy is destroyed, prove that archived knowledge is true, or make insecure hardware trustworthy. Those limits are part of the design, not omissions.
 
-- Encode records in a deterministic, documented byte format.
-- Detect accidental record corruption.
-- Recover missing or damaged data using Reed–Solomon erasure coding.
-- Verify recovered content against cryptographic commitments.
-- Authenticate archive manifests and provenance through a clearly defined trust policy.
-- Support independent implementations and long-term cryptographic migration.
-- Run with modest memory and compute resources, including Raspberry Pi-class and other onboard computers.
+## The survivor kernel
 
-The protocol must not depend on a cloud service, a particular vendor, a single programming language, or the continued existence of this project.
+The kernel is the smallest trusted component. It contains deterministic parsing, CRC-32C, SHA-256 commitments, Merkle verification, RS(14,10) recovery, manifest validation, sequential archive verification and the RR-001 ML-DSA-65 verification profile.
 
-## Design constraints
+It contains no cloud API client, networking requirement, telemetry, database, service discovery, package manager, dynamic plugin system or server-specific restoration logic. All I/O is supplied by the caller through buffers or streams.
 
-- Keep the core small, modular and auditable.
-- Prefer fixed-size buffers and bounded resource use in the recovery path.
-- Avoid unnecessary runtime dependencies and mandatory network access.
-- Separate the normative wire specification from implementation notes.
-- Keep test-only profiles clearly distinct from production profiles.
-- Design post-quantum cryptographic protection into the trust architecture from the foundation. Do not claim PQC conformance until the algorithms, encodings, key lifecycle and verification paths are specified and implemented.
-- Treat algorithm agility and migration as longevity requirements, not optional future decoration.
+The formal boundary and hardware contract are in [`spec/survivor-kernel.md`](spec/survivor-kernel.md).
 
-CRC-32C is for accidental-error detection; it is not cryptographic authentication. Reed–Solomon coding repairs erasures; it does not establish authenticity. Cryptographic commitments require a trusted root, and signatures require an explicit key and trust policy.
+## Recovery capsule
 
-## Repository status
+A recovery capsule carries the material needed for offline resurrection:
 
-**Clean rebuild in progress.** The previous implementation was removed. The repository now contains:
+- the archive and manifest;
+- public verification material and explicit trust evidence;
+- the normative specifications;
+- the Rust kernel source and pinned dependency information;
+- an independent reference implementation;
+- frozen test vectors;
+- reproducible build instructions;
+- hashes for every component;
+- non-destructive verification and recovery instructions.
 
-- Normative RR-001 v1 specification, profile and language-neutral vectors.
-- An independent standard-library Python reference implementation with erasure decoding.
-- A Rust no_std implementation of CRC-32C, canonical record encoding/validation, data Merkle operations, RS(14,10) parity encoding and reconstruction, parity commitments, parity Merkle proofs, and fixed 140-byte manifest parsing/encoding.
-- Slice-based and sequential full-archive verification against both manifest roots, using fixed-memory streaming Merkle accumulators.
-- Regression-tested fixed-memory bounds: 8,540 bytes for the two Merkle frontiers plus the slice verifier's parity work buffer, and 30,000 bytes for the sequential verifier's frontiers and six record-sized scratch buffers.
-- Parser robustness tests covering every single-bit mutation of a valid record and manifest.
-- CI cross-compilation for the 32-bit ARM Cortex-M target `thumbv7em-none-eabihf`.
-- Security architecture, normative detached COSE/ML-DSA-65 signature-envelope profile, a fixed-memory CBOR envelope parser/encoder and allocation-free RFC 9679 ML-DSA public-key thumbprint calculation, trust-evidence records defining the unsigned-manifest boundary and long-term offline trust requirements, and an ML-DSA dependency security review.
+The capsule must be replicated on independent media. A single copy is not a preservation strategy.
 
-The detached signature wire format, structural parser/encoder, COSE key thumbprints and ML-DSA-65 signature verification are implemented. The verifier uses the unaudited RustCrypto `ml-dsa` 0.1.3 crate as a reference implementation only. Production signing, key custody, full trust authorization, revocation, trusted time and portable trust-bundle encoding are not implemented.
+## Current implementation
 
-The previous implementation's reported capabilities are historical and are not evidence of current functionality. They must be re-specified, independently checked and rebuilt only where they satisfy this project's requirements.
+The Rust crate is `no_std`, forbids unsafe code and uses caller-provided storage in the recovery path. It currently includes:
 
-The rebuild will proceed in small, reviewable engineering rounds. After every round, the code, tests and measured resource use must be checked against this README. No capability will be claimed without executable evidence and inspected CI results.
+- exact 4,140-byte record encoding and validation;
+- CRC-32C with the Castagnoli check value;
+- SHA-256 data and parity Merkle commitments;
+- systematic RS(14,10) parity encoding and reconstruction;
+- fixed 140-byte manifest parsing and encoding;
+- slice-based and sequential full-archive verification;
+- detached COSE/ML-DSA-65 envelope parsing and verification;
+- RFC 9679 COSE key-thumbprint calculation;
+- an independent standard-library Python implementation and language-neutral vectors.
 
-## Planned repository layout
+The current ML-DSA implementation is RustCrypto `ml-dsa` 0.1.3. It is pinned for protocol development and reference verification only. It has not received the independent audit or production cryptographic assurance required for a final deployment claim. See [`spec/crypto-dependency-review.md`](spec/crypto-dependency-review.md).
 
-The intended structure is:
+Successful compilation for a Cortex-M target is a portability check. It is not evidence of a complete embedded deployment, measured peak memory, side-channel resistance or production security.
 
-- `spec/RR-001.md`: normative v1 core format and recovery rules.
-- `spec/profiles.md`: exact v1 profile parameters.
-- `spec/signature-envelope.md`: normative detached COSE_Sign1 / ML-DSA-65 manifest-signature profile.
-- `spec/crypto-dependency-review.md`: review of the reference ML-DSA dependency, known advisories and pre-production validation gates.
-- `vectors/rr001_v1.json`: frozen, language-neutral RR-001 v1 record, CRC, Merkle, Reed–Solomon, parity-commitment and manifest-header vectors.
-- `Cargo.toml` and `rust-toolchain.toml`: minimal Rust crate, no_std SHA-256 dependency and pinned compiler toolchain (Rust 1.100.1).
-- `src/`: allocation-free Rust implementation components, including the fixed-profile detached COSE envelope parser/encoder and reference ML-DSA-65 verifier.
-- `tests/`: integration and conformance tests that consume the frozen vectors.
-- `fuzz/`: parser and format fuzz targets.
-- `interop/`: independent-language and cryptographic interoperability checks.
-- `docs/`: explanatory design notes; these do not override the normative specification.
-- `.github/workflows/`: reproducible CI and interoperability checks.
+## Offline commands
 
-The remaining layout is a plan, not a claim that these files or capabilities already exist. The project license remains undecided.
+The repository has no runtime network dependency. From a checkout with the pinned Rust toolchain:
 
-## Honest limits
+```text
+cargo test --all-targets
+cargo fmt --all -- --check
+cargo clippy --all-targets -- -D warnings
+python3 -m unittest discover -s tests -v
+```
 
-At this rebuild baseline:
+The Python reference uses only the standard library. The Rust library is the recovery kernel; command-line and server restoration tools remain separate consumers to keep the trusted core small.
 
-- The current implementation covers CRC-32C, record encoding/validation, data Merkle operations, RS(14,10) parity encoding and erasure reconstruction, parity-shard and stripe commitments, manifest parsing/encoding, slice-based and sequential full-archive verification, detached COSE envelope parsing/encoding, RFC 9679 key thumbprints and reference ML-DSA-65 signature verification. Signer authorization and authenticated provenance are not implemented.
-- ML-DSA-65 verification currently uses RustCrypto `ml-dsa` 0.1.3, whose maintainers explicitly state it has not been independently audited. It is a reference implementation only; no production cryptographic assurance or FIPS 140 validation is claimed. A local regression test rejects repeated hint indices, but the complete NIST ACVP and Wycheproof vector suites and an independent implementation cross-check are still outstanding.
-- No production PQC manifest-signing, key-generation or key-management path exists.
-- No production archive storage, migration or recovery deployment has been demonstrated.
-- The pinned GitHub Actions workflow passed formatting, Clippy and all 63 Rust unit tests and all 7 independent Python reference tests on commit cca1fdbce4d3f0cc85d8e454a89a5b4a498f437d. This is component-level evidence, not full RR-001 conformance. The same CI run also successfully cross-compiled the no_std library, including the ML-DSA verifier, for thumbv7em-none-eabihf and enforced the fixed-state memory budget. Sequential archive and detached signature verification are covered by CI. The Python reference implementation independently recomputes the frozen vectors in CI; broader independent implementation and deployment interoperability remain outstanding.
-- No security audit or formal verification claim is made.
+## Guarantees and non-guarantees
 
-These limits will change only when the corresponding work is implemented and supported by evidence.
+RR-001 can provide declared accidental-error detection, erasure recovery and commitment verification when enough independent archive material survives. Reed–Solomon does not authenticate data, and a matching unsigned manifest does not establish provenance. A valid PQC signature still requires an explicit trust policy and preserved trust evidence.
 
-## Engineering discipline
+The protocol defines hardware tiers instead of promising recovery on arbitrary hardware:
 
-The README is the project baseline. The normative specification will define exact bytes and required behaviour. Tests must prove implementation conformance to that specification. Design notes may explain decisions but cannot silently change them.
+- **Tier 1:** Raspberry Pi-class or equivalent Linux board; full reference recovery.
+- **Tier 2:** constrained 32-bit target; streaming verification and profile-specific recovery subject to published limits.
+- **Tier 3:** inspection-only verifier.
 
-At the end of every engineering round, return here and ask: **Are we still building the system described above, and can we demonstrate what we claim?**
+Each implementation must publish tested RAM, stack, storage, CPU, archive-size and runtime limits.
+
+## Repository map
+
+- `spec/RR-001.md` — normative v1 archive and recovery format.
+- `spec/survivor-kernel.md` — offline kernel, recovery capsule and hardware contract.
+- `spec/signature-envelope.md` — detached COSE/ML-DSA-65 profile.
+- `spec/security-and-signatures.md` — security boundary and PQC architecture.
+- `spec/crypto-dependency-review.md` — current ML-DSA assurance limits.
+- `src/` — allocation-free Rust kernel components.
+- `tools/rr001_reference.py` — independent standard-library reference implementation.
+- `tests/` — Rust and Python conformance tests.
+- `vectors/` — language-neutral frozen vectors.
+
+## Development rule
+
+No capability is claimed without executable evidence. Every protocol change must update the normative specification, vectors, independent implementation and tests together.
+
+The project question is:
+
+> Can a survivor, offline and with modest hardware, inspect the capsule, rebuild the kernel, recover the archive and know exactly what remains unverified?
