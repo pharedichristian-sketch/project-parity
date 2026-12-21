@@ -50,9 +50,9 @@ CRC-32C is for accidental-error detection; it is not cryptographic authenticatio
 - Regression-tested fixed-memory bounds: 8,540 bytes for the two Merkle frontiers plus the slice verifier's parity work buffer, and 30,000 bytes for the sequential verifier's frontiers and six record-sized scratch buffers.
 - Parser robustness tests covering every single-bit mutation of a valid record and manifest.
 - CI cross-compilation for the 32-bit ARM Cortex-M target `thumbv7em-none-eabihf`.
-- Security architecture, normative detached COSE/ML-DSA-65 signature-envelope profile, a fixed-memory CBOR envelope parser/encoder, and trust-evidence records defining the unsigned-manifest boundary and long-term offline trust requirements.
+- Security architecture, normative detached COSE/ML-DSA-65 signature-envelope profile, a fixed-memory CBOR envelope parser/encoder and allocation-free RFC 9679 ML-DSA public-key thumbprint calculation, and trust-evidence records defining the unsigned-manifest boundary and long-term offline trust requirements.
 
-The detached signature wire format and structural parser/encoder are implemented. ML-DSA signing and cryptographic verification, public-key thumbprint calculation, manifest authentication and trust-bundle encoding are not implemented.
+The detached signature wire format and structural parser/encoder are implemented. ML-DSA signing and cryptographic verification, full public-key encoding validation, manifest authentication and trust-bundle encoding are not implemented.
 
 The previous implementation's reported capabilities are historical and are not evidence of current functionality. They must be re-specified, independently checked and rebuilt only where they satisfy this project's requirements.
 
