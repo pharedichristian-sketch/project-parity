@@ -283,3 +283,18 @@ All notable project changes are recorded here.
 - Formatting, Clippy, all 55 Rust tests, all 7 independent Python reference tests and the embedded ARM no_std cross-compile passed.
 - Both frozen COSE Key Thumbprint vectors matched the independent Python SHA-256 reference calculations.
 - The thumbprint function uses incremental hashing over the deterministic CBOR key representation and does not allocate or construct a 1,962-byte temporary buffer.
+
+## Round 24 — ML-DSA-65 detached signature verification
+
+- Added the pinned RustCrypto `ml-dsa` 0.1.3 implementation with default features disabled and its `no_std` build path retained.
+- Implemented verification of the exact COSE `Signature1` CBOR structure, including the 90-byte protected header, empty external_aad, 156-byte domain-separated manifest payload and empty ML-DSA context required by RFC 9964.
+- The verifier checks the manifest header, fixed envelope structure, 1,952-byte public key, RFC 9679 key thumbprint, 3,309-byte signature encoding and cryptographic signature result.
+- Added deterministic test-only signing fixtures and negative tests for modified manifests, wrong keys, mutated signatures, malformed signature encodings and invalid input lengths.
+- The RustCrypto maintainers explicitly state that the implementation has not been independently audited. It is used as a reference verifier only; no production cryptographic assurance, FIPS 140 validation, signing service or key custody is claimed.
+
+### Round 24 verification result
+
+- GitHub Actions run `50792246238` completed successfully on commit `8b48d8d2f877ecc9914c12dfbf896153a0a7344a`.
+- Formatting, Clippy, all 62 Rust tests, all 7 independent Python reference tests and the embedded ARM no_std cross-compile passed.
+- The ML-DSA verifier successfully verified a deterministic test signature and rejected modified manifest bytes, a mismatched public key, a changed signature and malformed signature encoding.
+- The embedded ARM job proves compilation only; runtime stack use, performance and target-specific cryptographic assurance have not yet been measured.
