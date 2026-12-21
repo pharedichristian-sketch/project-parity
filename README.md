@@ -52,6 +52,8 @@ python3 tools/build_capsule.py --output dist/rr001-recovery-capsule.tar.gz
 
 Extracted capsules are checked with `python3 tools/verify_capsule.py <directory>`. The verifier uses only the Python standard library and rejects missing, changed or unexpected capsule requirements. The capsule's `BUILD-OFFLINE.sh` runs the Rust and Python test gates with Cargo offline and locked.
 
+PQC is part of the capsule and protocol boundary. It includes the normative `RR001-COSE-MLDSA65-1` detached-signature profile, ML-DSA-65 verification code, COSE key-thumbprint logic, signature fixtures and the vendored `ml-dsa` 0.1.3 source. This is post-quantum signature verification, not key generation or private-key custody. The current RustCrypto implementation is explicitly reference-only and unaudited; the capsule makes no production cryptographic, FIPS 140 or side-channel assurance claim.
+
 The first operational bundle profile is documented in [`spec/offline-bundle.md`](spec/offline-bundle.md). It places the fixed manifest, ordered data records and ordered parity shards in one file that can be copied to removable media and verified without a network.
 
 The recovery profile is documented in [`spec/offline-recovery.md`](spec/offline-recovery.md). It accepts a directory of surviving shard files, treats absent files as erasures, reconstructs each stripe when at least ten of fourteen shards survive, and writes a new bundle without modifying the source directory.

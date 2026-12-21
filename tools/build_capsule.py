@@ -94,6 +94,15 @@ def write_inventory(stage: Path) -> None:
         "purpose": "offline kernel rebuild, archive verification and shard recovery",
         "requires_network": False,
         "requires_cloud_api": False,
+        "pqc": {
+            "signature_profile": "RR001-COSE-MLDSA65-1",
+            "algorithm": "ML-DSA-65",
+            "standard": "NIST FIPS 204 / RFC 9964",
+            "implementation": "vendored RustCrypto ml-dsa 0.1.3",
+            "status": "reference verification only; unaudited and not production assurance",
+            "key_generation_included": False,
+            "private_key_custody_included": False,
+        },
         "files": files,
     }
     manifest_path = stage / "CAPSULE-MANIFEST.json"
