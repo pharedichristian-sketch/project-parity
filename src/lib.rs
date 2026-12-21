@@ -11,6 +11,7 @@ pub mod merkle;
 pub mod parity_commitment;
 pub mod record;
 pub mod reed_solomon;
+pub mod signature_envelope;
 
 pub use record::{RecordError, ValidatedRecord, encode_record, validate_record};
 
