@@ -46,6 +46,8 @@ The capsule must be replicated on independent media. A single copy is not a pres
 
 The first operational bundle profile is documented in [`spec/offline-bundle.md`](spec/offline-bundle.md). It places the fixed manifest, ordered data records and ordered parity shards in one file that can be copied to removable media and verified without a network.
 
+The recovery profile is documented in [`spec/offline-recovery.md`](spec/offline-recovery.md). It accepts a directory of surviving shard files, treats absent files as erasures, reconstructs each stripe when at least ten of fourteen shards survive, and writes a new bundle without modifying the source directory.
+
 ## Current implementation
 
 The Rust crate is `no_std`, forbids unsafe code and uses caller-provided storage in the recovery path. It currently includes:
@@ -74,9 +76,10 @@ cargo fmt --all -- --check
 cargo clippy --all-targets -- -D warnings
 python3 -m unittest discover -s tests -v
 cargo run --release --bin rr001-verify -- path/to/archive.rr001
+cargo run --release --bin rr001-recover -- shard-directory recovered.rr001
 ```
 
-The Python reference uses only the standard library. `rr001-verify` is a thin offline `std` wrapper around the no_std kernel: it checks the exact bundle length, reads one fixed-size shard at a time, never overwrites the source and fails closed on malformed or inconsistent content. The Rust library remains the recovery kernel; server restoration tools remain separate consumers to keep the trusted core small.
+The Python reference uses only the standard library. `rr001-verify` and `rr001-recover` are thin offline `std` wrappers around the no_std kernel: they never use a network, verify exact bundle structure, preserve the source, and fail closed on malformed or inconsistent content. The Rust library remains the recovery kernel; server restoration tools remain separate consumers to keep the trusted core small.
 
 ## Guarantees and non-guarantees
 
@@ -95,11 +98,13 @@ Each implementation must publish tested RAM, stack, storage, CPU, archive-size a
 - `spec/RR-001.md` — normative v1 archive and recovery format.
 - `spec/survivor-kernel.md` — offline kernel, recovery capsule and hardware contract.
 - `spec/offline-bundle.md` — first single-file bundle layout and verifier profile.
+- `spec/offline-recovery.md` — shard-directory recovery profile and failure rules.
 - `spec/signature-envelope.md` — detached COSE/ML-DSA-65 profile.
 - `spec/security-and-signatures.md` — security boundary and PQC architecture.
 - `spec/crypto-dependency-review.md` — current ML-DSA assurance limits.
 - `src/` — allocation-free Rust kernel components.
 - `src/bin/rr001-verify.rs` — offline, non-destructive streaming verifier wrapper.
+- `src/bin/rr001-recover.rs` — offline shard reconstruction wrapper writing a new bundle.
 - `tools/rr001_reference.py` — independent standard-library reference implementation.
 - `tests/` — Rust and Python conformance tests.
 - `vectors/` — language-neutral frozen vectors.

@@ -4,6 +4,8 @@ All notable project changes are recorded here.
 
 ## Unreleased
 
+- Added `rr001-recover`, a non-destructive offline wrapper that reconstructs missing shard files when at least ten of fourteen stripe shards survive, regenerates parity, writes a new bundle and verifies it before reporting success.
+- Added `spec/offline-recovery.md` with the shard-directory layout and fail-closed recovery rules.
 - Added the first executable offline bundle profile and `rr001-verify` streaming verifier. It checks exact bundle length, reads one fixed-size shard at a time, never overwrites the source and has no network or cloud/API dependency.
 - Added `spec/offline-bundle.md` defining the manifest, data-record and parity-shard layout consumed by the verifier.
 - Reframed the project around an offline survivor kernel and self-contained recovery capsule.

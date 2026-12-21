@@ -1,0 +1,247 @@
+//! Offline RR-001 shard recovery wrapper.
+//!
+//! The input is a directory containing `manifest.bin`, optional data shards in
+//! `data/00000000.bin`, and optional parity shards in
+//! `parity/00000000-00.bin`. Missing files are erasures. Recovery writes a new
+//! complete bundle and never modifies the input directory.
+
+use std::env;
+use std::fs::{self, File};
+use std::io::{self, Write};
+use std::path::{Path, PathBuf};
+
+use rr001::RECORD_LEN;
+use rr001::archive_verify::{ArchiveSource, verify_archive_streaming};
+use rr001::manifest::{MANIFEST_HEADER_LEN, parse_manifest_header};
+use rr001::reed_solomon::{DATA_SHARDS, PARITY_SHARDS, decode_data, encode_parity_shard};
+
+fn shard_path(root: &Path, kind: &str, stripe: u64, index: usize) -> PathBuf {
+    let filename = if kind == "data" {
+        format!("{stripe:08}.bin")
+    } else {
+        format!("{stripe:08}-{index:02}.bin")
+    };
+    root.join(kind).join(filename)
+}
+
+fn read_optional(path: &Path) -> io::Result<Option<Box<[u8; RECORD_LEN]>>> {
+    if !path.exists() {
+        return Ok(None);
+    }
+    let bytes = fs::read(path)?;
+    let array: [u8; RECORD_LEN] = bytes.try_into().map_err(|bytes: Vec<u8>| {
+        io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!(
+                "{} has {} bytes, expected {}",
+                path.display(),
+                bytes.len(),
+                RECORD_LEN
+            ),
+        )
+    })?;
+    Ok(Some(Box::new(array)))
+}
+
+fn required_manifest(root: &Path) -> io::Result<[u8; MANIFEST_HEADER_LEN]> {
+    let bytes = fs::read(root.join("manifest.bin"))?;
+    bytes.try_into().map_err(|bytes: Vec<u8>| {
+        io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!(
+                "manifest.bin has {} bytes, expected {}",
+                bytes.len(),
+                MANIFEST_HEADER_LEN
+            ),
+        )
+    })
+}
+
+fn write_bundle(
+    output: &Path,
+    manifest: &[u8; MANIFEST_HEADER_LEN],
+    data_path: &Path,
+    parity_path: &Path,
+    record_count: u64,
+    stripe_count: u64,
+) -> io::Result<()> {
+    let mut output_file = File::create(output)?;
+    output_file.write_all(manifest)?;
+    let mut data_file = File::open(data_path)?;
+    io::copy(&mut data_file, &mut output_file)?;
+    let mut parity_file = File::open(parity_path)?;
+    io::copy(&mut parity_file, &mut output_file)?;
+    let expected_len = MANIFEST_HEADER_LEN as u64
+        + record_count * RECORD_LEN as u64
+        + stripe_count * PARITY_SHARDS as u64 * RECORD_LEN as u64;
+    if output_file.metadata()?.len() != expected_len {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "recovered bundle length mismatch",
+        ));
+    }
+    Ok(())
+}
+
+struct FileSource {
+    file: File,
+    data_offset: u64,
+    parity_offset: u64,
+}
+
+impl FileSource {
+    fn new(path: &Path, record_count: u64) -> io::Result<Self> {
+        let data_offset = MANIFEST_HEADER_LEN as u64;
+        Ok(Self {
+            file: File::open(path)?,
+            data_offset,
+            parity_offset: data_offset + record_count * RECORD_LEN as u64,
+        })
+    }
+
+    fn read_at(&mut self, offset: u64, output: &mut [u8]) -> io::Result<()> {
+        use std::io::{Read, Seek, SeekFrom};
+        self.file.seek(SeekFrom::Start(offset))?;
+        self.file.read_exact(output)
+    }
+}
+
+impl ArchiveSource for FileSource {
+    type Error = io::Error;
+
+    fn read_data_record(
+        &mut self,
+        sequence: u64,
+        output: &mut [u8; RECORD_LEN],
+    ) -> Result<(), Self::Error> {
+        self.read_at(self.data_offset + sequence * RECORD_LEN as u64, output)
+    }
+
+    fn read_parity_shard(
+        &mut self,
+        stripe: u64,
+        index: u16,
+        output: &mut [u8; RECORD_LEN],
+    ) -> Result<(), Self::Error> {
+        let shard = stripe * PARITY_SHARDS as u64 + u64::from(index);
+        self.read_at(self.parity_offset + shard * RECORD_LEN as u64, output)
+    }
+}
+
+fn recover(input: &Path, output: &Path) -> io::Result<()> {
+    let manifest_bytes = required_manifest(input)?;
+    let manifest = parse_manifest_header(&manifest_bytes).map_err(|error| {
+        io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!("invalid manifest: {error:?}"),
+        )
+    })?;
+    let data_tmp = output.with_extension("data.tmp");
+    let parity_tmp = output.with_extension("parity.tmp");
+    let mut data_file = File::create(&data_tmp)?;
+    let mut parity_file = File::create(&parity_tmp)?;
+
+    for stripe in 0..manifest.stripe_count() {
+        let mut shards: [Option<Box<[u8; RECORD_LEN]>>; DATA_SHARDS + PARITY_SHARDS] =
+            core::array::from_fn(|_| None);
+        for (data_index, shard_slot) in shards.iter_mut().enumerate().take(DATA_SHARDS) {
+            let sequence = stripe * DATA_SHARDS as u64 + data_index as u64;
+            *shard_slot = read_optional(&shard_path(input, "data", sequence, 0))?;
+        }
+        for parity_index in 0..PARITY_SHARDS {
+            shards[DATA_SHARDS + parity_index] =
+                read_optional(&shard_path(input, "parity", stripe, parity_index))?;
+        }
+        let available = shards.iter().filter(|shard| shard.is_some()).count();
+        if available < DATA_SHARDS {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                format!("stripe {stripe} has {available} surviving shards; ten are required"),
+            ));
+        }
+        let references: [Option<&[u8; RECORD_LEN]>; DATA_SHARDS + PARITY_SHARDS] =
+            core::array::from_fn(|index| shards[index].as_deref());
+        let mut data = [[0u8; RECORD_LEN]; DATA_SHARDS];
+        decode_data(&references, &mut data).map_err(|error| {
+            io::Error::new(
+                io::ErrorKind::InvalidData,
+                format!("stripe {stripe} recovery failed: {error:?}"),
+            )
+        })?;
+        let data_refs: [&[u8; RECORD_LEN]; DATA_SHARDS] =
+            core::array::from_fn(|index| &data[index]);
+        let mut parity = [[0u8; RECORD_LEN]; PARITY_SHARDS];
+        for (parity_index, parity_shard) in parity.iter_mut().enumerate().take(PARITY_SHARDS) {
+            encode_parity_shard(&data_refs, parity_index, parity_shard).map_err(|error| {
+                io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    format!("stripe {stripe} parity failed: {error:?}"),
+                )
+            })?;
+        }
+        for record in &data {
+            data_file.write_all(record)?;
+        }
+        for shard in &parity {
+            parity_file.write_all(shard)?;
+        }
+    }
+    drop(data_file);
+    drop(parity_file);
+    write_bundle(
+        output,
+        &manifest_bytes,
+        &data_tmp,
+        &parity_tmp,
+        manifest.total_leaves(),
+        manifest.stripe_count(),
+    )?;
+    let _ = fs::remove_file(data_tmp);
+    let _ = fs::remove_file(parity_tmp);
+
+    let mut source = FileSource::new(output, manifest.total_leaves())?;
+    let mut data_scratch = [0u8; RECORD_LEN];
+    let mut expected_parity = [[0u8; RECORD_LEN]; PARITY_SHARDS];
+    let mut supplied_parity = [0u8; RECORD_LEN];
+    verify_archive_streaming(
+        &manifest_bytes,
+        &mut source,
+        &mut data_scratch,
+        &mut expected_parity,
+        &mut supplied_parity,
+    )
+    .map_err(|error| {
+        io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!("recovered bundle failed verification: {error:?}"),
+        )
+    })?;
+    Ok(())
+}
+
+fn usage(program: &str) {
+    eprintln!("usage: {program} <shard-directory> <output.rr001>");
+    eprintln!("reconstructs missing shards into a new verified offline bundle");
+}
+
+fn main() {
+    let mut args = env::args();
+    let program = args.next().unwrap_or_else(|| "rr001-recover".to_owned());
+    let (Some(input), Some(output)) = (args.next(), args.next()) else {
+        usage(&program);
+        std::process::exit(2);
+    };
+    if args.next().is_some() || input == "--help" || input == "-h" {
+        usage(&program);
+        std::process::exit(if input == "--help" || input == "-h" {
+            0
+        } else {
+            2
+        });
+    }
+    if let Err(error) = recover(Path::new(&input), Path::new(&output)) {
+        eprintln!("{program}: {error}");
+        std::process::exit(1);
+    }
+    println!("recovered and verified: {output}");
+}
