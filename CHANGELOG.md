@@ -244,3 +244,13 @@ All notable project changes are recorded here.
 - Formatting, Clippy, all 50 Rust tests, all 7 Python reference tests and the embedded ARM no_std cross-compile passed.
 - Sequential source verification matched the slice-based verifier on the frozen archive and propagated source read failures.
 - The streaming verifier reads each data record once, updates all four parity accumulators incrementally, and uses fixed buffers independent of archive length.
+
+## Round 21 — detached COSE ML-DSA-65 envelope profile
+
+- Froze a tagged, detached COSE_Sign1 envelope for RR-001 v1 manifests using the IETF-registered ML-DSA-65 COSE algorithm identifier (-49).
+- Defined the exact 156-byte signed payload, deterministic CBOR protected map, empty unprotected map, detached payload representation, public-key thumbprint and strict verification procedure.
+- Fixed the complete envelope size at 3,408 bytes, including the 3,309-byte ML-DSA-65 signature.
+- Corrected an earlier design incompatibility: RFC 9964 requires the ML-DSA context parameter to be empty for registered COSE algorithms. RR-001 domain separation is carried in the signed payload instead.
+- Clarified the distinction between FIPS 204's 4,032-byte expanded secret-key representation and RFC 9964's 32-byte COSE/JOSE seed representation.
+- Linked the trust-evidence architecture to the now-defined envelope while keeping signer authorization, revocation, trusted time and portable trust-bundle encoding separate.
+- This round freezes the envelope specification only. No ML-DSA signing or verification implementation is claimed.
