@@ -276,4 +276,10 @@ All notable project changes are recorded here.
 - The implementation hashes the deterministic CBOR map containing only kty=7, alg=-49 and the 1,952-byte public key, as required by RFC 9964 and RFC 9679.
 - Added two frozen independent reference vectors: an all-zero public-key byte string and a deterministic patterned public-key byte string.
 - Clarified that thumbprint calculation identifies a key but does not validate ML-DSA key encoding or establish identity/authorization.
-- CI is pending; no Round 23 test result is claimed until the workflow completes.
+
+### Round 23 verification result
+
+- GitHub Actions run `50791562985` completed successfully on commit `8aed34632f36e9baed257c641dba97c8101e2872`.
+- Formatting, Clippy, all 55 Rust tests, all 7 independent Python reference tests and the embedded ARM no_std cross-compile passed.
+- Both frozen COSE Key Thumbprint vectors matched the independent Python SHA-256 reference calculations.
+- The thumbprint function uses incremental hashing over the deterministic CBOR key representation and does not allocate or construct a 1,962-byte temporary buffer.
