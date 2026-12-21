@@ -45,11 +45,17 @@ pub enum SignatureEnvelopeError {
 /// envelope. This parser does not authenticate either value.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct ParsedSignatureEnvelope<'a> {
+    protected_header: &'a [u8; PROTECTED_HEADER_LEN],
     key_id: &'a [u8; KEY_ID_LEN],
     signature: &'a [u8; ML_DSA_65_SIGNATURE_LEN],
 }
 
 impl<'a> ParsedSignatureEnvelope<'a> {
+    /// Return the exact 90-byte deterministic protected-header encoding.
+    pub fn protected_header(&self) -> &'a [u8; PROTECTED_HEADER_LEN] {
+        self.protected_header
+    }
+
     /// Return the 32-byte COSE Key Thumbprint carried in the protected header.
     pub fn key_id(&self) -> &'a [u8; KEY_ID_LEN] {
         self.key_id
@@ -137,6 +143,9 @@ pub fn parse_signature_envelope(
         return Err(SignatureEnvelopeError::InvalidSignatureLength);
     }
 
+    let protected_header = encoded[4..94]
+        .try_into()
+        .map_err(|_| SignatureEnvelopeError::InvalidProtectedHeader)?;
     let key_id = encoded[KEY_ID_START..KEY_ID_END]
         .try_into()
         .map_err(|_| SignatureEnvelopeError::InvalidProtectedHeader)?;
@@ -144,7 +153,11 @@ pub fn parse_signature_envelope(
         .try_into()
         .map_err(|_| SignatureEnvelopeError::InvalidSignatureLength)?;
 
-    Ok(ParsedSignatureEnvelope { key_id, signature })
+    Ok(ParsedSignatureEnvelope {
+        protected_header,
+        key_id,
+        signature,
+    })
 }
 
 #[cfg(test)]
