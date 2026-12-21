@@ -12,7 +12,6 @@ pub const ML_DSA_65_SIGNATURE_LEN: usize = 3_309;
 /// Exact ML-DSA-65 COSE key identifier length in bytes.
 pub const KEY_ID_LEN: usize = 32;
 
-const PROTECTED_START: usize = 4;
 const KEY_ID_START: usize = 62;
 const KEY_ID_END: usize = KEY_ID_START + KEY_ID_LEN;
 const SIGNATURE_START: usize = 99;
