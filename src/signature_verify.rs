@@ -99,7 +99,7 @@ fn build_cose_sig_structure(
 
 #[cfg(test)]
 mod tests {
-    use ml_dsa::{Keypair, MlDsa65, Seed, Signature, Signer, SigningKey};
+    use ml_dsa::{Keypair, MlDsa65, Seed, Signer, SigningKey};
 
     use crate::manifest::ManifestHeader;
     use crate::signature_envelope::{
