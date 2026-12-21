@@ -2,7 +2,7 @@
 
 **Status:** Trust-model design record — not a normative wire-format specification.
 
-**Depends on:** `spec/security-and-signatures.md`.
+**Depends on:** `spec/security-and-signatures.md` and `spec/signature-envelope.md`.
 
 ## 1. Trust is not self-contained in a signature
 
@@ -135,6 +135,6 @@ The following are deliberately not frozen here:
 - Timestamp token profile and provider model.
 - Revocation/status format and historical compromise policy.
 - Whether a transparency log is required or optional.
-- Exact signature envelope layout and multi-signature rules.
+- Trust-bundle binary encoding and multi-issuer authorization rules.
 
 These decisions must be made together because each affects offline verification and long-term trust. No partial trust-bundle format should be presented as production-ready until the complete verification path is specified and independently tested.
