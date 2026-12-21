@@ -53,8 +53,8 @@ pub fn verify_manifest_signature(
         .try_into()
         .map_err(|_| ManifestSignatureError::ManifestHeader(ManifestError::IncorrectLength))?;
 
-    let envelope = parse_signature_envelope(envelope_bytes)
-        .map_err(ManifestSignatureError::Envelope)?;
+    let envelope =
+        parse_signature_envelope(envelope_bytes).map_err(ManifestSignatureError::Envelope)?;
 
     let public_key: &[u8; ML_DSA_65_PUBLIC_KEY_LEN] = public_key_bytes
         .try_into()
@@ -107,15 +107,9 @@ mod tests {
         encode_signature_envelope, parse_signature_envelope,
     };
 
-    use super::{
-        ManifestSignatureError, build_cose_sig_structure, verify_manifest_signature,
-    };
+    use super::{ManifestSignatureError, build_cose_sig_structure, verify_manifest_signature};
 
-    fn signed_fixture() -> (
-        [u8; 140],
-        [u8; ML_DSA_65_PUBLIC_KEY_LEN],
-        [u8; 3_408],
-    ) {
+    fn signed_fixture() -> ([u8; 140], [u8; ML_DSA_65_PUBLIC_KEY_LEN], [u8; 3_408]) {
         let signing_key = SigningKey::<MlDsa65>::from_seed(&Seed::default());
         let verifying_key = signing_key.verifying_key();
         let encoded_public_key = verifying_key.encode();
@@ -129,8 +123,7 @@ mod tests {
 
         // The protected map is independent of the signature value.
         let placeholder_signature = [0u8; ML_DSA_65_SIGNATURE_LEN];
-        let placeholder_envelope =
-            encode_signature_envelope(&key_id, &placeholder_signature);
+        let placeholder_envelope = encode_signature_envelope(&key_id, &placeholder_signature);
         let parsed = parse_signature_envelope(&placeholder_envelope).unwrap();
         let sig_structure = build_cose_sig_structure(&manifest, parsed);
 
