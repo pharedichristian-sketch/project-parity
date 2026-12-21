@@ -269,3 +269,11 @@ All notable project changes are recorded here.
 - Formatting, Clippy, all 54 Rust tests, all 7 Python reference tests and the embedded ARM no_std cross-compile passed.
 - The four new envelope tests passed, including all single-bit mutations of structural bytes and exact 3,408-byte encode/parse round-trip.
 - The parser treats the key identifier and signature as opaque fields; this is intentional and does not claim cryptographic signature verification.
+
+## Round 23 — RFC 9679 COSE key thumbprints
+
+- Implemented allocation-free SHA-256 COSE Key Thumbprint calculation for the exact ML-DSA-65 AKP public-key representation.
+- The implementation hashes the deterministic CBOR map containing only kty=7, alg=-49 and the 1,952-byte public key, as required by RFC 9964 and RFC 9679.
+- Added two frozen independent reference vectors: an all-zero public-key byte string and a deterministic patterned public-key byte string.
+- Clarified that thumbprint calculation identifies a key but does not validate ML-DSA key encoding or establish identity/authorization.
+- CI is pending; no Round 23 test result is claimed until the workflow completes.
