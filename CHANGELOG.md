@@ -306,4 +306,10 @@ All notable project changes are recorded here.
 - Added a dependency review recording the exact RustCrypto `ml-dsa` 0.1.3 pin, no_std selection rationale, explicit unaudited status, and upstream advisories for repeated hint indices and a timing side-channel.
 - Confirmed the pinned release is later than the prerelease versions identified as affected by those advisories; this does not establish absence of other vulnerabilities.
 - Defined NIST ACVP, Wycheproof, independent implementation, target-memory and external audit gates before production consideration.
-- CI is pending; no Round 25 test result is claimed until the workflow completes.
+
+### Round 25 verification result
+
+- GitHub Actions run `50792721843` completed successfully on commit `cca1fdbce4d3f0cc85d8e454a89a5b4a498f437d`.
+- Formatting, Clippy, all 63 Rust tests, all 7 independent Python reference tests and the embedded ARM no_std cross-compile passed.
+- The repeated-hint regression test passed: a valid generated signature was mutated to repeat a hint index within one polynomial, and the ML-DSA signature decoder rejected the malformed encoding.
+- This local regression test covers the same invalid condition as Wycheproof ML-DSA-65 verification test case 19, but the full Wycheproof and NIST ACVP vector suites have not yet been integrated.
