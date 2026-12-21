@@ -201,14 +201,14 @@ mod tests {
     }
 
     #[test]
-    fn rejects_malformed_signature_encoding() {
+    fn rejects_well_formed_but_invalid_signature_bytes() {
         let (manifest, public_key, envelope) = signed_fixture();
         let parsed = parse_signature_envelope(&envelope).unwrap();
         let malformed = [0u8; ML_DSA_65_SIGNATURE_LEN];
         let malformed_envelope = encode_signature_envelope(parsed.key_id(), &malformed);
         assert_eq!(
             verify_manifest_signature(&manifest, &malformed_envelope, &public_key),
-            Err(ManifestSignatureError::InvalidSignatureEncoding)
+            Err(ManifestSignatureError::SignatureInvalid)
         );
     }
 }
