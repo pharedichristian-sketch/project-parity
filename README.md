@@ -67,7 +67,7 @@ The intended structure is:
 - `spec/signature-envelope.md`: normative detached COSE_Sign1 / ML-DSA-65 manifest-signature profile.
 - `vectors/rr001_v1.json`: frozen, language-neutral RR-001 v1 record, CRC, Merkle, Reed–Solomon, parity-commitment and manifest-header vectors.
 - `Cargo.toml` and `rust-toolchain.toml`: minimal Rust crate, no_std SHA-256 dependency and pinned compiler toolchain (Rust 1.100.1).
-- `src/`: allocation-free Rust implementation components, including the fixed-profile detached COSE envelope parser/encoder.
+- `src/`: allocation-free Rust implementation components, including the fixed-profile detached COSE envelope parser/encoder and reference ML-DSA-65 verifier.
 - `tests/`: integration and conformance tests that consume the frozen vectors.
 - `fuzz/`: parser and format fuzz targets.
 - `interop/`: independent-language and cryptographic interoperability checks.
@@ -80,7 +80,7 @@ The remaining layout is a plan, not a claim that these files or capabilities alr
 
 At this rebuild baseline:
 
-- The current implementation covers CRC-32C, record encoding/validation, data Merkle operations, RS(14,10) parity encoding and erasure reconstruction, parity-shard and stripe commitments, manifest parsing/encoding, and slice-based plus sequential full-archive verification. Manifest authentication and authenticated provenance are not implemented.
+- The current implementation covers CRC-32C, record encoding/validation, data Merkle operations, RS(14,10) parity encoding and erasure reconstruction, parity-shard and stripe commitments, manifest parsing/encoding, slice-based and sequential full-archive verification, detached COSE envelope parsing/encoding, RFC 9679 key thumbprints and reference ML-DSA-65 signature verification. Signer authorization and authenticated provenance are not implemented.
 - ML-DSA-65 verification currently uses RustCrypto `ml-dsa` 0.1.3, whose maintainers explicitly state it has not been independently audited. It is a reference implementation only; no production cryptographic assurance or FIPS 140 validation is claimed.
 - No production PQC manifest-signing, key-generation or key-management path exists.
 - No production archive storage, migration or recovery deployment has been demonstrated.
