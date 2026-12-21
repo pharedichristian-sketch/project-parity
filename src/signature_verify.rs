@@ -189,14 +189,16 @@ mod tests {
         for polynomial in 0..6 {
             let end = usize::from(signature[COUNTS_START + polynomial]);
             if end >= previous_count + 2 {
-                signature[HINT_START + previous_count + 1] =
-                    signature[HINT_START + previous_count];
+                signature[HINT_START + previous_count + 1] = signature[HINT_START + previous_count];
                 changed = true;
                 break;
             }
             previous_count = end;
         }
-        assert!(changed, "fixture must contain a polynomial with two hint indices");
+        assert!(
+            changed,
+            "fixture must contain a polynomial with two hint indices"
+        );
 
         let malformed_envelope = encode_signature_envelope(parsed.key_id(), &signature);
         assert_eq!(
