@@ -108,3 +108,12 @@ Before enabling production signatures, the project must:
 9. State clearly whether any cryptographic module is FIPS 140 validated; algorithm conformance alone is not module validation.
 
 Until these gates are met, RR-001 remains an integrity-and-recovery format with an unsigned manifest. No signature or PQC capability is claimed as implemented.
+
+
+## 9. Current reference implementation boundary
+
+The repository now includes an allocation-free, `no_std` ML-DSA-65 verification path using RustCrypto `ml-dsa` version 0.1.3. It verifies the exact detached COSE `Signature1` structure defined in `spec/signature-envelope.md`, including the empty ML-DSA context parameter, exact protected-header bytes and RFC 9679 key thumbprint.
+
+The upstream RustCrypto crate explicitly states that it has never been independently audited. Project Parity uses it as a reference implementation for protocol development and interoperability testing only. It is not approved as a production cryptographic provider. The repository does not claim FIPS 140 validation, independent cryptographic audit, hardware key custody or production signing capability.
+
+The deterministic test signing key exists only inside unit tests to generate reproducible verification fixtures. It is not a key-generation or operational signing facility. A production deployment requires a separately reviewed implementation or cryptographic module, secure entropy, controlled key custody and the full signer trust-evidence process.
