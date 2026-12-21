@@ -262,4 +262,10 @@ All notable project changes are recorded here.
 - The parser borrows key-id and signature bytes from the input and performs no heap allocation.
 - Added tests for exact encode/parse round-trip, wrong lengths, every single-bit mutation of structural bytes, and the deliberate treatment of key-id/signature bytes as opaque until cryptographic verification.
 - This implements envelope structure only. ML-DSA signing, signature verification, key-thumbprint calculation and signer trust are not implemented.
-- CI is pending; no Round 22 test result is claimed until the workflow completes.
+
+### Round 22 verification result
+
+- GitHub Actions run `50791276399` completed successfully on commit `292bc8180404de471da20858dd60ae01ed8c8779`.
+- Formatting, Clippy, all 54 Rust tests, all 7 Python reference tests and the embedded ARM no_std cross-compile passed.
+- The four new envelope tests passed, including all single-bit mutations of structural bytes and exact 3,408-byte encode/parse round-trip.
+- The parser treats the key identifier and signature as opaque fields; this is intentional and does not claim cryptographic signature verification.
