@@ -52,7 +52,7 @@ CRC-32C is for accidental-error detection; it is not cryptographic authenticatio
 - CI cross-compilation for the 32-bit ARM Cortex-M target `thumbv7em-none-eabihf`.
 - Security architecture, normative detached COSE/ML-DSA-65 signature-envelope profile, a fixed-memory CBOR envelope parser/encoder and allocation-free RFC 9679 ML-DSA public-key thumbprint calculation, and trust-evidence records defining the unsigned-manifest boundary and long-term offline trust requirements.
 
-The detached signature wire format and structural parser/encoder are implemented. ML-DSA signing and cryptographic verification, full public-key encoding validation, manifest authentication and trust-bundle encoding are not implemented.
+The detached signature wire format, structural parser/encoder, COSE key thumbprints and ML-DSA-65 signature verification are implemented. The verifier uses the unaudited RustCrypto `ml-dsa` 0.1.3 crate as a reference implementation only. Production signing, key custody, full trust authorization, revocation, trusted time and portable trust-bundle encoding are not implemented.
 
 The previous implementation's reported capabilities are historical and are not evidence of current functionality. They must be re-specified, independently checked and rebuilt only where they satisfy this project's requirements.
 
@@ -81,9 +81,10 @@ The remaining layout is a plan, not a claim that these files or capabilities alr
 At this rebuild baseline:
 
 - The current implementation covers CRC-32C, record encoding/validation, data Merkle operations, RS(14,10) parity encoding and erasure reconstruction, parity-shard and stripe commitments, manifest parsing/encoding, and slice-based plus sequential full-archive verification. Manifest authentication and authenticated provenance are not implemented.
-- No production PQC manifest-signing or key-management path exists.
+- ML-DSA-65 verification currently uses RustCrypto `ml-dsa` 0.1.3, whose maintainers explicitly state it has not been independently audited. It is a reference implementation only; no production cryptographic assurance or FIPS 140 validation is claimed.
+- No production PQC manifest-signing, key-generation or key-management path exists.
 - No production archive storage, migration or recovery deployment has been demonstrated.
-- The pinned GitHub Actions workflow passed formatting, Clippy and all 55 Rust unit tests and all 7 independent Python reference tests on commit 8aed34632f36e9baed257c641dba97c8101e2872. This is component-level evidence, not full RR-001 conformance. The same CI run also successfully cross-compiled the no_std library for thumbv7em-none-eabihf and enforced the fixed-state memory budget. Sequential archive verification is covered by CI. The Python reference implementation independently recomputes the frozen vectors in CI; broader independent implementation and deployment interoperability remain outstanding.
+- The pinned GitHub Actions workflow passed formatting, Clippy and all 62 Rust unit tests and all 7 independent Python reference tests on commit 8b48d8d2f877ecc9914c12dfbf896153a0a7344a. This is component-level evidence, not full RR-001 conformance. The same CI run also successfully cross-compiled the no_std library, including the ML-DSA verifier, for thumbv7em-none-eabihf and enforced the fixed-state memory budget. Sequential archive and detached signature verification are covered by CI. The Python reference implementation independently recomputes the frozen vectors in CI; broader independent implementation and deployment interoperability remain outstanding.
 - No security audit or formal verification claim is made.
 
 These limits will change only when the corresponding work is implemented and supported by evidence.
