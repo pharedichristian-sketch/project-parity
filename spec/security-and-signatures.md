@@ -43,43 +43,27 @@ FIPS 204 assigns ML-DSA-65 security strength Category 3 and specifies these enco
 - Private key: 4,032 bytes.
 - Signature: 3,309 bytes.
 
-A conforming verifier MUST reject public keys and signatures whose lengths do not match the selected parameter set. FIPS 204 also requires at least 192-bit security strength from the approved random bit generator used for ML-DSA-65 key generation. Its default hedged signing procedure uses fresh 32-byte randomness. A signing key pair MUST be dedicated to its signature purpose and MUST NOT be reused for unrelated cryptographic purposes.
+A conforming verifier MUST reject public keys and signatures whose lengths do not match the selected parameter set. FIPS 204 specifies a 4,032-byte expanded private-key representation; RFC 9964 uses a 32-byte seed representation for COSE/JOSE keys and derives the expanded private key from that seed. FIPS 204 also requires at least 192-bit security strength from the approved random bit generator used for ML-DSA-65 key generation. Signing MUST follow the randomness requirements of FIPS 204. A signing key pair MUST be dedicated to its signature purpose and MUST NOT be reused for unrelated cryptographic purposes.
 
 Normative source: [NIST FIPS 204](https://csrc.nist.gov/pubs/fips/204/final), especially Sections 3.5–3.6, 4, 5.1–5.3 and Table 2. The FIPS 204 publication page maintains errata; implementations MUST track the current publication and applicable errata.
 
-## 4. Proposed manifest-signing operation
+## 4. Manifest-signing operation
 
-The manifest header is only 140 bytes. The preferred initial operation is therefore pure ML-DSA-65 over a small domain-separated message, rather than pre-hashing a large archive and using HashML-DSA.
+The normative detached envelope is now defined by [`spec/signature-envelope.md`](signature-envelope.md), profile `RR001-COSE-MLDSA65-1`.
 
-Proposed signing context:
+The profile uses the registered COSE ML-DSA-65 algorithm identifier -49 from IETF RFC 9964. RFC 9964 requires an empty ML-DSA context parameter for its registered COSE algorithms. An earlier architecture proposal for a non-empty application context is superseded and MUST NOT be implemented.
 
-- ASCII bytes: `RR001-MANIFEST-V1`
-- Length: 17 bytes, within the FIPS 204 context limit.
+RR-001 domain separation is instead provided by the exact 16-byte ASCII prefix `PARITY_SIGNED_M1` prepended to the exact 140-byte manifest header. The resulting 156-byte payload is signed through the RFC 9052 COSE `Signature1` structure, with an empty COSE external_aad value and the empty ML-DSA context required by RFC 9964.
 
-Proposed signed message:
-
-- 16-byte domain separator: ASCII `PARITY_SIGNED_M1`
-- Followed by the exact 140 serialized manifest-header bytes.
-
-The signer signs those exact 156 bytes with ML-DSA-65 using the stated context. The verifier reconstructs the same message and context and verifies the signature.
-
-No parser may normalize, reserialize, reorder or otherwise change the manifest bytes before signature verification. The exact byte string is the signed object.
-
-This operation is a design candidate only. Its envelope encoding and identifiers are not frozen by this document.
+The envelope is a tagged, detached COSE_Sign1 object with a deterministic CBOR protected header, a SHA-256 COSE Key Thumbprint identifier, and exactly one ML-DSA-65 signature. Its exact encoding and verification procedure are normative in `spec/signature-envelope.md`.
 
 ## 5. Detached envelope and trust evidence
 
 A detached signature is preferred so the 140-byte manifest format remains stable and multiple signature algorithms can be added without changing the archive data format.
 
-The eventual signature envelope must identify at least:
+The detached signature envelope is normatively defined in `spec/signature-envelope.md`. It carries a key identifier and signature but does not embed or authenticate the public key.
 
-- Envelope version.
-- Signature algorithm and parameter set.
-- Signer key identifier.
-- Public-key encoding or a resolvable key reference.
-- Signature bytes.
-
-A public key included in an envelope is not self-authenticating. It does not establish that the key belongs to a claimed person or organization.
+A public key supplied by an archive or envelope is not self-authenticating. It does not establish that the key belongs to a claimed person or organization.
 
 A separate, portable trust bundle must preserve enough evidence for future offline verification:
 
@@ -91,7 +75,7 @@ A separate, portable trust bundle must preserve enough evidence for future offli
 - Trusted timestamp evidence for the signed manifest.
 - The trust policy and its version used to make the verification decision.
 
-The trust-bundle format, timestamp authority model, revocation model, signer identity model and exact signature-envelope bytes remain open design decisions. They MUST be specified before a production signature profile is declared complete.
+The trust-bundle format, timestamp authority model, revocation model and signer identity model remain open design decisions. They MUST be specified before a production authenticated-provenance profile is declared complete.
 
 ## 6. ML-KEM is conditional, not part of signing
 
