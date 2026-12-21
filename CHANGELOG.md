@@ -298,3 +298,12 @@ All notable project changes are recorded here.
 - Formatting, Clippy, all 62 Rust tests, all 7 independent Python reference tests and the embedded ARM no_std cross-compile passed.
 - The ML-DSA verifier successfully verified a deterministic test signature and rejected modified manifest bytes, a mismatched public key, a changed signature and malformed signature encoding.
 - The embedded ARM job proves compilation only; runtime stack use, performance and target-specific cryptographic assurance have not yet been measured.
+
+## Round 25 — ML-DSA malformed-hint regression and dependency review
+
+- Added a regression test that mutates a valid ML-DSA-65 signature to contain a repeated hint index within one polynomial and requires strict signature decoding to reject it.
+- The test covers the same invalid encoding class as C2SP Wycheproof ML-DSA-65 verification test case 19; it is a local mutation test, not a vendored copy of the upstream vector.
+- Added a dependency review recording the exact RustCrypto `ml-dsa` 0.1.3 pin, no_std selection rationale, explicit unaudited status, and upstream advisories for repeated hint indices and a timing side-channel.
+- Confirmed the pinned release is later than the prerelease versions identified as affected by those advisories; this does not establish absence of other vulnerabilities.
+- Defined NIST ACVP, Wycheproof, independent implementation, target-memory and external audit gates before production consideration.
+- CI is pending; no Round 25 test result is claimed until the workflow completes.
