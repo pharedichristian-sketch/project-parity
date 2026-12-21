@@ -1,12 +1,17 @@
 //! Fixed-profile parser and encoder for the RR-001 detached COSE signature envelope.
 //!
-//! This module validates the exact deterministic CBOR structure. It does not
-//! perform ML-DSA signature verification or establish key authorization.
+//! This module validates the exact deterministic CBOR structure and computes
+//! the RFC 9679 public-key thumbprint. It does not perform ML-DSA signature
+//! verification or establish key authorization.
+
+use sha2::{Digest, Sha256};
 
 /// Exact encoded length of the tagged RR-001 COSE_Sign1 envelope.
 pub const SIGNATURE_ENVELOPE_LEN: usize = 3_408;
 /// Exact encoded length of the protected CBOR header map.
 pub const PROTECTED_HEADER_LEN: usize = 90;
+/// Exact ML-DSA-65 public-key length in bytes.
+pub const ML_DSA_65_PUBLIC_KEY_LEN: usize = 1_952;
 /// Exact ML-DSA-65 signature length in bytes.
 pub const ML_DSA_65_SIGNATURE_LEN: usize = 3_309;
 /// Exact ML-DSA-65 COSE key identifier length in bytes.
@@ -54,6 +59,25 @@ impl<'a> ParsedSignatureEnvelope<'a> {
     pub fn signature(&self) -> &'a [u8; ML_DSA_65_SIGNATURE_LEN] {
         self.signature
     }
+}
+
+/// Compute the RFC 9679 SHA-256 COSE Key Thumbprint for an ML-DSA-65 public key.
+///
+/// The hashed deterministic CBOR COSE_Key contains only the required AKP
+/// parameters: `1: 7` (kty), `3: -49` (alg), and `-1: public-key bstr`.
+/// This function identifies the public key; it does not validate the ML-DSA
+/// key encoding or establish signer identity or authorization.
+pub fn cose_key_thumbprint(
+    public_key: &[u8; ML_DSA_65_PUBLIC_KEY_LEN],
+) -> [u8; KEY_ID_LEN] {
+    let mut hasher = Sha256::new();
+    // Deterministic CBOR for { 1: 7, 3: -49, -1: h'<1952-byte public key>' }.
+    hasher.update([0xA3, 0x01, 0x07, 0x03, 0x38, 0x30, 0x20, 0x59, 0x07, 0xA0]);
+    hasher.update(public_key);
+    let digest = hasher.finalize();
+    let mut thumbprint = [0u8; KEY_ID_LEN];
+    thumbprint.copy_from_slice(&digest);
+    thumbprint
 }
 
 /// Encode one exact RR-001 v1 tagged COSE_Sign1 envelope.
@@ -128,7 +152,8 @@ pub fn parse_signature_envelope(
 #[cfg(test)]
 mod tests {
     use super::{
-        KEY_ID_END, KEY_ID_START, ML_DSA_65_SIGNATURE_LEN, SIGNATURE_ENVELOPE_LEN,
+        KEY_ID_END, KEY_ID_START, ML_DSA_65_PUBLIC_KEY_LEN, ML_DSA_65_SIGNATURE_LEN,
+        SIGNATURE_ENVELOPE_LEN, cose_key_thumbprint,
         SignatureEnvelopeError, encode_signature_envelope, parse_signature_envelope,
     };
 
@@ -142,6 +167,32 @@ mod tests {
             *byte = (index as u8).wrapping_mul(29).wrapping_add(7);
         }
         (key_id, signature)
+    }
+
+    #[test]
+    fn cose_key_thumbprint_matches_independent_frozen_vectors() {
+        let zero_key = [0u8; ML_DSA_65_PUBLIC_KEY_LEN];
+        assert_eq!(
+            cose_key_thumbprint(&zero_key),
+            [
+                0x74, 0x71, 0xce, 0xa5, 0xdc, 0x35, 0xbf, 0x9b, 0xcb, 0xda, 0xb3, 0x36, 0x17,
+                0x9f, 0xb9, 0xf3, 0xe9, 0xe9, 0x2c, 0xb2, 0x70, 0xff, 0x97, 0xbd, 0xdc, 0xf6,
+                0xbd, 0x6d, 0xdf, 0x79, 0xe9, 0x59,
+            ]
+        );
+
+        let mut patterned_key = [0u8; ML_DSA_65_PUBLIC_KEY_LEN];
+        for (index, byte) in patterned_key.iter_mut().enumerate() {
+            *byte = (index as u8).wrapping_mul(17).wrapping_add(3);
+        }
+        assert_eq!(
+            cose_key_thumbprint(&patterned_key),
+            [
+                0xe8, 0xf7, 0x4a, 0xdb, 0xc4, 0xa2, 0xd0, 0x90, 0xd6, 0x45, 0x20, 0xa1, 0xd2,
+                0x54, 0xce, 0x3c, 0x8f, 0x7d, 0x59, 0x6b, 0xdf, 0x82, 0x31, 0xe7, 0xc0, 0xb8,
+                0x99, 0x7d, 0x29, 0xf1, 0x5c, 0x11,
+            ]
+        );
     }
 
     #[test]
