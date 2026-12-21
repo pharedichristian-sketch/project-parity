@@ -4,6 +4,8 @@ All notable project changes are recorded here.
 
 ## Unreleased
 
+- Added the first executable offline bundle profile and `rr001-verify` streaming verifier. It checks exact bundle length, reads one fixed-size shard at a time, never overwrites the source and has no network or cloud/API dependency.
+- Added `spec/offline-bundle.md` defining the manifest, data-record and parity-shard layout consumed by the verifier.
 - Reframed the project around an offline survivor kernel and self-contained recovery capsule.
 - Added `spec/survivor-kernel.md` with the kernel boundary, hardware tiers, recovery-capsule contents and acceptance gates.
 - Clarified that cloud APIs, networking, databases and server orchestration are outside the trusted recovery kernel.

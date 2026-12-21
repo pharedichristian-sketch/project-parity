@@ -44,6 +44,8 @@ A recovery capsule carries the material needed for offline resurrection:
 
 The capsule must be replicated on independent media. A single copy is not a preservation strategy.
 
+The first operational bundle profile is documented in [`spec/offline-bundle.md`](spec/offline-bundle.md). It places the fixed manifest, ordered data records and ordered parity shards in one file that can be copied to removable media and verified without a network.
+
 ## Current implementation
 
 The Rust crate is `no_std`, forbids unsafe code and uses caller-provided storage in the recovery path. It currently includes:
@@ -71,9 +73,10 @@ cargo test --all-targets
 cargo fmt --all -- --check
 cargo clippy --all-targets -- -D warnings
 python3 -m unittest discover -s tests -v
+cargo run --release --bin rr001-verify -- path/to/archive.rr001
 ```
 
-The Python reference uses only the standard library. The Rust library is the recovery kernel; command-line and server restoration tools remain separate consumers to keep the trusted core small.
+The Python reference uses only the standard library. `rr001-verify` is a thin offline `std` wrapper around the no_std kernel: it checks the exact bundle length, reads one fixed-size shard at a time, never overwrites the source and fails closed on malformed or inconsistent content. The Rust library remains the recovery kernel; server restoration tools remain separate consumers to keep the trusted core small.
 
 ## Guarantees and non-guarantees
 
@@ -91,10 +94,12 @@ Each implementation must publish tested RAM, stack, storage, CPU, archive-size a
 
 - `spec/RR-001.md` — normative v1 archive and recovery format.
 - `spec/survivor-kernel.md` — offline kernel, recovery capsule and hardware contract.
+- `spec/offline-bundle.md` — first single-file bundle layout and verifier profile.
 - `spec/signature-envelope.md` — detached COSE/ML-DSA-65 profile.
 - `spec/security-and-signatures.md` — security boundary and PQC architecture.
 - `spec/crypto-dependency-review.md` — current ML-DSA assurance limits.
 - `src/` — allocation-free Rust kernel components.
+- `src/bin/rr001-verify.rs` — offline, non-destructive streaming verifier wrapper.
 - `tools/rr001_reference.py` — independent standard-library reference implementation.
 - `tests/` — Rust and Python conformance tests.
 - `vectors/` — language-neutral frozen vectors.
