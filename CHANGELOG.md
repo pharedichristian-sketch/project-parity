@@ -254,3 +254,12 @@ All notable project changes are recorded here.
 - Clarified the distinction between FIPS 204's 4,032-byte expanded secret-key representation and RFC 9964's 32-byte COSE/JOSE seed representation.
 - Linked the trust-evidence architecture to the now-defined envelope while keeping signer authorization, revocation, trusted time and portable trust-bundle encoding separate.
 - This round freezes the envelope specification only. No ML-DSA signing or verification implementation is claimed.
+
+## Round 22 — fixed-memory COSE envelope parser and encoder
+
+- Added a no_std parser and encoder for the exact tagged RR-001 COSE_Sign1 / ML-DSA-65 envelope profile.
+- Enforced the 3,408-byte total length, 90-byte deterministic protected map, exact content type, algorithm identifier -49, 32-byte key identifier, empty unprotected map, detached null payload and 3,309-byte signature field.
+- The parser borrows key-id and signature bytes from the input and performs no heap allocation.
+- Added tests for exact encode/parse round-trip, wrong lengths, every single-bit mutation of structural bytes, and the deliberate treatment of key-id/signature bytes as opaque until cryptographic verification.
+- This implements envelope structure only. ML-DSA signing, signature verification, key-thumbprint calculation and signer trust are not implemented.
+- CI is pending; no Round 22 test result is claimed until the workflow completes.
