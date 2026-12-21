@@ -50,7 +50,7 @@ CRC-32C is for accidental-error detection; it is not cryptographic authenticatio
 - Regression-tested fixed-memory bounds: 8,540 bytes for the two Merkle frontiers plus the slice verifier's parity work buffer, and 30,000 bytes for the sequential verifier's frontiers and six record-sized scratch buffers.
 - Parser robustness tests covering every single-bit mutation of a valid record and manifest.
 - CI cross-compilation for the 32-bit ARM Cortex-M target `thumbv7em-none-eabihf`.
-- Security architecture, normative detached COSE/ML-DSA-65 signature-envelope profile, a fixed-memory CBOR envelope parser/encoder and allocation-free RFC 9679 ML-DSA public-key thumbprint calculation, and trust-evidence records defining the unsigned-manifest boundary and long-term offline trust requirements.
+- Security architecture, normative detached COSE/ML-DSA-65 signature-envelope profile, a fixed-memory CBOR envelope parser/encoder and allocation-free RFC 9679 ML-DSA public-key thumbprint calculation, trust-evidence records defining the unsigned-manifest boundary and long-term offline trust requirements, and an ML-DSA dependency security review.
 
 The detached signature wire format, structural parser/encoder, COSE key thumbprints and ML-DSA-65 signature verification are implemented. The verifier uses the unaudited RustCrypto `ml-dsa` 0.1.3 crate as a reference implementation only. Production signing, key custody, full trust authorization, revocation, trusted time and portable trust-bundle encoding are not implemented.
 
@@ -65,6 +65,7 @@ The intended structure is:
 - `spec/RR-001.md`: normative v1 core format and recovery rules.
 - `spec/profiles.md`: exact v1 profile parameters.
 - `spec/signature-envelope.md`: normative detached COSE_Sign1 / ML-DSA-65 manifest-signature profile.
+- `spec/crypto-dependency-review.md`: review of the reference ML-DSA dependency, known advisories and pre-production validation gates.
 - `vectors/rr001_v1.json`: frozen, language-neutral RR-001 v1 record, CRC, Merkle, Reed–Solomon, parity-commitment and manifest-header vectors.
 - `Cargo.toml` and `rust-toolchain.toml`: minimal Rust crate, no_std SHA-256 dependency and pinned compiler toolchain (Rust 1.100.1).
 - `src/`: allocation-free Rust implementation components, including the fixed-profile detached COSE envelope parser/encoder and reference ML-DSA-65 verifier.
