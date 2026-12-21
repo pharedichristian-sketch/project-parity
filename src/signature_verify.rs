@@ -174,6 +174,38 @@ mod tests {
     }
 
     #[test]
+    fn rejects_repeated_hint_indices() {
+        let (manifest, public_key, envelope) = signed_fixture();
+        let parsed = parse_signature_envelope(&envelope).unwrap();
+        let mut signature = *parsed.signature();
+
+        // ML-DSA-65 encodes c_tilde (48), z (5 * 640), then h (omega=55
+        // index bytes followed by six cumulative polynomial counts).
+        // Repeating an index inside one polynomial must be rejected.
+        const HINT_START: usize = 48 + 5 * 640;
+        const COUNTS_START: usize = HINT_START + 55;
+        let mut previous_count = 0usize;
+        let mut changed = false;
+        for polynomial in 0..6 {
+            let end = usize::from(signature[COUNTS_START + polynomial]);
+            if end >= previous_count + 2 {
+                signature[HINT_START + previous_count + 1] =
+                    signature[HINT_START + previous_count];
+                changed = true;
+                break;
+            }
+            previous_count = end;
+        }
+        assert!(changed, "fixture must contain a polynomial with two hint indices");
+
+        let malformed_envelope = encode_signature_envelope(parsed.key_id(), &signature);
+        assert_eq!(
+            verify_manifest_signature(&manifest, &malformed_envelope, &public_key),
+            Err(ManifestSignatureError::InvalidSignatureEncoding)
+        );
+    }
+
+    #[test]
     fn rejects_wrong_public_key_length() {
         let (manifest, _, envelope) = signed_fixture();
         assert_eq!(
