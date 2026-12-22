@@ -6,6 +6,12 @@ Project Parity develops **RR-001**, a deterministic archive and recovery protoco
 
 The design target is an independently replicated **recovery capsule** that a survivor can inspect, compile and run on a Raspberry Pi-class or equivalent small Linux board. The protocol is not tied to GitHub, a cloud provider, an API, a database or a single vendor.
 
+## Founder and guiding priorities
+
+Project Parity was founded by **Basie Pharedi**. Our priorities are ordered: **Recoverability first. Verifiability second. Provenance third. Longevity throughout.**
+
+Recoverability means reconstructing declared erasures when enough independent archive material survives. Verifiability means checking the recovered bytes against the protocol and its commitments. Provenance means making signer authority and trust limits explicit. Longevity means keeping the specifications, tools and recovery path usable offline over time.
+
 ## Mission
 
 RR-001 is intended to:
