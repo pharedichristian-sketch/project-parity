@@ -6,9 +6,10 @@
 //! complete bundle and never modifies the input directory.
 
 use std::env;
-use std::fs::{self, File};
+use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use rr001::RECORD_LEN;
 use rr001::archive_verify::{ArchiveSource, verify_archive_streaming};
@@ -57,23 +58,85 @@ fn required_manifest(root: &Path) -> io::Result<[u8; MANIFEST_HEADER_LEN]> {
     })
 }
 
+static TEMP_FILE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
+
+struct TemporaryFile {
+    path: PathBuf,
+}
+
+impl Drop for TemporaryFile {
+    fn drop(&mut self) {
+        let _ = fs::remove_file(&self.path);
+    }
+}
+
+fn create_temporary_file(parent: &Path, purpose: &str) -> io::Result<(TemporaryFile, File)> {
+    for _ in 0..128 {
+        let sequence = TEMP_FILE_SEQUENCE.fetch_add(1, Ordering::Relaxed);
+        let path = parent.join(format!(
+            ".rr001-{}-{sequence}-{purpose}.tmp",
+            std::process::id()
+        ));
+        match OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create_new(true)
+            .open(&path)
+        {
+            Ok(file) => return Ok((TemporaryFile { path }, file)),
+            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,
+            Err(error) => return Err(error),
+        }
+    }
+    Err(io::Error::new(
+        io::ErrorKind::AlreadyExists,
+        "could not allocate a unique recovery temporary file",
+    ))
+}
+
+fn validated_output_path(input: &Path, output: &Path) -> io::Result<PathBuf> {
+    let input_root = fs::canonicalize(input)?;
+    if !input_root.is_dir() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "shard input must be a directory",
+        ));
+    }
+    let output_name = output.file_name().ok_or_else(|| {
+        io::Error::new(io::ErrorKind::InvalidInput, "output path must name a file")
+    })?;
+    let output_parent = output
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    let output_parent = fs::canonicalize(output_parent)?;
+    let output_path = output_parent.join(output_name);
+    if output_path.starts_with(&input_root) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "output path must be outside the shard input directory",
+        ));
+    }
+    Ok(output_path)
+}
+
 fn write_bundle(
-    output: &Path,
+    output_file: &mut File,
     manifest: &[u8; MANIFEST_HEADER_LEN],
     data_path: &Path,
     parity_path: &Path,
     record_count: u64,
     stripe_count: u64,
 ) -> io::Result<()> {
-    let mut output_file = File::create(output)?;
     output_file.write_all(manifest)?;
     let mut data_file = File::open(data_path)?;
-    io::copy(&mut data_file, &mut output_file)?;
+    io::copy(&mut data_file, &mut *output_file)?;
     let mut parity_file = File::open(parity_path)?;
-    io::copy(&mut parity_file, &mut output_file)?;
+    io::copy(&mut parity_file, &mut *output_file)?;
     let expected_len = MANIFEST_HEADER_LEN as u64
         + record_count * RECORD_LEN as u64
         + stripe_count * PARITY_SHARDS as u64 * RECORD_LEN as u64;
+    output_file.flush()?;
     if output_file.metadata()?.len() != expected_len {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
@@ -129,6 +192,13 @@ impl ArchiveSource for FileSource {
 }
 
 fn recover(input: &Path, output: &Path) -> io::Result<()> {
+    let output = validated_output_path(input, output)?;
+    let output_parent = output.parent().ok_or_else(|| {
+        io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "output path has no parent directory",
+        )
+    })?;
     let manifest_bytes = required_manifest(input)?;
     let manifest = parse_manifest_header(&manifest_bytes).map_err(|error| {
         io::Error::new(
@@ -136,10 +206,8 @@ fn recover(input: &Path, output: &Path) -> io::Result<()> {
             format!("invalid manifest: {error:?}"),
         )
     })?;
-    let data_tmp = output.with_extension("data.tmp");
-    let parity_tmp = output.with_extension("parity.tmp");
-    let mut data_file = File::create(&data_tmp)?;
-    let mut parity_file = File::create(&parity_tmp)?;
+    let (data_tmp, mut data_file) = create_temporary_file(output_parent, "data")?;
+    let (parity_tmp, mut parity_file) = create_temporary_file(output_parent, "parity")?;
 
     for stripe in 0..manifest.stripe_count() {
         let mut shards: [Option<Box<[u8; RECORD_LEN]>>; DATA_SHARDS + PARITY_SHARDS] =
@@ -188,18 +256,19 @@ fn recover(input: &Path, output: &Path) -> io::Result<()> {
     }
     drop(data_file);
     drop(parity_file);
+    let (bundle_tmp, mut bundle_file) = create_temporary_file(output_parent, "bundle")?;
     write_bundle(
-        output,
+        &mut bundle_file,
         &manifest_bytes,
-        &data_tmp,
-        &parity_tmp,
+        &data_tmp.path,
+        &parity_tmp.path,
         manifest.total_leaves(),
         manifest.stripe_count(),
     )?;
-    let _ = fs::remove_file(data_tmp);
-    let _ = fs::remove_file(parity_tmp);
+    bundle_file.sync_all()?;
+    drop(bundle_file);
 
-    let mut source = FileSource::new(output, manifest.total_leaves())?;
+    let mut source = FileSource::new(&bundle_tmp.path, manifest.total_leaves())?;
     let mut data_scratch = [0u8; RECORD_LEN];
     let mut expected_parity = [[0u8; RECORD_LEN]; PARITY_SHARDS];
     let mut supplied_parity = [0u8; RECORD_LEN];
@@ -216,6 +285,8 @@ fn recover(input: &Path, output: &Path) -> io::Result<()> {
             format!("recovered bundle failed verification: {error:?}"),
         )
     })?;
+    drop(source);
+    fs::rename(&bundle_tmp.path, &output)?;
     Ok(())
 }
 

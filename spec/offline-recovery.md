@@ -28,6 +28,6 @@ cargo run --release --bin rr001-verify -- recovered.rr001
 
 Recovery fails closed when a stripe has fewer than ten surviving shards, when surviving shards are inconsistent, when a recovered record fails its CRC or identity/sequence checks, or when the resulting bundle does not match both manifest commitment roots.
 
-The command writes temporary files beside the requested output while constructing it and removes them after success. It does not overwrite the input directory. A failed run may leave temporary files; operators must treat the requested output as invalid unless the command reports success and the output passes `rr001-verify`.
+The requested output path must be outside the input directory. The command constructs temporary files beside the output, verifies the completed bundle before publication, then atomically renames the verified bundle to the requested output path. A failed run leaves any pre-existing output unchanged and removes temporary files on a best-effort basis. Operators must treat the requested output as valid only when the command reports success.
 
 The current recovery wrapper uses ordinary host filesystem I/O and may allocate storage for one stripe. The trusted no_std kernel remains responsible for deterministic parsing, reconstruction and verification. A future constrained implementation may provide the same profile through caller-owned buffers.

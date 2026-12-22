@@ -1,0 +1,148 @@
+use std::fs;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+use std::sync::atomic::{AtomicU64, Ordering};
+
+static TEMP_SEQUENCE: AtomicU64 = AtomicU64::new(0);
+
+struct TestDirectory(PathBuf);
+
+impl TestDirectory {
+    fn new() -> Self {
+        let base = std::env::temp_dir();
+        for _ in 0..128 {
+            let sequence = TEMP_SEQUENCE.fetch_add(1, Ordering::Relaxed);
+            let path = base.join(format!(
+                "rr001-recover-cli-{}-{sequence}",
+                std::process::id()
+            ));
+            match fs::create_dir(&path) {
+                Ok(()) => return Self(path),
+                Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,
+                Err(error) => panic!("create test directory {}: {error}", path.display()),
+            }
+        }
+        panic!("could not allocate a unique test directory");
+    }
+
+    fn path(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl Drop for TestDirectory {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+fn fixture(name: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("reports/tier1-fixture-final")
+        .join(name)
+}
+
+fn expected_bundle() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("reports/tier1-fixture-final/expected.rr001")
+}
+
+fn copy_tree(source: &Path, destination: &Path) -> io::Result<()> {
+    fs::create_dir_all(destination)?;
+    for entry in fs::read_dir(source)? {
+        let entry = entry?;
+        let target = destination.join(entry.file_name());
+        let file_type = entry.file_type()?;
+        if file_type.is_dir() {
+            copy_tree(&entry.path(), &target)?;
+        } else if file_type.is_file() {
+            fs::copy(entry.path(), target)?;
+        } else {
+            return Err(io::Error::new(
+                io::ErrorKind::Unsupported,
+                "fixture contains a non-regular file",
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn recover(input: &Path, output: &Path) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_rr001-recover"))
+        .arg(input)
+        .arg(output)
+        .output()
+        .expect("run rr001-recover")
+}
+
+#[test]
+fn rejects_output_inside_input_without_modifying_source() {
+    let temporary = TestDirectory::new();
+    let input = temporary.path().join("input");
+    copy_tree(&fixture("shards-complete"), &input).expect("copy complete fixture");
+    let shard = input.join("data/00000000.bin");
+    let original_shard = fs::read(&shard).expect("read original shard");
+
+    let result = recover(&input, &shard);
+
+    assert!(!result.status.success());
+    assert!(String::from_utf8_lossy(&result.stderr).contains("outside the shard input directory"));
+    assert_eq!(
+        fs::read(&shard).expect("read shard after rejection"),
+        original_shard
+    );
+}
+
+#[test]
+fn failed_recovery_preserves_existing_output_and_cleans_temporary_files() {
+    let temporary = TestDirectory::new();
+    let input = temporary.path().join("input");
+    copy_tree(&fixture("shards-conflicting"), &input).expect("copy conflicting fixture");
+    let output_directory = temporary.path().join("output");
+    fs::create_dir(&output_directory).expect("create output directory");
+    let output = output_directory.join("recovered.rr001");
+    let sentinel = b"keep the old output if recovery fails";
+    fs::write(&output, sentinel).expect("write existing output sentinel");
+
+    let result = recover(&input, &output);
+
+    assert!(
+        !result.status.success(),
+        "conflicting fixture unexpectedly recovered"
+    );
+    assert_eq!(fs::read(&output).expect("read preserved output"), sentinel);
+    let remaining = fs::read_dir(&output_directory)
+        .expect("list output directory")
+        .count();
+    assert_eq!(remaining, 1, "failed recovery left temporary files");
+}
+
+#[test]
+fn successful_recovery_publishes_verified_bundle() {
+    let temporary = TestDirectory::new();
+    let input = temporary.path().join("input");
+    copy_tree(&fixture("shards-damaged"), &input).expect("copy damaged fixture");
+    let output_directory = temporary.path().join("output");
+    fs::create_dir(&output_directory).expect("create output directory");
+    let output = output_directory.join("recovered.rr001");
+    fs::write(&output, b"replace only after successful verification").expect("write old output");
+
+    let result = recover(&input, &output);
+
+    assert!(
+        result.status.success(),
+        "recovery failed: {}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    assert_eq!(
+        fs::read(&output).expect("read recovered bundle"),
+        fs::read(expected_bundle()).expect("read expected bundle")
+    );
+    assert_eq!(
+        fs::read_dir(&output_directory)
+            .expect("list output directory")
+            .count(),
+        1,
+        "successful recovery left temporary files"
+    );
+}
