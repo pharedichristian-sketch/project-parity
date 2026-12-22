@@ -50,7 +50,7 @@ A recovery capsule carries the material needed for offline resurrection:
 
 The capsule must be replicated on independent media. A single copy is not a preservation strategy.
 
-This repository includes a complete generated capsule at `dist/rr001-recovery-capsule.tar.gz`. It contains the current source, specifications, vectors, independent reference implementation, pinned dependency lockfile, vendored Rust dependencies, an offline build script and cryptographic file inventory. Regenerate it after source changes with:
+This repository includes a complete generated capsule at `dist/rr001-recovery-capsule.tar.gz`. It contains the current source, specifications, vectors, independent reference implementation, pinned dependency lockfile, vendored Rust dependencies, an offline build script and cryptographic file inventory. It also carries `samples/project-parity-specs/`, a deterministic RR-001 archive of four public specifications stored as a manifest and deliberately damaged shard set; its trial must recover those document bytes. The sample is unsigned and does not provide signer provenance or a trust anchor. Regenerate the capsule after source changes with:
 
 ```text
 python3 tools/build_capsule.py --output dist/rr001-recovery-capsule.tar.gz
@@ -100,14 +100,14 @@ The optional signature arguments verify the detached ML-DSA-65 signature over th
 
 ## Tier 1 offline resurrection trial
 
-The capsule includes a deterministic two-stripe fixture harness. After extracting the capsule on the target machine, run:
+The capsule includes both a deterministic two-stripe synthetic fixture and the damaged-shard public-spec archive. After extracting the capsule on the target machine, run:
 
 ```text
 python3 tools/verify_capsule.py .
 sh tools/run_tier1_trial.sh --work-dir tier1-artifacts --output tier1-report.json
 ```
 
-The trial performs the full offline build gates, creates a reproducible 20-record archive, removes four shards from each stripe, recovers and verifies a byte-identical bundle, and demonstrates rejection of insufficient shards, conflicting data and a mutated detached signature. It also creates a valid test-only signature over the fixture manifest with a known deterministic key. That key is public and MUST NOT be used for production signing. The report marks Raspberry Pi measurements as `not_run` unless the script is actually run on such hardware; sandbox/host timings are not Pi evidence. The report also states that supplying a public key is not an offline trust or signer-authorization policy.
+The trial performs the full offline build gates, creates a reproducible 20-record synthetic archive for negative and signature tests, and recovers the packaged public-spec archive from surviving shards. It verifies the recovered bundle and compares the extracted specification bytes with their allowlisted sources. The synthetic fixture also demonstrates rejection of insufficient shards, conflicting data and a mutated detached signature. Its valid test-only signature uses a known deterministic key; that key is public and MUST NOT be used for production signing. The public-spec archive is unsigned: successful recovery and commitment verification do not establish who authored or authorized its contents. The report marks Raspberry Pi measurements as `not_run` unless the script is actually run on such hardware; sandbox/host timings are not Pi evidence. The report also states that supplying a public key is not an offline trust or signer-authorization policy.
 
 ## Guarantees and non-guarantees
 
