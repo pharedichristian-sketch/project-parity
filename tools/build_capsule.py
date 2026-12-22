@@ -27,10 +27,13 @@ REQUIRED_PATHS = (
     "rust-toolchain.toml",
     "spec",
     "src",
+    "examples",
     "tests",
     "tools/rr001_reference.py",
     "tools/build_capsule.py",
     "tools/verify_capsule.py",
+    "tools/tier1_resurrection.py",
+    "tools/run_tier1_trial.sh",
     "vectors/rr001_v1.json",
 )
 

@@ -86,10 +86,22 @@ cargo fmt --all -- --check
 cargo clippy --all-targets -- -D warnings
 python3 -m unittest discover -s tests -v
 cargo run --release --bin rr001-verify -- path/to/archive.rr001
+cargo run --release --bin rr001-verify -- path/to/archive.rr001 --signature manifest.cose --public-key signer.pub
 cargo run --release --bin rr001-recover -- shard-directory recovered.rr001
 ```
 
-The Python reference uses only the standard library. `rr001-verify` and `rr001-recover` are thin offline `std` wrappers around the no_std kernel: they never use a network, verify exact bundle structure, preserve the source, and fail closed on malformed or inconsistent content. The Rust library remains the recovery kernel; server restoration tools remain separate consumers to keep the trusted core small.
+The optional signature arguments verify the detached ML-DSA-65 signature over the bundle manifest against the supplied public key. This proves only that the key verifies the signature; it does not establish key identity, authorization, revocation status or trusted time. The Python reference uses only the standard library. `rr001-verify` and `rr001-recover` are thin offline `std` wrappers around the no_std kernel: they never use a network, verify exact bundle structure, preserve the source, and fail closed on malformed or inconsistent content. The Rust library remains the recovery kernel; server restoration tools remain separate consumers to keep the trusted core small.
+
+## Tier 1 offline resurrection trial
+
+The capsule includes a deterministic two-stripe fixture harness. After extracting the capsule on the target machine, run:
+
+```text
+python3 tools/verify_capsule.py .
+sh tools/run_tier1_trial.sh --work-dir tier1-artifacts --output tier1-report.json
+```
+
+The trial performs the full offline build gates, creates a reproducible 20-record archive, removes four shards from each stripe, recovers and verifies a byte-identical bundle, and demonstrates rejection of insufficient shards, conflicting data and a mutated detached signature. It also creates a valid test-only signature over the fixture manifest with a known deterministic key. That key is public and MUST NOT be used for production signing. The report marks Raspberry Pi measurements as `not_run` unless the script is actually run on such hardware; sandbox/host timings are not Pi evidence. The report also states that supplying a public key is not an offline trust or signer-authorization policy.
 
 ## Guarantees and non-guarantees
 
@@ -118,6 +130,8 @@ Each implementation must publish tested RAM, stack, storage, CPU, archive-size a
 - `tools/rr001_reference.py` — independent standard-library reference implementation.
 - `tools/build_capsule.py` — deterministic capsule builder with vendored dependencies.
 - `tools/verify_capsule.py` — offline capsule inventory verifier.
+- `tools/tier1_resurrection.py` — reproducible multi-stripe recovery, signature and failure trial.
+- `examples/tier1_sign_fixture.rs` — public deterministic signer, test fixtures only; never for production.
 - `dist/rr001-recovery-capsule.tar.gz` — generated, hash-inventoried recovery capsule.
 - `tests/` — Rust and Python conformance tests.
 - `vectors/` — language-neutral frozen vectors.

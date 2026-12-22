@@ -1,0 +1,213 @@
+RR-001 QEMU guest trial started: 1970-01-01T01:00:12+01:00
+Kernel: Linux (none) 6.18.65+rpt-rpi-v8 #1 SMP PREEMPT Debian 1:6.18.65-1+rpt1 (2026-11-27) aarch64 GNU/Linux
+Cmdline: rw rdinit=/init root=/dev/mmcblk0p2 rootfstype=ext4 rootdelay=1 rootwait console=ttyAMA1,115200 loglevel=7
+Memory: MemTotal:         938916 kB
+CPUs: 0-3
+Root before retry cleanup: Filesystem      Size  Used Avail Use% Mounted on
+/dev/mmcblk0p2  4.4G  2.6G  1.6G  62% /
+Root before unpack: Filesystem      Size  Used Avail Use% Mounted on
+/dev/mmcblk0p2  4.4G  2.1G  2.1G  50% /
+
+--- toolchain and offline inputs ---
+rustc 1.100.1 (20ddd0171 2026-11-25)
+binary: rustc
+commit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+commit-date: 2026-11-25
+host: aarch64-unknown-linux-gnu
+release: 1.100.1
+LLVM version: 23.1.5
+cargo 1.100.1 (3acc79c0c 2026-11-05)
+Python 3.13.5
+cc (Debian 14.2.0-19) 14.2.0
+dd96d7ae7fe6b2690319344c1b04f6e8ad90b7aeefafa5e92fbc3efdef4f80c5  /opt/parity-trial/rr001-recovery-capsule.tar.gz
+8b32d6652f74870ee2ef4388bc9826acc156dd2e8e39ea42ccfc7d071de0fecb  /opt/parity-trial/rust-1.100.1-aarch64.tar.gz
+
+--- offline runner ---
+
+Runner exit code: 0
+Elapsed wall time (guest clock seconds): 3441
+Root after build: Filesystem      Size  Used Avail Use% Mounted on
+/dev/mmcblk0p2  4.4G  2.8G  1.4G  67% /
+
+Trial status written. Holding PID 1 for host-side report extraction.
+ng hybrid-array v0.4.16
+   Compiling autocfg v1.5.2
+   Compiling cpufeatures v0.3.2
+   Compiling num-traits v0.2.19
+   Compiling crypto-common v0.2.2
+   Compiling cfg-if v1.0.5
+   Compiling digest v0.11.3
+   Compiling keccak v0.2.2
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling sponge-cursor v0.1.0
+   Compiling shake v0.1.0
+   Compiling digest v0.10.7
+   Compiling module-lattice v0.2.7
+   Compiling signature v3.0.0
+   Compiling cpufeatures v0.2.17
+   Compiling sha2 v0.10.9
+   Compiling ml-dsa v0.1.3
+   Compiling rr001 v0.1.0 (/opt/parity-trial/project)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 17m 13s
+     Running unittests src/lib.rs (target/debug/build/rr001/ec7041d110c5e068/out/rr001-ec7041d110c5e068)
+
+running 63 tests
+test archive_verify::tests::rejects_bad_record_before_root_comparison ... ok
+test archive_verify::tests::rejects_data_and_parity_count_mismatches ... ok
+test archive_verify::tests::streaming_source_errors_are_propagated ... ok
+test archive_verify::tests::streaming_verifier_has_a_fixed_bounded_scratch_footprint ... ok
+test archive_verify::tests::streaming_verifier_state_stays_within_fixed_memory_budget ... ok
+test archive_verify::tests::rejects_wrong_manifest_root ... ok
+test crc32c::tests::empty_input_is_zero ... ok
+test crc32c::tests::standard_check_value ... ok
+test manifest::tests::constructor_rejects_invalid_record_counts ... ok
+test manifest::tests::frozen_manifest_header_parses_and_round_trips ... ok
+test manifest::tests::manifest_domain_is_exactly_sixteen_bytes ... ok
+test manifest::tests::parser_handles_every_single_bit_manifest_mutation_without_panicking ... ok
+test manifest::tests::parser_rejects_bad_length_domain_version_and_profile ... ok
+test manifest::tests::parser_rejects_invalid_profile_parameters_and_counts ... ok
+test manifest::tests::sequence_number_space_bounds_archive_size ... ok
+test merkle::tests::leaf_hash_matches_frozen_vector ... ok
+test merkle::tests::rejects_empty_tree_and_bad_indices ... ok
+test merkle::tests::rejects_missing_and_extra_proof_siblings ... ok
+test merkle::tests::rejects_payload_over_capacity ... ok
+test archive_verify::tests::rejects_parity_that_does_not_match_data ... ok
+test merkle::tests::streaming_accumulator_rejects_count_overflow_and_empty_root ... ok
+test merkle::tests::ten_leaf_root_matches_frozen_vector ... ok
+test merkle::tests::verifies_first_and_last_inclusion_proofs_with_odd_duplication ... ok
+test parity_commitment::tests::parity_leaf_and_single_stripe_root_match_frozen_vector ... ok
+test merkle::tests::streaming_accumulator_matches_in_place_roots_for_odd_and_even_sizes ... ok
+test parity_commitment::tests::parity_tree_odd_width_proofs_verify ... ok
+test parity_commitment::tests::rejects_invalid_parity_index_and_proof_shapes ... ok
+test parity_commitment::tests::parity_shard_commitments_match_frozen_vectors ... ok
+test parity_commitment::tests::streaming_parity_accumulator_rejects_overflow_and_empty_root ... ok
+test parity_commitment::tests::stripe_commitment_matches_frozen_vector ... ok
+test record::tests::empty_payload_is_valid ... ok
+test record::tests::maximum_payload_is_valid ... ok
+test record::tests::rejects_crc_mismatch ... ok
+test record::tests::rejects_encoded_payload_length_over_capacity ... ok
+test archive_verify::tests::verifies_complete_frozen_archive ... ok
+test record::tests::rejects_nonzero_padding_even_with_recomputed_crc ... ok
+test record::tests::rejects_oversized_payload ... ok
+test record::tests::rejects_wrong_archive_and_sequence ... ok
+test record::tests::rejects_wrong_length ... ok
+test record::tests::round_trip_and_exact_size ... ok
+test parity_commitment::tests::streaming_parity_accumulator_matches_in_place_roots ... ok
+test reed_solomon::tests::cauchy_matrix_matches_frozen_vector ... ok
+test archive_verify::tests::streaming_source_verifier_matches_slice_verifier ... ok
+test reed_solomon::tests::parity_shard_hashes_match_frozen_vector ... ok
+test reed_solomon::tests::rejects_fewer_than_ten_shards ... ok
+test reed_solomon::tests::rejects_inconsistent_surviving_parity ... ok
+test reed_solomon::tests::rejects_out_of_range_matrix_indices ... ok
+test signature_envelope::tests::cose_key_thumbprint_matches_independent_frozen_vectors ... ok
+test signature_envelope::tests::exact_envelope_encodes_and_parses_without_copying_payload ... ok
+test signature_envelope::tests::parser_rejects_each_single_bit_mutation_of_structural_bytes ... ok
+test signature_envelope::tests::parser_rejects_wrong_envelope_lengths ... ok
+test signature_envelope::tests::parser_treats_key_id_and_signature_as_opaque_values ... ok
+test reed_solomon::tests::every_erasure_pattern_up_to_four_has_an_invertible_decode_matrix ... ok
+test reed_solomon::tests::reconstructs_data_with_four_erasures ... ok
+test signature_verify::tests::rejects_invalid_manifest_header_before_signature_work ... ok
+test record::tests::rejects_every_single_bit_mutation_of_a_valid_record ... ok
+test signature_verify::tests::rejects_malformed_signature_encoding ... ok
+test signature_verify::tests::rejects_public_key_that_does_not_match_protected_key_id ... ok
+test signature_verify::tests::rejects_manifest_changed_after_signing ... ok
+test signature_verify::tests::rejects_repeated_hint_indices ... ok
+test signature_verify::tests::rejects_wrong_public_key_length ... ok
+test signature_verify::tests::rejects_signature_mutation ... ok
+test signature_verify::tests::verifies_valid_detached_manifest_signature ... ok
+
+test result: ok. 63 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.10s
+
+     Running unittests src/bin/rr001-recover.rs (target/debug/build/rr001/f0e71d9c897211e3/out/rr001_recover-f0e71d9c897211e3)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/bin/rr001-verify.rs (target/debug/build/rr001/1c6140828ea7dcf4/out/rr001_verify-1c6140828ea7dcf4)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests examples/tier1_sign_fixture.rs (target/debug/build/rr001/ea7d8f8829a8924f/out/tier1_sign_fixture-ea7d8f8829a8924f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+    Checking typenum v1.20.1
+    Checking cmov v0.5.4
+    Checking zeroize v1.9.2
+    Checking ctutils v0.4.9
+    Checking hybrid-array v0.4.16
+    Checking libc v0.2.192
+    Checking generic-array v0.14.7
+    Checking crypto-common v0.2.2
+    Checking cfg-if v1.0.5
+    Checking digest v0.11.3
+    Checking cpufeatures v0.3.2
+    Checking keccak v0.2.2
+    Checking num-traits v0.2.19
+    Checking crypto-common v0.1.7
+    Checking block-buffer v0.10.4
+    Checking sponge-cursor v0.1.0
+    Checking shake v0.1.0
+    Checking digest v0.10.7
+    Checking module-lattice v0.2.7
+    Checking signature v3.0.0
+    Checking cpufeatures v0.2.17
+    Checking sha2 v0.10.9
+    Checking ml-dsa v0.1.3
+    Checking rr001 v0.1.0 (/opt/parity-trial/project)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8m 41s
+   Compiling typenum v1.20.1
+   Compiling libc v0.2.192
+   Compiling cmov v0.5.4
+   Compiling zeroize v1.9.2
+   Compiling ctutils v0.4.9
+   Compiling version_check v0.9.5
+   Compiling generic-array v0.14.7
+   Compiling hybrid-array v0.4.16
+   Compiling cpufeatures v0.3.2
+   Compiling autocfg v1.5.2
+   Compiling num-traits v0.2.19
+   Compiling crypto-common v0.2.2
+   Compiling cfg-if v1.0.5
+   Compiling digest v0.11.3
+   Compiling keccak v0.2.2
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling sponge-cursor v0.1.0
+   Compiling shake v0.1.0
+   Compiling digest v0.10.7
+   Compiling module-lattice v0.2.7
+   Compiling signature v3.0.0
+   Compiling cpufeatures v0.2.17
+   Compiling sha2 v0.10.9
+   Compiling ml-dsa v0.1.3
+   Compiling rr001 v0.1.0 (/opt/parity-trial/project)
+    Finished `release` profile [optimized] target(s) in 18m 55s
+test_all_1001_ten_shard_subsets_recover (test_reference.ReferenceImplementationTests.test_all_1001_ten_shard_subsets_recover) ... ok
+test_complete_language_neutral_vector_set (test_reference.ReferenceImplementationTests.test_complete_language_neutral_vector_set) ... ok
+test_crc32c_standard_check_value (test_reference.ReferenceImplementationTests.test_crc32c_standard_check_value) ... ok
+test_field_inverse_identity (test_reference.ReferenceImplementationTests.test_field_inverse_identity) ... ok
+test_independent_decoder_recovers_four_erasures (test_reference.ReferenceImplementationTests.test_independent_decoder_recovers_four_erasures) ... ok
+test_independent_decoder_rejects_inconsistent_and_insufficient_shards (test_reference.ReferenceImplementationTests.test_independent_decoder_rejects_inconsistent_and_insufficient_shards) ... ok
+test_record_bounds_are_enforced (test_reference.ReferenceImplementationTests.test_record_bounds_are_enforced) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 235.033s
+
+OK
+RR-001 capsule build and verification succeeded.
+{
+  "report": "/opt/parity-trial/project/reports/tier1-qemu-report.json",
+  "fixture_sha256": "88d1eefe51e8bc0133bc5f0417fc0f63a984c86e23eecdd579ae6c8eb00111bd",
+  "byte_identical_recovery": true,
+  "insufficient_shards_rejected": true,
+  "conflicting_shard_rejected": true,
+  "raspberry_pi_trial": "not_run"
+}
+QEMU report annotated: /opt/parity-trial/project/reports/tier1-qemu-report.json
