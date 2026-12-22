@@ -35,6 +35,54 @@ jobs:
       - name: Cross-compile no_std library for embedded ARM
         run: cargo +1.100.1 check --lib --target thumbv7em-none-eabihf
 
+  capsule-tier1:
+    name: Offline capsule and host Tier 1 trial
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install pinned Rust toolchain
+        run: rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify checked-in recovery capsule
+        run: |
+          sha256sum -c dist/rr001-recovery-capsule.tar.gz.sha256
+          mkdir -p "$RUNNER_TEMP/committed-capsule"
+          tar -xzf dist/rr001-recovery-capsule.tar.gz -C "$RUNNER_TEMP/committed-capsule"
+          python3 tools/verify_capsule.py "$RUNNER_TEMP/committed-capsule"
+
+      - name: Rebuild capsule twice and verify reproducibility
+        run: |
+          python3 tools/build_capsule.py --output "$RUNNER_TEMP/capsule-a.tar.gz"
+          python3 tools/build_capsule.py --output "$RUNNER_TEMP/capsule-b.tar.gz"
+          cmp "$RUNNER_TEMP/capsule-a.tar.gz" "$RUNNER_TEMP/capsule-b.tar.gz"
+          cmp "$RUNNER_TEMP/capsule-a.tar.gz" dist/rr001-recovery-capsule.tar.gz
+
+      - name: Run capsule offline build and host Tier 1 trial
+        run: |
+          mkdir -p "$RUNNER_TEMP/capsule"
+          tar -xzf "$RUNNER_TEMP/capsule-a.tar.gz" -C "$RUNNER_TEMP/capsule"
+          cd "$RUNNER_TEMP/capsule"
+          RR001_GIT_COMMIT="$GITHUB_SHA" \
+            RR001_CAPSULE_SHA256="$(sha256sum "$RUNNER_TEMP/capsule-a.tar.gz" | cut -d ' ' -f1)" \
+            sh tools/run_tier1_trial.sh \
+            --work-dir "$RUNNER_TEMP/tier1-artifacts" \
+            --output "$RUNNER_TEMP/tier1-report.json"
+
+      - name: Upload host trial report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rr001-tier1-host-report
+          path: ${{ runner.temp }}/tier1-report.json
+          if-no-files-found: ignore
+
   python-reference:
     name: Independent Python reference vectors
     runs-on: ubuntu-latest

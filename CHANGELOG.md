@@ -5,7 +5,9 @@ All notable project changes are recorded here.
 ## Unreleased
 
 - Made the capsule's PQC contents explicit: `RR001-COSE-MLDSA65-1`, ML-DSA-65 verification, COSE key thumbprints, signature fixtures and vendored `ml-dsa` 0.1.3 source. Recorded that key generation, private-key custody and production assurance are not included.
-- Added a complete generated `dist/rr001-recovery-capsule.tar.gz` containing the current kernel, specifications, vectors, independent reference implementation, vendored Rust dependencies, an offline build script and hashes for 1,000 included files.
+- Made capsule archives byte-reproducible by normalizing gzip metadata, including the `tools` package marker and excluding Python bytecode caches; regenerated the checked-in capsule and checksum.
+- Added CI coverage for the committed capsule inventory, reproducible capsule rebuilding, and the offline host Tier 1 recovery/signature trial. Uploaded trial reports include the exact Git commit and capsule hash; this remains host evidence, not a Raspberry Pi measurement.
+- Added a complete generated `dist/rr001-recovery-capsule.tar.gz` containing the current kernel, specifications, vectors, independent reference implementation, vendored Rust dependencies, an offline build script and hashes for 1,004 included files.
 - Added `tools/build_capsule.py` and `tools/verify_capsule.py`. The extracted capsule's offline build was executed successfully with Rust tests, Clippy, release binaries and Python reference tests.
 - Added `rr001-recover`, a non-destructive offline wrapper that reconstructs missing shard files when at least ten of fourteen stripe shards survive, regenerates parity, writes a new bundle and verifies it before reporting success.
 - Added `spec/offline-recovery.md` with the shard-directory layout and fail-closed recovery rules.

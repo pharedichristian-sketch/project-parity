@@ -238,6 +238,10 @@ def main() -> int:
     machine_report = {
         "format": "RR-001-TIER1-TRIAL-REPORT-V1",
         "trial_scope": "offline host simulation; not Raspberry Pi hardware evidence",
+        "provenance": {
+            "git_commit": os.environ.get("RR001_GIT_COMMIT"),
+            "capsule_sha256": os.environ.get("RR001_CAPSULE_SHA256"),
+        },
         "host": {
             "system": platform.system(),
             "release": platform.release(),

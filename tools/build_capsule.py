@@ -10,6 +10,7 @@ cryptographic inventory of every included file.
 from __future__ import annotations
 
 import argparse
+import gzip
 import hashlib
 import json
 import shutil
@@ -29,6 +30,7 @@ REQUIRED_PATHS = (
     "src",
     "examples",
     "tests",
+    "tools/__init__.py",
     "tools/rr001_reference.py",
     "tools/build_capsule.py",
     "tools/verify_capsule.py",
@@ -67,7 +69,11 @@ def copy_required(root: Path, stage: Path) -> None:
             raise SystemExit(f"required capsule input is missing: {relative}")
         destination = stage / relative
         if source.is_dir():
-            shutil.copytree(source, destination)
+            shutil.copytree(
+                source,
+                destination,
+                ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
+            )
         else:
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, destination)
@@ -117,20 +123,24 @@ def write_inventory(stage: Path) -> None:
 
 def reproducible_tar(stage: Path, output: Path) -> None:
     output.parent.mkdir(parents=True, exist_ok=True)
-    with tarfile.open(output, "w:gz", compresslevel=9) as archive:
-        for path in sorted(stage.rglob("*")):
-            relative = path.relative_to(stage).as_posix()
-            info = archive.gettarinfo(str(path), arcname=relative)
-            info.mtime = 0
-            info.uid = 0
-            info.gid = 0
-            info.uname = "root"
-            info.gname = "root"
-            if path.is_file():
-                with path.open("rb") as handle:
-                    archive.addfile(info, handle)
-            else:
-                archive.addfile(info)
+    with output.open("wb") as raw_output:
+        with gzip.GzipFile(
+            filename="", mode="wb", compresslevel=9, fileobj=raw_output, mtime=0
+        ) as compressed_output:
+            with tarfile.open(fileobj=compressed_output, mode="w") as archive:
+                for path in sorted(stage.rglob("*")):
+                    relative = path.relative_to(stage).as_posix()
+                    info = archive.gettarinfo(str(path), arcname=relative)
+                    info.mtime = 0
+                    info.uid = 0
+                    info.gid = 0
+                    info.uname = "root"
+                    info.gname = "root"
+                    if path.is_file():
+                        with path.open("rb") as handle:
+                            archive.addfile(info, handle)
+                    else:
+                        archive.addfile(info)
 
 
 def main() -> None:
