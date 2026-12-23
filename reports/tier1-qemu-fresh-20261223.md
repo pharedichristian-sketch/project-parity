@@ -4,7 +4,7 @@
 
 ## Trial inputs
 
-The guest used the official Raspberry Pi OS Lite 64-bit image dated 2026-12-22. The decompressed image SHA-256 was verified as `eeb76a2bec3d755afe14cca833dded457e31dbdc5048bfbef50d8d855d7c5d86`. QEMU 8.2.2 emulated a `raspi3b` using TCG, four vCPUs, 1 GiB RAM, and no network interface. The staged recovery capsule hash was `e60877fd7dddddbba4bfd4b97f44fbbae16177f36416f87a7dfc89ff0b4e321b`.
+The guest used the official Raspberry Pi OS Lite 64-bit image dated 2026-12-22. The decompressed image SHA-256 was verified as `eeb76a2bec3d755afe14cca833dded457e31dbdc5048bfbef50d8d855d7c5d86`. QEMU 8.2.2 emulated a `raspi3b` using TCG, four vCPUs, 1 GiB RAM, and no network interface. The staged recovery capsule hash was `e60877fd7dddddbba4bfd4b97f44fbbae16177f36416f87a7dfc89ff0b4e321b`. The trial report did not capture a Git source commit.
 
 The guest runner was `/opt/parity-trial/run_guest_trial.sh`. It first verifies and extracts a pinned Rust 1.100.1 AArch64 toolchain, then extracts the capsule, verifies its inventory, and runs `tools/run_tier1_trial.sh`. The expected guest report is `/opt/parity-trial/tier1-qemu-report.json`.
 
@@ -23,4 +23,4 @@ These artifacts indicate the guest was still at the toolchain extraction stage w
 3. Confirm the `raspi3b` serial-console mapping and make boot/progress markers visible to the host.
 4. Run the complete guest trial and preserve its JSON report only after a clean guest shutdown. Do not reuse the timed-out image as a pass artifact.
 
-The current PR capsule was rebuilt after this attempt to include a test-only transcript oracle; its SHA-256 is `0e73558cb40db7607cba09befc65e9e12094fb34e459250203d9bfdffba086f4`. No physical Raspberry Pi test was performed.
+The capsule built after this attempt for a later transcript-oracle change had SHA-256 `0e73558cb40db7607cba09befc65e9e12094fb34e459250203d9bfdffba086f4`. That is a historical post-attempt capsule, not the capsule used in the failed run or the current PR capsule. The current PR capsule SHA-256 is `70e7f3cf8aaca3800aceaeb5c6118f457ffc3e010bade5f312e3359b3050f45f`; no QEMU trial has tested it. No physical Raspberry Pi test was performed.
