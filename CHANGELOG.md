@@ -4,9 +4,13 @@ All notable project changes are recorded here.
 
 ## Unreleased
 
+- Added a reusable raw-message ML-DSA-65 verification API and `rr001-mldsa-verify` CLI with explicit FIPS 204 context handling; the existing detached COSE profile remains unchanged.
+- Added versioned `RR001-TRUST-EVIDENCE-JSON-V1` and `RR001-CHECKPOINT-JSON-V1` reference sidecar evaluators with exact domain-separated signed messages, independent out-of-band anchors, strict JSON/profile parsing, and explicit `valid`/`invalid`/`unknown` outcomes.
+- Added manifest profile/count validation and operator-pinned checkpoint comparison. The checkpoint result is relative only to the supplied accepted head; local state is not anti-rollback storage, and global freshness/equivocation are not claimed.
+- Added raw verification, trust-policy and checkpoint regression tests; the capsule now includes both evaluators and builds the verifier offline. CI's standard-library suite executes these tests.
 - Added source-pinned NIST ACVP FIPS 204 and C2SP Wycheproof ML-DSA-65 verification corpora with SHA-256 provenance; Rust runs the selected 15 ACVP pure/external and all 210 Wycheproof cases.
 - Added a CI-only cross-check of the same verification vectors using PyCA `cryptography` 51.0.1, with exact-version, transitive dependency, and wheel-hash locks; no third-party crypto dependency is added to runtime recovery.
-- Specified conservative offline trust-anchor bootstrap and explicit `valid`/`invalid`/`unknown` outcomes. RR-001 v1 is explicitly history/integrity-only, with freshness, rollback, and equivocation `unknown` absent independent checkpoint evidence; no production trust evaluator is claimed.
+- Specified conservative offline trust-anchor bootstrap and explicit `valid`/`invalid`/`unknown` outcomes. RR-001 v1 remains history/integrity-only, with freshness, rollback, and equivocation `unknown` absent separately accepted checkpoint evidence; production trust assurance is not claimed.
 - Hardened capsule verification against malformed/duplicate-key manifests, traversal and non-portable paths, symlinks, special files, unlisted files/directories, and size/hash mismatches; added regression tests and safe-source checks in the builder.
 - Pinned GitHub Actions to immutable commit SHAs and applied `--locked` to Cargo dependency-resolving CI, documentation, and capsule-vendoring commands.
 - Added exact-pinned `serde_json` as a test-only dependency to execute the frozen cryptographic JSON corpora; regenerated the lockfile and recovery capsule after validation.

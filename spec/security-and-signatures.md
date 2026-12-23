@@ -60,7 +60,7 @@ The envelope is a tagged, detached COSE_Sign1 object with a deterministic CBOR p
 
 A detached signature is preferred so the 140-byte manifest format remains stable and multiple signature algorithms can be added without changing archive data format. The envelope carries a key identifier and signature but does not embed or authenticate the public key.
 
-A public key supplied by an archive or envelope is not self-authenticating. It does not establish that the key belongs to a claimed person or organization. The conservative offline bootstrap and separate `valid`/`invalid`/`unknown` trust outcomes are documented in [`trust-evidence.md`](trust-evidence.md). That document does not freeze a bundle encoding or claim an implemented trust evaluator. RR-001 v1 has no monotonic generation or trusted checkpoint and therefore does not claim freshness; see [`freshness-policy.md`](freshness-policy.md).
+A public key supplied by an archive or envelope is not self-authenticating. It does not establish that the key belongs to a claimed person or organization. Conservative offline bootstrap and separate `valid`/`invalid`/`unknown` outcomes are documented in [`trust-evidence.md`](trust-evidence.md). The additive `RR001-TRUST-EVIDENCE-JSON-V1` reference profile checks a narrow authorization, revocation-status, and timestamp evidence set against independently supplied anchors; it does not provide a general identity, delegation, key lifecycle, or production trust system. RR-001 v1 has no monotonic generation or trusted checkpoint and therefore does not claim freshness; see [`freshness-policy.md`](freshness-policy.md). The separate checkpoint profile is only a comparison relative to an operator-pinned accepted head.
 
 ## 6. ML-KEM is conditional, not part of signing
 
@@ -82,8 +82,8 @@ The signature profile must not claim a stronger end-to-end security level than t
 
 Before authenticated provenance or production crypto use, the project must:
 
-1. Freeze and implement the offline trust-bundle encoding, independent trust-anchor bootstrap, and verifier policy.
-2. Define and implement key authorization, rotation, compromise, revocation, trusted-time, checkpoint, rollback, and equivocation decisions.
+1. Independently review the implemented offline evidence encodings and decision logic; define identity canonicalization, general delegation, anchor distribution/lifecycle, and operational verifier policy.
+2. Define and implement production key rotation, compromise handling, trusted-time and revocation authority lifecycle, rollback-resistant checkpoint storage, and robust fork/equivocation handling.
 3. Select and review the eventual ML-DSA-65 production provider; assess target-specific timing and memory behavior.
 4. Define secure key generation, entropy, custody, backup, rotation, and destruction.
 5. Commission an independent cryptographic implementation review.
@@ -93,7 +93,7 @@ Source-pinned NIST ACVP and C2SP Wycheproof ML-DSA-65 verification vectors are n
 
 ## 9. Current reference implementation boundary
 
-The repository includes an allocation-free, `no_std` ML-DSA-65 verification path using RustCrypto `ml-dsa` version 0.1.3. It verifies the exact detached COSE `Signature1` structure defined in `signature-envelope.md`, including the empty ML-DSA context parameter, exact protected-header bytes and RFC 9679 key thumbprint.
+The repository includes an allocation-free, `no_std` ML-DSA-65 verification path using RustCrypto `ml-dsa` version 0.1.3. It verifies the exact detached COSE `Signature1` structure defined in `signature-envelope.md`, including the empty ML-DSA context parameter, exact protected-header bytes and RFC 9679 key thumbprint. A separate raw-message verification entry point and thin offline CLI accept an explicit ML-DSA context for the versioned trust/checkpoint evidence messages; they do not change or relax the COSE profile.
 
 The upstream RustCrypto crate explicitly states that it has never been independently audited. Project Parity uses it as a reference implementation for protocol development and interoperability testing only. It is not approved as a production cryptographic provider. The repository does not claim FIPS 140 validation, independent cryptographic audit, hardware key custody or production signing capability.
 

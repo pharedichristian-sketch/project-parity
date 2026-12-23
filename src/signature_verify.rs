@@ -23,14 +23,66 @@ pub enum ManifestSignatureError {
     ManifestHeader(ManifestError),
     /// The supplied COSE envelope is structurally invalid.
     Envelope(SignatureEnvelopeError),
-    /// The public key is not exactly 1,952 bytes.
+    /// The supplied public key is not exactly 1,952 bytes.
     InvalidPublicKeyLength,
+    /// The supplied public key has the right length but an invalid encoding.
+    InvalidPublicKeyEncoding,
     /// The envelope key identifier does not match the supplied public key.
     KeyIdentifierMismatch,
     /// The signature bytes are not a valid ML-DSA-65 signature encoding.
     InvalidSignatureEncoding,
     /// The ML-DSA-65 signature does not verify for this manifest.
     SignatureInvalid,
+}
+
+/// Failure while verifying a raw, domain-separated ML-DSA-65 message.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Mldsa65VerifyError {
+    /// The supplied public key is not exactly 1,952 bytes.
+    InvalidPublicKeyLength,
+    /// The public key has the correct length but an invalid encoding.
+    InvalidPublicKeyEncoding,
+    /// The ML-DSA context exceeds the FIPS 204 maximum of 255 bytes.
+    InvalidContextLength,
+    /// The supplied signature is not exactly 3,309 bytes.
+    InvalidSignatureLength,
+    /// The signature bytes are not a valid ML-DSA-65 encoding.
+    InvalidSignatureEncoding,
+    /// The signature does not verify for this message and context.
+    SignatureInvalid,
+}
+
+/// Verify a raw ML-DSA-65 message with an explicit FIPS 204 context.
+///
+/// This low-level primitive does not define a signed-message format or establish
+/// signer identity, authorization, trusted time, or production suitability.
+/// Higher-level protocols MUST supply fixed, versioned domain-separation
+/// contexts and canonical message encodings.
+pub fn verify_mldsa65_message(
+    public_key_bytes: &[u8],
+    message: &[u8],
+    context: &[u8],
+    signature_bytes: &[u8],
+) -> Result<(), Mldsa65VerifyError> {
+    if public_key_bytes.len() != ML_DSA_65_PUBLIC_KEY_LEN {
+        return Err(Mldsa65VerifyError::InvalidPublicKeyLength);
+    }
+    if context.len() > 255 {
+        return Err(Mldsa65VerifyError::InvalidContextLength);
+    }
+    if signature_bytes.len() != crate::signature_envelope::ML_DSA_65_SIGNATURE_LEN {
+        return Err(Mldsa65VerifyError::InvalidSignatureLength);
+    }
+
+    let verifying_key = VerifyingKey::<MlDsa65>::new_from_slice(public_key_bytes)
+        .map_err(|_| Mldsa65VerifyError::InvalidPublicKeyEncoding)?;
+    let signature = Signature::<MlDsa65>::try_from(signature_bytes)
+        .map_err(|_| Mldsa65VerifyError::InvalidSignatureEncoding)?;
+    if verifying_key.verify_with_context(message, context, &signature) {
+        Ok(())
+    } else {
+        Err(Mldsa65VerifyError::SignatureInvalid)
+    }
 }
 
 /// Verify an RR-001 v1 detached ML-DSA-65 signature.
@@ -64,17 +116,25 @@ pub fn verify_manifest_signature(
         return Err(ManifestSignatureError::KeyIdentifierMismatch);
     }
 
-    let verifying_key = VerifyingKey::<MlDsa65>::new_from_slice(public_key_bytes)
-        .map_err(|_| ManifestSignatureError::InvalidPublicKeyLength)?;
-    let signature = Signature::<MlDsa65>::try_from(envelope.signature().as_slice())
-        .map_err(|_| ManifestSignatureError::InvalidSignatureEncoding)?;
-
     let sig_structure = build_cose_sig_structure(manifest, envelope);
-    if verifying_key.verify_with_context(&sig_structure, &[], &signature) {
-        Ok(())
-    } else {
-        Err(ManifestSignatureError::SignatureInvalid)
-    }
+    verify_mldsa65_message(public_key_bytes, &sig_structure, &[], envelope.signature()).map_err(
+        |error| match error {
+            Mldsa65VerifyError::InvalidPublicKeyLength => {
+                ManifestSignatureError::InvalidPublicKeyLength
+            }
+            Mldsa65VerifyError::InvalidPublicKeyEncoding => {
+                ManifestSignatureError::InvalidPublicKeyEncoding
+            }
+            Mldsa65VerifyError::InvalidContextLength => ManifestSignatureError::SignatureInvalid,
+            Mldsa65VerifyError::InvalidSignatureLength => {
+                ManifestSignatureError::Envelope(SignatureEnvelopeError::InvalidSignatureLength)
+            }
+            Mldsa65VerifyError::InvalidSignatureEncoding => {
+                ManifestSignatureError::InvalidSignatureEncoding
+            }
+            Mldsa65VerifyError::SignatureInvalid => ManifestSignatureError::SignatureInvalid,
+        },
+    )
 }
 
 fn build_cose_sig_structure(
@@ -109,7 +169,10 @@ mod tests {
 
     use sha2::{Digest, Sha256};
 
-    use super::{ManifestSignatureError, build_cose_sig_structure, verify_manifest_signature};
+    use super::{
+        ManifestSignatureError, Mldsa65VerifyError, build_cose_sig_structure,
+        verify_manifest_signature, verify_mldsa65_message,
+    };
 
     fn signed_fixture() -> ([u8; 140], [u8; ML_DSA_65_PUBLIC_KEY_LEN], [u8; 3_408]) {
         let signing_key = SigningKey::<MlDsa65>::from_seed(&Seed::default());
@@ -169,6 +232,63 @@ mod tests {
         assert_eq!(
             verify_manifest_signature(&manifest, &envelope, &public_key),
             Ok(())
+        );
+    }
+
+    #[test]
+    fn raw_verifier_accepts_exact_message_and_context() {
+        let (manifest, public_key, envelope) = signed_fixture();
+        let parsed = parse_signature_envelope(&envelope).unwrap();
+        let message = build_cose_sig_structure(&manifest, parsed);
+        assert_eq!(
+            verify_mldsa65_message(&public_key, &message, &[], parsed.signature()),
+            Ok(())
+        );
+        assert_eq!(
+            verify_mldsa65_message(&public_key, &message, b"wrong-context", parsed.signature()),
+            Err(Mldsa65VerifyError::SignatureInvalid)
+        );
+    }
+
+    #[test]
+    fn raw_verifier_accepts_context_bound_signature() {
+        let signing_key = SigningKey::<MlDsa65>::from_seed(&Seed::default());
+        let public_key = signing_key.verifying_key().encode();
+        let message = b"exact domain-separated trust statement";
+        let context = b"RR001-AUTH-V1";
+        // ML-DSA.Sign frames M' as 0x00 || len(ctx) || ctx || M. This test-only
+        // fixture uses the crate's exposed internal routine because Signer only
+        // implements the empty-context COSE case.
+        let mut framed_message = [0u8; 256];
+        let context_prefix = [0, context.len() as u8];
+        framed_message[..2].copy_from_slice(&context_prefix);
+        framed_message[2..2 + context.len()].copy_from_slice(context);
+        let message_offset = 2 + context.len();
+        framed_message[message_offset..message_offset + message.len()].copy_from_slice(message);
+        let framed_len = message_offset + message.len();
+        let signature = signing_key
+            .expanded_key()
+            .sign_internal(&[&framed_message[..framed_len]], &Seed::default())
+            .encode();
+        assert_eq!(
+            verify_mldsa65_message(public_key.as_ref(), message, context, signature.as_ref()),
+            Ok(())
+        );
+    }
+
+    #[test]
+    fn raw_verifier_rejects_oversized_context_and_nonmatching_key() {
+        let (manifest, mut public_key, envelope) = signed_fixture();
+        let parsed = parse_signature_envelope(&envelope).unwrap();
+        let message = build_cose_sig_structure(&manifest, parsed);
+        assert_eq!(
+            verify_mldsa65_message(&public_key, &message, &[0; 256], parsed.signature()),
+            Err(Mldsa65VerifyError::InvalidContextLength)
+        );
+        public_key.fill(0xff);
+        assert_eq!(
+            verify_mldsa65_message(&public_key, &message, &[], parsed.signature()),
+            Err(Mldsa65VerifyError::SignatureInvalid)
         );
     }
 

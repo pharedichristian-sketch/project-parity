@@ -84,7 +84,7 @@ jobs:
           if-no-files-found: ignore
 
   python-reference:
-    name: Standard-library reference and capsule tests
+    name: Standard-library reference, trust and capsule tests
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -95,7 +95,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Run independent reference and capsule regression tests offline
+      - name: Run reference, trust/checkpoint and capsule regression tests offline
         run: python -m unittest discover -s tests -v
 
   mldsa-independent:

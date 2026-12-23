@@ -45,6 +45,8 @@ REQUIRED_PATHS = (
     "tools/verify_capsule.py",
     "tools/verify_mldsa_vectors_pyca.py",
     "tools/requirements-crypto-tests.txt",
+    "tools/evaluate_trust_bundle.py",
+    "tools/evaluate_checkpoint.py",
     "tools/tier1_resurrection.py",
     "tools/run_tier1_trial.sh",
     "vectors",
@@ -59,7 +61,7 @@ cd "$ROOT"
 cargo test --offline --locked --all-targets
 cargo fmt --all -- --check
 cargo clippy --offline --locked --all-targets -- -D warnings
-cargo build --offline --locked --release --bin rr001-verify --bin rr001-recover
+cargo build --offline --locked --release --bin rr001-verify --bin rr001-recover --bin rr001-mldsa-verify
 python3 -m unittest discover -s tests -v
 printf '%s\\n' 'RR-001 capsule build and verification succeeded.'
 """

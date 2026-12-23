@@ -1,6 +1,6 @@
 # RR-001 trust evidence and long-term signer authority
 
-**Status:** Conservative offline trust policy. It specifies evidence and decision semantics, not a frozen bundle encoding or a production trust implementation.
+**Status:** Conservative offline trust policy. An additive, versioned reference encoding and evaluator are specified in [`trust-evidence-profile.md`](trust-evidence-profile.md); they do not make the trust system production-ready.
 
 **Depends on:** `security-and-signatures.md`, `signature-envelope.md`, and `freshness-policy.md`.
 
@@ -54,7 +54,7 @@ A portable evidence set should preserve enough material for a later verifier to 
 - An independent timestamp token over an explicitly identified envelope or manifest digest, if trusted-time claims are required.
 - The trust policy version, anchor fingerprints, issuer material, status evidence, and any externally preserved checkpoint or transparency evidence used in the decision.
 
-Private signing keys MUST NOT be embedded in an archive or portable trust evidence. No binary or JSON bundle encoding, signer identity namespace, timestamp token profile, revocation format, or transparency format is frozen by this document. The contents above are logical requirements for future encoding work, not a claim that a conforming trust-bundle implementation exists.
+Private signing keys MUST NOT be embedded in an archive or portable trust evidence. The separate `RR001-TRUST-EVIDENCE-JSON-V1` reference profile freezes a narrow JSON transport, signed authorization/revocation/timestamp messages, and evaluator result semantics. It deliberately does not define human-identity canonicalization, general delegation, key issuance, anchor distribution, transparency, or a deployable operational trust service. See [`trust-evidence-profile.md`](trust-evidence-profile.md) for exact bytes and limits.
 
 ## 5. Required result vocabulary
 
@@ -76,7 +76,7 @@ An implementation MUST NOT turn `unknown` into `valid`. If a required dimension 
 
 ## 6. RR-001 v1 default outcomes
 
-The detached signature profile defines only signature mathematics. The optional command that verifies against a supplied public key does not implement anchor bootstrap, signer identity, authorization scope, historical revocation, trusted time, or freshness.
+The detached signature profile defines only signature mathematics. Its optional command that verifies against a supplied public key does not implement anchor bootstrap, signer identity, authorization scope, historical revocation, trusted time, or freshness. The separate reference evaluator can check the specific evidence described by `RR001-TRUST-EVIDENCE-JSON-V1` when the operator independently supplies the three trust anchors. It is not an archive-integrity verifier; run `rr001-verify` separately.
 
 Unless independent evidence is supplied and evaluated under an explicit policy, a verifier should report:
 
@@ -124,4 +124,4 @@ A future timestamp profile must define the digest, trust chain, time scale, toke
 
 ## 9. Decisions still required before a deployable trust profile
 
-Before declaring authenticated provenance production-ready, the project must freeze and independently test the bundle encoding, identity canonicalization, authorization/delegation model, trust-anchor distribution, key lifecycle rules, timestamp profile, revocation/status format, historical compromise policy, transparency/checkpoint requirements, and verifier decision policy. The current documents establish conservative defaults and uncertainty semantics only; they do not implement those checks.
+Before declaring authenticated provenance production-ready, the project still needs independent implementation review; identity canonicalization; a general authorization/delegation and key-rotation model; authenticated, durable trust-anchor distribution and lifecycle; production timestamp and revocation authorities and their historical compromise policies; transparency and anti-rollback storage; independent interoperability vectors; and a reviewed operational verifier/provider. The reference profile checks only its stated narrow records under caller-selected anchors and deliberately reports uncertainty where evidence is absent or insufficient. It is not a claim that those deployment requirements have been met.
