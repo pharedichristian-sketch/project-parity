@@ -1,0 +1,7 @@
+{
+  "timestamp_utc": "2026-12-23T15:17:48Z",
+  "action": "SIGTERM to QEMU PID 60188",
+  "reason": "Secondary QMP client timed out; process was in a confirmed guest-reset loop with no trial progress. This is an operator stop before the two-hour watchdog, not a guest trial timeout.",
+  "process_match": "QEMU command referenced the isolated diagnostic image at /tmp/project-parity-qemu-current-qmp-10ef3ce-20261223/raspios-current.img",
+  "state_after_20s": ""
+}

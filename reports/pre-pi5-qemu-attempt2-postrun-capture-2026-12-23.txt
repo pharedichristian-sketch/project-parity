@@ -1,0 +1,138 @@
+# Terminal Full Output
+# Terminal: qemu-serialfix-output-inspect
+# Command: set -euo pipefail
+#   BASE=/tmp/project-parity-qemu-current-serialfix-10ef3ce-20261223
+#   printf '%s\n' '--- log sizes ---'
+#   for f in "$BASE/qemu-host.log" "$BASE/serial0.log" "$BASE/serial1.log" "$BASE/qemu-proc-samples.jsonl"; do ls -l "$f"; done
+#   printf '%s\n' '--- host log ---'; cat "$BASE/qemu-host.log"
+#   printf '%s\n' '--- serial tail ---'; tail -n 80 "$BASE/serial0.log"
+#   MNT=/mnt/project-parity-qemu-current-serialfix-inspect
+#   sudo mkdir -p "$MNT"
+#   LOOP=$(sudo losetup --find --show --read-only --offset $((1064960*512)) --sizelimit $((15712256*512)) "$BASE/raspios-current.img")
+#   cleanup(){ sudo umount "$MNT" 2>/dev/null || true; sudo losetup -d "$LOOP" 2>/dev/null || true; }
+#   trap cleanup EXIT
+#   sudo mount -o ro,noload "$LOOP" "$MNT"
+#   printf '%s\n' '--- runner artifacts ---'
+#   sudo find "$MNT/opt/parity-trial" -maxdepth 2 -type f -printf '%P %s bytes\n' | sort | tail -50
+#   for f in UNIT_START.marker guest-progress.log tier1-qemu-report.json TIER1_PASS.marker; do if sudo test -f "$MNT/opt/parity-trial/$f"; then echo "--- $f ---"; sudo cat "$MNT/opt/parity-trial/$f"; else echo "$f ABSENT"; fi; done
+#   printf '\nAFTER_IMAGE_SHA256='; sha256sum "$BASE/raspios-current.img"
+# PID: 412
+# Timestamp: 2026-12-23_15-03-18.511673
+# Original Length: 7504 characters
+# ----------------------------------------
+
+ubuntu@sandbox:~$ set -euo pipefail
+BASE=/tmp/project-parity-qemu-current-serialfix-10ef3ce-20261223
+printf '%s\n' '--- log sizes ---'
+for f in "$BASE/qemu-host.log" "$BASE/serial0.log" "$BASE/serial1.log" "$BASE/qemu-proc-samples.jsonl"; do ls -l "$f"; done
+printf '%s\n' '--- host log ---'; cat "$BASE/qemu-host.log"
+printf '%s\n' '--- serial tail ---'; tail -n 80 "$BASE/serial0.log"
+MNT=/mnt/project-parity-qemu-current-serialfix-inspect
+sudo mkdir -p "$MNT"
+LOOP=$(sudo losetup --find --show --read-only --offset $((1064960*512)) --sizelimit $((15712256*512)) "$BASE/raspios-current.img")
+cleanup(){ sudo umount "$MNT" 2>/dev/null || true; sudo losetup -d "$LOOP" 2>/dev/null || true; }
+trap cleanup EXIT
+sudo mount -o ro,noload "$LOOP" "$MNT"
+printf '%s\n' '--- runner artifacts ---'
+sudo find "$MNT/opt/parity-trial" -maxdepth 2 -type f -printf '%P %s bytes\n' | sort | tail -50
+for f in UNIT_START.marker guest-progress.log tier1-qemu-report.json TIER1_PASS.marker; do if sudo test -f "$MNT/opt/parity-trial/$f"; then echo "--- $f ---"; sudo cat "$MNT/opt/parity-trial/$f"; else echo "$f ABSENT"; fi; done
+printf '\nAFTER_IMAGE_SHA256='; sha256sum "$BASE/raspios-current.img"
+--- log sizes ---
+-rw-r--r-- 1 ubuntu ubuntu 0 Dec 23 15:01 /tmp/project-parity-qemu-current-serialfix-10ef3ce-20261223/qemu-host.log
+-rw-r--r-- 1 ubuntu ubuntu 21055 Dec 23 15:02 /tmp/project-parity-qemu-current-serialfix-10ef3ce-20261223/serial0.log
+-rw-r--r-- 1 ubuntu ubuntu 0 Dec 23 15:01 /tmp/project-parity-qemu-current-serialfix-10ef3ce-20261223/serial1.log
+-rw-r--r-- 1 ubuntu ubuntu 2322 Dec 23 15:02 /tmp/project-parity-qemu-current-serialfix-10ef3ce-20261223/qemu-proc-samples.jsonl
+--- host log ---
+--- serial tail ---
+[    5.834011] Init: Power Port (1)
+[    5.844930] usb usb1: New USB device found, idVendor=1d6b, idProduct=0002, bcdDevice= 6.18
+[    5.845420] usb usb1: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+[    5.845997] usb usb1: Product: DWC OTG Controller
+[    5.846265] usb usb1: Manufacturer: Linux 6.18.65+rpt-rpi-v8 dwc_otg_hcd
+[    5.846575] usb usb1: SerialNumber: 3f980000.usb
+[    5.858731] hub 1-0:1.0: USB hub found
+[    5.860235] hub 1-0:1.0: 1 port detected
+[    5.880650] usbcore: registered new interface driver uas
+[    5.881999] usbcore: registered new interface driver usb-storage
+[    5.888257] mousedev: PS/2 mouse device common for all mice
+[    5.898817] cpu cpu0: Cannot get clock for CPU0
+[    5.899195] raspberrypi-cpufreq raspberrypi-cpufreq: probe with driver raspberrypi-cpufreq failed with error -2
+[    5.901526] sdhci: Secure Digital Host Controller Interface driver
+[    5.902673] sdhci: Copyright(c) Pierre Ossman
+[    5.904085] sdhci-pltfm: SDHCI platform and OF driver helper
+[    5.907639] hid: raw HID events driver (C) Jiri Kosina
+[    5.909565] usbcore: registered new interface driver usbhid
+[    5.910324] usbhid: USB HID core driver
+[    5.927862] bcm2835_vchiq 3f00b840.mailbox: failed to set channelbase (response: f8100000)
+[    5.928321] bcm2835_vchiq 3f00b840.mailbox: arm: Could not initialize vchiq platform
+[    5.948710] hw perfevents: enabled with armv8_cortex_a53 PMU driver, 7 (0,8000003f) counters available
+[    5.962084] NET: Registered PF_PACKET protocol family
+[    5.967205] Key type dns_resolver registered
+[    6.221388] registered taskstats version 1
+[    6.227134] Loading compiled-in X.509 certificates
+[    6.330142] Demotion targets for Node 0: null
+[    6.331951] Key type .fscrypt registered
+[    6.332248] Key type fscrypt-provisioning registered
+[    6.384997] uart-pl011 3f201000.serial: cts_event_workaround enabled
+[    6.392613] 3f201000.serial: ttyAMA1 at MMIO 0x3f201000 (irq = 99, base_baud = 0) is a PL011 rev2
+[    6.399063] printk: console [ttyAMA1] enabled
+[    6.399063] printk: console [ttyAMA1] enabled
+[    6.402514] printk: legacy bootconsole [pl11] disabled
+[    6.402514] printk: legacy bootconsole [pl11] disabled
+[    6.413065] serial serial0: tty port ttyAMA1 registered
+[    6.422708] raspberrypi-exp-gpio soc:firmware:expgpio: Failed to get GPIO 5 config (0 85)
+[    6.424780] raspberrypi-exp-gpio soc:firmware:expgpio: Failed to get GPIO 5 config (0 85)
+[    6.426024] reg-fixed-voltage cam1_regulator: setup of GPIO (default) failed: -5
+[    6.426209] reg-fixed-voltage cam1_regulator: error -EIO: can't get GPIO
+[    6.426564] reg-fixed-voltage cam1_regulator: probe with driver reg-fixed-voltage failed with error -5
+[    6.426766] bcm2835-aux-uart 3f215040.serial: there is not valid maps for state default
+[    6.438121] bcm2835-aux-uart 3f215040.serial: error -EINVAL: unable to register 8250 port
+[    6.438807] bcm2835-aux-uart 3f215040.serial: probe with driver bcm2835-aux-uart failed with error -22
+[    6.448547] bcm2835-wdt bcm2835-wdt: Broadcom BCM2835 watchdog timer
+[    6.450397] bcm2835-power bcm2835-power: ASB register ID returned 0x00000000
+[    6.470228] mmc-bcm2835 3f300000.mmcnr: mmc_debug:0 mmc_debug2:0
+[    6.470422] mmc-bcm2835 3f300000.mmcnr: DMA channel allocated
+[    6.508120] of_cfs_init
+[    6.512076] of_cfs_init: OK
+[    6.519889] clk: Disabling unused clocks
+[    6.521009] PM: genpd: Disabling unused power domains
+[    6.537243] check access for rdinit=/init failed: -2, ignoring
+[    6.584989] sdhost-bcm2835 3f202000.mmc: loaded - DMA enabled (>1)
+[    6.591757] Waiting for root device PARTUUID=2cbb566d-02...
+[    6.656603] mmc0: host does not support reading read-only switch, assuming write-enable
+[    6.658718] mmc0: new high speed SDHC card at address 4567
+[    6.667866] mmcblk0: mmc0:4567 QEMU! 8.00 GiB
+[    6.709086]  mmcblk0: p1 p2
+[    6.715447] mmcblk0: mmc0:4567 QEMU! 8.00 GiB
+[    7.344139] EXT4-fs (mmcblk0p2): mounted filesystem 73ffcf26-1ea5-48c4-9051-b964da6d215d r/w with ordered data mode. Quota mode: none.
+[    7.345481] VFS: Mounted root (ext4 filesystem) on device 179:2.
+[    7.354539] devtmpfs: mounted
+[    7.463158] Freeing unused kernel memory: 2048K
+[    7.465566] Run /sbin/init as init process
+System time advanced to timestamp on /var/lib/systemd/timesync/clock: Tue 2026-12-22 04:15:00 GMT
+[   16.674116] mmc1: Timeout waiting for hardware interrupt.
+[   16.685499] platform leds: deferred probe pending: leds-gpio: Failed to get GPIO '/leds/led-act'
+[   16.742693] NET: Registered PF_INET6 protocol family
+[   16.766419] Segment Routing with IPv6
+[   16.767000] In-situ OAM (IOAM) with IPv6
+systemd 257.13-1~deb13u1 running in system mode (+PAM +AUDIT +SELINUX +APPARMOR +IMA +IPE +SMACK +SECCOMP +GCRYPT -GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 -IDN +IPTC +KMOD +LIBCRYPTSETUP +LIBCRYPTSETUP_PLUGINS +LIBFDISK +PCRE2 +PWQUALITY +P11KIT +QRENCODE +TPM2 +BZIP2 +LZ4 +XZ +ZLIB +ZSTD +BPF_FRAMEWORK +BTF -XKBCOMMON -UTMP +SYSVINIT +LIBARCHIVE)
+Detected architecture arm64.
+Detected first boot.
+
+Welcome to Debian GNU/Linux 13 (trixie)!
+
+Hostname set to <raspberrypi>.
+Initializing machine ID from random generator.
+bpf-restrict-fs: BPF LSM hook not enabled in the kernel, BPF LSM not supported.
+--- runner artifacts ---
+rr001-recovery-capsule.tar.gz 5539795 bytes
+run_guest_trial.sh 2011 bytes
+rust-toolchain-provenance.txt 201 bytes
+rust-toolchain-source.tar.gz 205459823 bytes
+UNIT_START.marker ABSENT
+guest-progress.log ABSENT
+tier1-qemu-report.json ABSENT
+TIER1_PASS.marker ABSENT
+
+AFTER_IMAGE_SHA256=8ac04fc8eaeaabb7a4c86961afd07964366ed5d414f210d80a6b9b0ffb9d2170  /tmp/project-parity-qemu-current-serialfix-10ef3ce-20261223/raspios-current.img
+ubuntu@sandbox:~/project-parity-github$ 

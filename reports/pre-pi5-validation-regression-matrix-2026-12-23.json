@@ -1,0 +1,250 @@
+{
+  "cases": {
+    "corrupted_data": {
+      "command": [
+        "/tmp/project-parity-validation-10ef3ce/extracted/target/release/rr001-verify",
+        "/tmp/project-parity-validation-10ef3ce/regression-cases/corrupt-data.rr001"
+      ],
+      "elapsed_ns": 917671,
+      "exit_code": 1,
+      "expectation_met": true,
+      "expected_exit_code": 1,
+      "stderr": "/tmp/project-parity-validation-10ef3ce/extracted/target/release/rr001-verify: verification failed: Archive(InvalidRecord { index: 0, reason: CrcMismatch })\n",
+      "stdout": ""
+    },
+    "corrupted_parity": {
+      "command": [
+        "/tmp/project-parity-validation-10ef3ce/extracted/target/release/rr001-verify",
+        "/tmp/project-parity-validation-10ef3ce/regression-cases/corrupt-parity.rr001"
+      ],
+      "elapsed_ns": 1075296,
+      "exit_code": 1,
+      "expectation_met": true,
+      "expected_exit_code": 1,
+      "stderr": "/tmp/project-parity-validation-10ef3ce/extracted/target/release/rr001-verify: verification failed: Archive(InvalidRecord { index: 10, reason: ArchiveIdMismatch })\n",
+      "stdout": ""
+    },
+    "existing_output_failure": {
+      "command": [
+        "/tmp/project-parity-validation-10ef3ce/extracted/target/release/rr001-recover",
+        "/tmp/project-parity-validation-10ef3ce/regression-cases/failed-recovery-input",
+        "/tmp/project-parity-validation-10ef3ce/regression-cases/failed-output/recovered.rr001"
+      ],
+      "elapsed_ns": 5152725,
+      "exit_code": 1,
+      "expectation_met": true,
+      "expected_exit_code": 1,
+      "input_tree_sha256_after": "629e3985dd1b095fc09b45757c321206c277e8e73781cef64a4057e6e678a966",
+      "input_tree_sha256_before": "629e3985dd1b095fc09b45757c321206c277e8e73781cef64a4057e6e678a966",
+      "input_unchanged": true,
+      "remaining_output_parent_entries": [
+        "recovered.rr001"
+      ],
+      "sentinel_preserved": true,
+      "stderr": "/tmp/project-parity-validation-10ef3ce/extracted/target/release/rr001-recover: stripe 0 recovery failed: InconsistentShard\n",
+      "stdout": ""
+    },
+    "existing_output_success": {
+      "command": [
+        "/tmp/project-parity-validation-10ef3ce/extracted/target/release/rr001-recover",
+        "/tmp/project-parity-validation-10ef3ce/regression-cases/successful-recovery-input",
+        "/tmp/project-parity-validation-10ef3ce/regression-cases/successful-output/recovered.rr001"
+      ],
+      "elapsed_ns": 33387478,
+      "exit_code": 0,
+      "expectation_met": true,
+      "expected_exit_code": 0,
+      "matches_expected_bundle": true,
+      "old_output_replaced": true,
+      "post_recovery_verify": {
+        "command": [
+          "/tmp/project-parity-validation-10ef3ce/extracted/target/release/rr001-verify",
+          "/tmp/project-parity-validation-10ef3ce/regression-cases/successful-output/recovered.rr001"
+        ],
+        "elapsed_ns": 1474942,
+        "exit_code": 0,
+        "expectation_met": true,
+        "expected_exit_code": 0,
+        "stderr": "",
+        "stdout": "verified RR-001 v1: 20 records, 2 stripes, 10 data shards and 4 parity shards\n"
+      },
+      "recovered_sha256": "88d1eefe51e8bc0133bc5f0417fc0f63a984c86e23eecdd579ae6c8eb00111bd",
+      "remaining_output_parent_entries": [
+        "recovered.rr001"
+      ],
+      "stderr": "",
+      "stdout": "recovered and verified: /tmp/project-parity-validation-10ef3ce/regression-cases/successful-output/recovered.rr001\n"
+    },
+    "insufficient_shards": {
+      "command": [
+        "/tmp/project-parity-validation-10ef3ce/extracted/target/release/rr001-recover",
+        "/tmp/project-parity-validation-10ef3ce/tier1-work/shards-insufficient",
+        "/tmp/project-parity-validation-10ef3ce/tier1-work/must-not-exist.rr001"
+      ],
+      "elapsed_ns": 1208150,
+      "exit_code": 1,
+      "stderr": "/tmp/project-parity-validation-10ef3ce/extracted/target/release/rr001-recover: stripe 0 has 9 surviving shards; ten are required",
+      "stdout": ""
+    },
+    "invalid_manifest": {
+      "command": [
+        "/tmp/project-parity-validation-10ef3ce/extracted/target/release/rr001-verify",
+        "/tmp/project-parity-validation-10ef3ce/regression-cases/invalid-manifest.rr001"
+      ],
+      "elapsed_ns": 778606,
+      "exit_code": 1,
+      "expectation_met": true,
+      "expected_exit_code": 1,
+      "stderr": "/tmp/project-parity-validation-10ef3ce/extracted/target/release/rr001-verify: invalid manifest: DomainMismatch\n",
+      "stdout": ""
+    },
+    "invalid_signature": {
+      "command": [
+        "/tmp/project-parity-validation-10ef3ce/extracted/target/release/rr001-verify",
+        "/tmp/project-parity-validation-10ef3ce/regression-cases/expected.rr001",
+        "--signature",
+        "/tmp/project-parity-validation-10ef3ce/regression-cases/mutated-manifest.sig",
+        "--public-key",
+        "/home/ubuntu/project-parity-github/reports/tier1-fixture-final/fixture-public-key.bin"
+      ],
+      "elapsed_ns": 1749643,
+      "exit_code": 1,
+      "expectation_met": true,
+      "expected_exit_code": 1,
+      "stderr": "/tmp/project-parity-validation-10ef3ce/extracted/target/release/rr001-verify: detached manifest signature verification failed: SignatureInvalid\n",
+      "stdout": "verified RR-001 v1: 20 records, 2 stripes, 10 data shards and 4 parity shards\n"
+    },
+    "multi_stripe_four_erasures_per_stripe": {
+      "byte_identical_to_original": true,
+      "fixture": {
+        "archive_id_hex": "9c7436a8a09bd435d8897fe53d63d230e5a2e4ff01bc313011655e7f80237b32",
+        "erasures_by_stripe": {
+          "0": [
+            0,
+            1,
+            10,
+            13
+          ],
+          "1": [
+            2,
+            5,
+            11,
+            12
+          ]
+        },
+        "expected_bundle_bytes": 116060,
+        "expected_bundle_sha256": "88d1eefe51e8bc0133bc5f0417fc0f63a984c86e23eecdd579ae6c8eb00111bd",
+        "format": "RR-001-TIER1-FIXTURE-V1",
+        "record_bytes": 4140,
+        "records": 20,
+        "shards_per_stripe": 14,
+        "signature_note": "A deterministic test-only ML-DSA key signs this manifest during the trial. It is not a production key and does not establish signer authorization.",
+        "stripes": 2
+      },
+      "recovered_bundle_sha256": "88d1eefe51e8bc0133bc5f0417fc0f63a984c86e23eecdd579ae6c8eb00111bd",
+      "trial_result": {
+        "command": [
+          "/tmp/project-parity-validation-10ef3ce/extracted/target/release/rr001-recover",
+          "/tmp/project-parity-validation-10ef3ce/tier1-work/shards-damaged",
+          "/tmp/project-parity-validation-10ef3ce/tier1-work/recovered.rr001"
+        ],
+        "elapsed_ns": 34975758,
+        "exit_code": 0,
+        "stderr": "",
+        "stdout": "recovered and verified: /tmp/project-parity-validation-10ef3ce/tier1-work/recovered.rr001"
+      }
+    },
+    "normal_verify": {
+      "command": [
+        "/tmp/project-parity-validation-10ef3ce/extracted/target/release/rr001-verify",
+        "/tmp/project-parity-validation-10ef3ce/regression-cases/expected.rr001"
+      ],
+      "elapsed_ns": 2964029,
+      "exit_code": 0,
+      "expectation_met": true,
+      "expected_exit_code": 0,
+      "stderr": "",
+      "stdout": "verified RR-001 v1: 20 records, 2 stripes, 10 data shards and 4 parity shards\n"
+    },
+    "output_inside_input": {
+      "command": [
+        "/tmp/project-parity-validation-10ef3ce/extracted/target/release/rr001-recover",
+        "/tmp/project-parity-validation-10ef3ce/regression-cases/inside-input",
+        "/tmp/project-parity-validation-10ef3ce/regression-cases/inside-input/data/00000000.bin"
+      ],
+      "elapsed_ns": 972710,
+      "exit_code": 1,
+      "expectation_met": true,
+      "expected_exit_code": 1,
+      "source_shard_unchanged": true,
+      "stderr": "/tmp/project-parity-validation-10ef3ce/extracted/target/release/rr001-recover: output path must be outside the shard input directory\n",
+      "stdout": ""
+    },
+    "sigint_interrupted_recovery": {
+      "command": [
+        "/tmp/project-parity-validation-10ef3ce/extracted/target/release/rr001-recover",
+        "/tmp/project-parity-validation-10ef3ce/regression-cases/interrupt-input",
+        "/tmp/project-parity-validation-10ef3ce/regression-cases/interrupt-output/recovered.rr001"
+      ],
+      "elapsed_ns_until_signal_and_exit": 11109230,
+      "existing_output_preserved": true,
+      "exit_code_posix": -2,
+      "expectation_met": true,
+      "fixture": "complete shard fixture with data/00000000.bin replaced by a FIFO; SIGINT sent after destination temp files appear",
+      "remaining_output_parent_entries": [
+        ".rr001-58791-0-data.tmp",
+        ".rr001-58791-1-parity.tmp",
+        "recovered.rr001"
+      ],
+      "shell_equivalent_exit_code": 130,
+      "stderr": "",
+      "stdout": "",
+      "temporary_files_at_signal": [
+        ".rr001-58791-0-data.tmp",
+        ".rr001-58791-1-parity.tmp"
+      ],
+      "temporary_files_remain_after_signal": true
+    },
+    "truncated_bundle": {
+      "command": [
+        "/tmp/project-parity-validation-10ef3ce/extracted/target/release/rr001-verify",
+        "/tmp/project-parity-validation-10ef3ce/regression-cases/truncated.rr001"
+      ],
+      "elapsed_ns": 851121,
+      "exit_code": 1,
+      "expectation_met": true,
+      "expected_exit_code": 1,
+      "stderr": "/tmp/project-parity-validation-10ef3ce/extracted/target/release/rr001-verify: bundle length is 116059, expected 116060\n",
+      "stdout": ""
+    },
+    "valid_signature": {
+      "command": [
+        "/tmp/project-parity-validation-10ef3ce/extracted/target/release/rr001-verify",
+        "/tmp/project-parity-validation-10ef3ce/regression-cases/expected.rr001",
+        "--signature",
+        "/home/ubuntu/project-parity-github/reports/tier1-fixture-final/manifest.sig",
+        "--public-key",
+        "/home/ubuntu/project-parity-github/reports/tier1-fixture-final/fixture-public-key.bin"
+      ],
+      "elapsed_ns": 2799529,
+      "exit_code": 0,
+      "expectation_met": true,
+      "expected_exit_code": 0,
+      "stderr": "",
+      "stdout": "verified RR-001 v1: 20 records, 2 stripes, 10 data shards and 4 parity shards\nverified detached ML-DSA-65 signature against the supplied public key; signer trust and authorization are not established\n"
+    }
+  },
+  "format": "RR-001-CLI-REGRESSION-MATRIX-V1",
+  "provenance": {
+    "build_tree": "/tmp/project-parity-validation-10ef3ce/extracted",
+    "capsule_sha256": "70e7f3cf8aaca3800aceaeb5c6118f457ffc3e010bade5f312e3359b3050f45f",
+    "fixture_bundle_sha256": "88d1eefe51e8bc0133bc5f0417fc0f63a984c86e23eecdd579ae6c8eb00111bd",
+    "scope": "offline host CLI tests; not QEMU or Raspberry Pi evidence",
+    "source_commit": "10ef3cedd19a4f82d7c2a7fac5b4cbf54eb17195"
+  },
+  "summary": {
+    "case_count": 13,
+    "cases_with_expectation_met_false": [],
+    "sigint_temp_cleanup_limitation": true
+  }
+}

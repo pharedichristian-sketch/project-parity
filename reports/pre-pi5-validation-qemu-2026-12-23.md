@@ -1,0 +1,46 @@
+# Pre-Raspberry Pi 5 validation: QEMU early-exit investigation — 2026-12-23
+
+## Finding
+
+The current-capsule QEMU trial **did not complete RR-001 verification or recovery**. The two initial launches exited cleanly after about 30 seconds with no guest runner artifacts. A third, separately cloned diagnostic run captured **27 guest-initiated reset events** in 690.069 seconds, then was stopped by the operator after no progress. This establishes a strong, evidence-backed explanation for the earlier QEMU exits: both used QEMU’s `-no-reboot` option, while the third run showed that the guest repeatedly requested reset. QEMU’s local help describes `-no-reboot` as “exit instead of rebooting.” The first two trials did not capture QMP events, so the link to their exact exit event is strongly supported, not directly observed in those two runs.
+
+The **inner cause of the guest reset loop remains unresolved**. The serial stream shows repeated kernel root mounts and systemd first-boot startup, but no kernel panic, explicit watchdog-timeout message, systemd target completion, or trial-unit start. The kernel did report the `bcm2835-wdt` driver, but a driver probe is not evidence that a watchdog expired. No RR-001 source, architecture, dependency, or normative-spec change was made.
+
+## Pinned inputs and environment
+
+- **Source commit:** `10ef3cedd19a4f82d7c2a7fac5b4cbf54eb17195` on `parity/uploaded-zip-20261222`.
+- **Current capsule:** SHA-256 `70e7f3cf8aaca3800aceaeb5c6118f457ffc3e010bade5f312e3359b3050f45f`.
+- **Exact-head CI:** GitHub Actions run [`51357158113`](https://github.com/pharedichristian-sketch/project-parity/actions/runs/51357158113), all four jobs passed. This is CI evidence, not QEMU evidence.
+- **Pristine Raspberry Pi OS source image:** SHA-256 `eeb76a2bec3d755afe14cca833dded457e31dbdc5048bfbef50d8d855d7c5d86`. Each attempt used its own fresh, expanded clone.
+- **Kernel:** `kernel8.img`, SHA-256 `893b8a6de21c16d7e1031df0083a62b35804f5b9e7a0c44d60a5a8898fb1fecd`.
+- **DTB:** `bcm2710-rpi-3-b.dtb`, SHA-256 `f8c5188a8e16ed64455491898fc9292f5a95e849e7e9909856c4198ff1b38a01`.
+- **Guest setup:** expanded 8 GiB raw disk, 1 GiB guest RAM, four Cortex-A53 vCPUs, QEMU 8.2.2 TCG multithread, `raspi3b` machine, network disabled. This is Pi 3B emulation, not Raspberry Pi 5 emulation and not physical-board evidence.
+- **Staged toolchain:** Rust 1.100.1 AArch64 archive SHA-256 `2d09b3f40ba1f0eb01d5cc6d984b2241ea775b69c1c995c61b4381efab9487c0`. The toolchain was pre-extracted on the host and staged into each guest. Capsule extraction, offline build, and Tier 1 were intended to run inside the guest after normal systemd handoff.
+
+## Current-capsule attempts — kept separate
+
+| Trial | Command and input identity | Observed outcome |
+|---|---|---|
+| **1 — initial console mapping** | Fresh disk before run `b449b216a23c30df77f9761c4d6cc1e31f3557978147852f45f3cf6402a40848`; after run `8beaf54a44aba94abca17925148b6dc6441f318e90a0c3629567caf415167a95`. QEMU `raspi3b`, TCG multithread, `-no-reboot`, two serial files. Boot arguments selected `ttyAMA0`/`ttyS0`. | Wall 30.004 s; watchdog 7,200 s; `timed_out=false`; QEMU return code 0. Linux mounted root and began systemd startup. The kernel enumerated the active PL011 as `ttyAMA1`, so the selected later serial console was wrong. No `UNIT_START.marker`, guest progress log, Tier 1 JSON, or pass marker was present in a read-only post-run inspection. Not a pass and not a timeout. |
+| **2 — corrected serial** | Separate fresh disk before run `775861a8d92329029494db4fd4985971e3f5fdbdb376118a1ee4e24b96e8845b`; after run `8ac04fc8eaeaabb7a4c86961afd07964366ed5d414f210d80a6b9b0ffb9d2170`. Same source/capsule and QEMU model; `-no-reboot` retained. Corrected to `console=ttyAMA1,115200`, `systemd.log_target=console`, with a service pre-start marker. | Wall 30.004 s; watchdog 7,200 s; `timed_out=false`; return code 0. Serial captured root mount, systemd 257, and first-boot messages. The trial unit was linked under both `multi-user.target` and `graphical.target`, but its pre-start marker was absent. No progress log, Tier 1 JSON, or pass marker existed. Not a pass and not a timeout. |
+| **3 — QMP reset diagnostic** | Separate fresh disk before run `b980b9634f050086f453973aac565161050a759b7192e3e727daf482f476c4e1`; post-stop disk `918a60b2e6ff137e62701be19391238a3ad2d5b712cbc2f58cf34dc68ee977aa`. Same source/capsule, kernel, DTB and guest configuration. Allowed guest resets, added `-no-shutdown` and a QMP socket, retained the corrected `ttyAMA1` console. | Wall 690.069 s; watchdog 7,200 s; `timed_out=false`; 27 QMP `RESET` events, each `guest=true`, `reason=guest-reset`. Serial counts: 27 root mounts, 27 “Detected first boot” notices and 27 systemd 257 starts; 28 kernel starts including the final partial boot. No kernel-panic string, explicit watchdog-timeout string, target-reached line, unit marker, guest progress log, Tier 1 report, or pass marker. Operator stopped QEMU with SIGTERM at 15:17:48Z after the repeated-reset loop; this is not a watchdog timeout. |
+
+The third disk was inspected read-only without journal replay. `e2fsck -fn` reported `orphan_present`/filesystem errors after the operator stop; no repair was performed. That image is retained only as evidence and was not reused. The first and second post-run images were also kept separate; none is presented as a passing image.
+
+## Root-cause analysis and limits
+
+The host monitor’s recorded watchdog was 7,200 seconds; it contained no 30-second cutoff. Both initial QEMU processes returned code 0 after 30.004 seconds with `timed_out=false`. The third run, with the same boot configuration except that reboots were allowed and QMP was enabled, captured a repeated guest-reset loop. Combined with QEMU’s local `-no-reboot` help text, this supports the immediate mechanism: **a guest reset causes QEMU to exit when `-no-reboot` is set**. The QMP events were not captured in attempts 1 and 2, so they do not prove the exact reset event in those two runs individually.
+
+The reason the guest requests reset is **not established**. The kernel’s `bcm2835-wdt` line records driver initialization only; neither serial nor QMP identifies a watchdog expiration. There was no kernel panic log. The host had about 20 GiB of available RAM at the QMP run’s last sample, and the guest repeatedly mounted its root filesystem. These observations do not show host memory exhaustion or a root-mount failure, but they do not identify the reset trigger. The guest runner never started, so this trial provides no evidence about archive extraction, offline Rust dependencies, compilation, recovery, shutdown-after-pass, or cleanup under QEMU.
+
+A first-boot resize hypothesis was checked and not supported: the image’s `rpi-resize.service` runs `/usr/bin/true` and disables itself; it does not request a reboot. No change was made to the guest’s normal systemd handoff or to RR-001. The corrected serial setting fixed console visibility, not the guest reset loop.
+
+## Raw evidence
+
+Exact commands, host monitor summaries, process samples, serial logs, QMP events, input hashes and post-run inspections are preserved as separate artifacts:
+
+- Attempt 1: [command](pre-pi5-qemu-attempt1-command-2026-12-23.json), [monitor summary](pre-pi5-qemu-attempt1-monitor-2026-12-23.json), [process samples](pre-pi5-qemu-attempt1-proc-samples-2026-12-23.jsonl), [serial 0](pre-pi5-qemu-attempt1-serial0-2026-12-23.log), [input hashes](pre-pi5-qemu-attempt1-before-image-sha256-2026-12-23.txt), [boot-input hashes](pre-pi5-qemu-attempt1-boot-input-sha256-2026-12-23.txt), [post-run marker capture](pre-pi5-qemu-attempt1-postrun-capture-2026-12-23.txt).
+- Attempt 2: [command](pre-pi5-qemu-attempt2-command-2026-12-23.json), [monitor summary](pre-pi5-qemu-attempt2-monitor-2026-12-23.json), [process samples](pre-pi5-qemu-attempt2-proc-samples-2026-12-23.jsonl), [serial 0](pre-pi5-qemu-attempt2-serial0-2026-12-23.log), [input hashes](pre-pi5-qemu-attempt2-before-image-sha256-2026-12-23.txt), [boot-input hashes](pre-pi5-qemu-attempt2-boot-input-sha256-2026-12-23.txt), [post-run capture](pre-pi5-qemu-attempt2-postrun-capture-2026-12-23.txt).
+- Attempt 3: [QMP command](pre-pi5-qemu-attempt3-qmp-command-2026-12-23.json), [monitor summary and event list](pre-pi5-qemu-attempt3-qmp-monitor-2026-12-23.json), [raw QMP event stream](pre-pi5-qemu-attempt3-qmp-events-2026-12-23.jsonl), [process samples](pre-pi5-qemu-attempt3-qmp-proc-samples-2026-12-23.jsonl), [serial 0](pre-pi5-qemu-attempt3-qmp-serial0-2026-12-23.log), [input hashes](pre-pi5-qemu-attempt3-before-image-sha256-2026-12-23.txt), [boot-input hashes](pre-pi5-qemu-attempt3-boot-input-sha256-2026-12-23.txt), [QMP stop attempt](pre-pi5-qemu-attempt3-qmp-client-stop-attempt-2026-12-23.json), [operator stop](pre-pi5-qemu-attempt3-operator-stop-2026-12-23.json), [post-run capture](pre-pi5-qemu-attempt3-qmp-postrun-capture-2026-12-23.txt).
+
+Historical QEMU attempts remain in [`tier1-qemu-fresh-20261223.md`](tier1-qemu-fresh-20261223.md) and the earlier evidence-provenance entries. They use different capsule hashes and/or unrecorded source commits and are not combined with these current-capsule trials. No physical Raspberry Pi was tested.
