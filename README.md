@@ -56,13 +56,15 @@ This repository includes a complete generated capsule at `dist/rr001-recovery-ca
 python3 tools/build_capsule.py --output dist/rr001-recovery-capsule.tar.gz
 ```
 
-Extracted capsules are checked with `python3 tools/verify_capsule.py <directory>`. The verifier uses only the Python standard library and rejects missing, changed or unexpected capsule requirements. The capsule's `BUILD-OFFLINE.sh` runs the Rust and Python test gates with Cargo offline and locked.
+Before extracting an archive, use `python3 tools/extract_capsule.py <archive.tar.gz> <new-directory> --expected-sha256 <trusted-digest>` with the intake and inventory scripts preserved separately from the archive. The extractor uses only the Python standard library, rejects unsafe tar entries and size excesses, verifies the internal capsule inventory, and refuses an existing destination. An expected digest authenticates the archive only when obtained through an independent trusted channel; the inventory and a colocated checksum do not establish publisher identity. The capsule's `BUILD-OFFLINE.sh` runs the Rust and Python test gates with Cargo offline and locked.
 
 PQC is part of the capsule and protocol boundary. It includes the normative `RR001-COSE-MLDSA65-1` detached-signature profile, ML-DSA-65 verification code, COSE key-thumbprint logic, signature fixtures and the vendored `ml-dsa` 0.1.3 source. This is post-quantum signature verification, not key generation or private-key custody. The current RustCrypto implementation is explicitly reference-only and unaudited; the capsule makes no production cryptographic, FIPS 140 or side-channel assurance claim.
 
 The first operational bundle profile is documented in [`spec/offline-bundle.md`](spec/offline-bundle.md). It places the fixed manifest, ordered data records and ordered parity shards in one file that can be copied to removable media and verified without a network.
 
 The recovery profile is documented in [`spec/offline-recovery.md`](spec/offline-recovery.md). It accepts a directory of surviving shard files, treats absent files as erasures, reconstructs each stripe when at least ten of fourteen shards survive, and writes a new bundle without modifying the source directory.
+
+The step-by-step preservation, intake, recovery and evidence-retention procedure is in the [offline operator runbook](spec/operator-runbook.md). Current production blockers and the evidence needed to close them are tracked in the [production-readiness gate matrix](reports/production-readiness-gates.md).
 
 The trust policy and bootstrap limits are in [`spec/trust-evidence.md`](spec/trust-evidence.md). The additive [`RR001-TRUST-EVIDENCE-JSON-V1` and `RR001-CHECKPOINT-JSON-V1` reference profiles](spec/trust-evidence-profile.md) evaluate caller-supplied trust evidence and compare signed checkpoints to an independently accepted head. These sidecars do not change RR-001 v1: v1 remains history/integrity-only, with freshness, rollback, and equivocation `unknown` by default. A local checkpoint is not rollback-resistant storage, and absence of an observed fork does not prove no fork exists. The exact pinned NIST ACVP and C2SP Wycheproof vectors are in `vectors/upstream/`, with source commits and SHA-256 provenance recorded alongside them.
 
@@ -135,6 +137,7 @@ Each implementation must publish tested RAM, stack, storage, CPU, archive-size a
 - `spec/survivor-kernel.md` — offline kernel, recovery capsule and hardware contract.
 - `spec/offline-bundle.md` — first single-file bundle layout and verifier profile.
 - `spec/offline-recovery.md` — shard-directory recovery profile and failure rules.
+- `spec/operator-runbook.md` — safe capsule intake, source-preserving recovery and operator evidence.
 - `spec/signature-envelope.md` — detached COSE/ML-DSA-65 profile.
 - `spec/security-and-signatures.md` — security boundary and PQC architecture.
 - `spec/trust-evidence.md` — conservative offline trust bootstrap and unknown outcomes.
@@ -148,6 +151,7 @@ Each implementation must publish tested RAM, stack, storage, CPU, archive-size a
 - `tools/rr001_reference.py` — independent standard-library reference implementation.
 - `tools/build_capsule.py` — deterministic capsule builder with vendored dependencies.
 - `tools/verify_capsule.py` — offline capsule inventory verifier.
+- `tools/extract_capsule.py` — preflighted archive intake and inventory-verified extraction.
 - `tools/evaluate_trust_bundle.py` and `tools/evaluate_checkpoint.py` — standard-library offline policy evaluators.
 - `tools/tier1_resurrection.py` — reproducible multi-stripe recovery, signature and failure trial.
 - `examples/tier1_sign_fixture.rs` — public deterministic signer, test fixtures only; never for production.

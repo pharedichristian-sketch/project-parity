@@ -53,9 +53,8 @@ jobs:
       - name: Verify checked-in recovery capsule
         run: |
           sha256sum -c dist/rr001-recovery-capsule.tar.gz.sha256
-          mkdir -p "$RUNNER_TEMP/committed-capsule"
-          tar -xzf dist/rr001-recovery-capsule.tar.gz -C "$RUNNER_TEMP/committed-capsule"
-          python3 tools/verify_capsule.py "$RUNNER_TEMP/committed-capsule"
+          python3 tools/extract_capsule.py dist/rr001-recovery-capsule.tar.gz "$RUNNER_TEMP/committed-capsule" \
+            --expected-sha256 "$(cut -d ' ' -f1 dist/rr001-recovery-capsule.tar.gz.sha256)"
 
       - name: Rebuild capsule twice and verify reproducibility
         run: |
@@ -66,8 +65,7 @@ jobs:
 
       - name: Run capsule offline build and host Tier 1 trial
         run: |
-          mkdir -p "$RUNNER_TEMP/capsule"
-          tar -xzf "$RUNNER_TEMP/capsule-a.tar.gz" -C "$RUNNER_TEMP/capsule"
+          python3 tools/extract_capsule.py "$RUNNER_TEMP/capsule-a.tar.gz" "$RUNNER_TEMP/capsule"
           cd "$RUNNER_TEMP/capsule"
           RR001_GIT_COMMIT="$GITHUB_SHA" \
             RR001_CAPSULE_SHA256="$(sha256sum "$RUNNER_TEMP/capsule-a.tar.gz" | cut -d ' ' -f1)" \

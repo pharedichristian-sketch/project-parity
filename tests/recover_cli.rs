@@ -75,6 +75,16 @@ fn recover(input: &Path, output: &Path) -> Output {
         .expect("run rr001-recover")
 }
 
+fn raw_verify(public_key: &Path, message: &Path, signature: &Path) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_rr001-mldsa-verify"))
+        .arg(public_key)
+        .arg(message)
+        .arg("")
+        .arg(signature)
+        .output()
+        .expect("run rr001-mldsa-verify")
+}
+
 #[test]
 fn rejects_output_inside_input_without_modifying_source() {
     let temporary = TestDirectory::new();
@@ -145,4 +155,46 @@ fn successful_recovery_publishes_verified_bundle() {
         1,
         "successful recovery left temporary files"
     );
+}
+
+#[test]
+fn raw_verifier_cli_distinguishes_valid_invalid_and_operational_results() {
+    let temporary = TestDirectory::new();
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("reports/tier1-fixture-final");
+    let public_key = root.join("fixture-public-key.bin");
+    let manifest = fs::read(root.join("shards-damaged/manifest.bin")).expect("read manifest");
+    let envelope = fs::read(root.join("manifest.sig")).expect("read envelope");
+    let mut message = Vec::new();
+    message.extend_from_slice(&[0x84, 0x6a]);
+    message.extend_from_slice(b"Signature1");
+    message.extend_from_slice(&[0x58, 0x5a]);
+    message.extend_from_slice(&envelope[4..94]);
+    message.extend_from_slice(&[0x40, 0x58, 0x9c]);
+    message.extend_from_slice(b"PARITY_SIGNED_M1");
+    message.extend_from_slice(&manifest);
+    let message_path = temporary.path().join("message.bin");
+    let signature_path = temporary.path().join("signature.bin");
+    fs::write(&message_path, message).expect("write message");
+    fs::write(&signature_path, &envelope[99..]).expect("write signature");
+
+    let valid = raw_verify(&public_key, &message_path, &signature_path);
+    assert_eq!(
+        valid.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&valid.stderr)
+    );
+
+    let mut mutated = fs::read(&signature_path).expect("read raw signature");
+    mutated[200] ^= 1;
+    fs::write(&signature_path, mutated).expect("write mutated signature");
+    let invalid = raw_verify(&public_key, &message_path, &signature_path);
+    assert_eq!(invalid.status.code(), Some(1));
+
+    let operational = raw_verify(
+        &temporary.path().join("missing-key"),
+        &message_path,
+        &signature_path,
+    );
+    assert_eq!(operational.status.code(), Some(2));
 }

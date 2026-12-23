@@ -8,7 +8,7 @@ use std::env;
 use std::fs;
 use std::path::Path;
 
-use rr001::signature_verify::verify_mldsa65_message;
+use rr001::signature_verify::{Mldsa65VerifyError, verify_mldsa65_message};
 
 fn usage(program: &str) {
     eprintln!("usage: {program} <public-key> <message> <context-hex> <signature>");
@@ -40,13 +40,27 @@ fn run(
     message: &Path,
     context_hex: &str,
     signature: &Path,
-) -> Result<(), String> {
-    let public_key = fs::read(public_key).map_err(|error| format!("read public key: {error}"))?;
-    let message = fs::read(message).map_err(|error| format!("read message: {error}"))?;
-    let context = decode_hex(context_hex)?;
-    let signature = fs::read(signature).map_err(|error| format!("read signature: {error}"))?;
-    verify_mldsa65_message(&public_key, &message, &context, &signature)
-        .map_err(|error| format!("ML-DSA-65 verification failed: {error:?}"))?;
+) -> Result<(), (i32, String)> {
+    let public_key =
+        fs::read(public_key).map_err(|error| (2, format!("read public key: {error}")))?;
+    let message = fs::read(message).map_err(|error| (2, format!("read message: {error}")))?;
+    let context = decode_hex(context_hex).map_err(|error| (2, error))?;
+    let signature = fs::read(signature).map_err(|error| (2, format!("read signature: {error}")))?;
+    verify_mldsa65_message(&public_key, &message, &context, &signature).map_err(|error| {
+        let exit_code = match error {
+            Mldsa65VerifyError::InvalidSignatureEncoding | Mldsa65VerifyError::SignatureInvalid => {
+                1
+            }
+            Mldsa65VerifyError::InvalidPublicKeyLength
+            | Mldsa65VerifyError::InvalidPublicKeyEncoding
+            | Mldsa65VerifyError::InvalidContextLength
+            | Mldsa65VerifyError::InvalidSignatureLength => 2,
+        };
+        (
+            exit_code,
+            format!("ML-DSA-65 verification failed: {error:?}"),
+        )
+    })?;
     println!("valid raw ML-DSA-65 signature (message and context only)");
     Ok(())
 }
@@ -71,7 +85,7 @@ fn main() {
         &values[2],
         Path::new(&values[3]),
     ) {
-        eprintln!("{program}: {error}");
-        std::process::exit(1);
+        eprintln!("{program}: {}", error.1);
+        std::process::exit(error.0);
     }
 }

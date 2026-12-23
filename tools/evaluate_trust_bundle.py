@@ -50,15 +50,29 @@ def _pairs_no_duplicates(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return result
 
 
+def read_bounded(path: Path, maximum: int, name: str) -> bytes:
+    """Read at most maximum bytes, detecting oversized files without loading them whole."""
+    with path.open("rb") as source:
+        data = source.read(maximum + 1)
+    if len(data) > maximum:
+        raise EvidenceError(f"{name} exceeds {maximum:,} bytes")
+    return data
+
+
+def read_exact(path: Path, expected: int, name: str) -> bytes:
+    data = read_bounded(path, expected, name)
+    if len(data) != expected:
+        raise EvidenceError(f"{name} must be exactly {expected:,} bytes")
+    return data
+
+
 def load_json(path: Path) -> dict[str, Any]:
-    data = path.read_bytes()
-    if len(data) > 2_000_000:
-        raise EvidenceError("trust evidence JSON exceeds 2,000,000 bytes")
+    data = read_bounded(path, 2_000_000, "trust evidence JSON")
     try:
         value = json.loads(data.decode("utf-8"), object_pairs_hook=_pairs_no_duplicates,
                            parse_constant=lambda value: (_ for _ in ()).throw(
                                EvidenceError(f"non-finite JSON number: {value}")))
-    except (UnicodeDecodeError, json.JSONDecodeError) as error:
+    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as error:
         raise EvidenceError(f"malformed trust evidence JSON: {error}") from error
     if not isinstance(value, dict):
         raise EvidenceError("trust evidence root must be an object")
@@ -261,7 +275,14 @@ def _raw_verifier(binary: Path) -> Callable[[bytes, bytes, bytes, bytes], bool]:
                 [str(binary), str(work / "key"), str(work / "message"), context.hex(), str(work / "signature")],
                 cwd=ROOT, check=False, capture_output=True, text=True,
             )
-        return result.returncode == 0
+        if result.returncode == 0:
+            return True
+        if result.returncode == 1:
+            return False
+        raise EvidenceError(
+            f"raw verifier operational/input failure (exit {result.returncode}): "
+            f"{result.stderr.strip() or result.stdout.strip() or 'no diagnostic'}"
+        )
     return verify
 
 
@@ -377,9 +398,12 @@ def main() -> int:
     try:
         authorization, revocations, timestamp = load_bundle(args.trust_bundle)
         report = evaluate(
-            args.manifest.read_bytes(), args.signature.read_bytes(), authorization, revocations, timestamp,
-            args.authorization_anchor.read_bytes(), args.revocation_anchor.read_bytes(),
-            args.time_anchor.read_bytes(), _raw_verifier(args.verifier),
+            read_exact(args.manifest, MANIFEST_LEN, "manifest"),
+            read_exact(args.signature, ENVELOPE_LEN, "signature envelope"),
+            authorization, revocations, timestamp,
+            read_exact(args.authorization_anchor, PUBLIC_KEY_LEN, "authorization anchor"),
+            read_exact(args.revocation_anchor, PUBLIC_KEY_LEN, "revocation anchor"),
+            read_exact(args.time_anchor, PUBLIC_KEY_LEN, "time anchor"), _raw_verifier(args.verifier),
         )
     except (EvidenceError, OSError, subprocess.SubprocessError) as error:
         print(f"trust evaluation input error: {error}", file=sys.stderr)

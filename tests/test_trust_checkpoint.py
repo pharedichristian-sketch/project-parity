@@ -14,6 +14,7 @@ from tools.evaluate_checkpoint import (
     parse_checkpoint,
     signed_checkpoint_digest,
 )
+from tools.evaluate_trust_bundle import _raw_verifier, read_exact
 from tools.evaluate_trust_bundle import (
     AUTH_FORMAT,
     FORMAT as TRUST_FORMAT,
@@ -103,6 +104,31 @@ def trust_fixture(*, scope_id: int = 1, revoked_at: int | None = None,
 
 
 class TrustEvidenceTests(unittest.TestCase):
+    def test_exact_file_reader_rejects_short_and_oversized_files(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "binary"
+            for payload in (b"abc", b"abcde"):
+                path.write_bytes(payload)
+                with self.subTest(length=len(payload)), self.assertRaises(EvidenceError):
+                    read_exact(path, 4, "test binary")
+
+    def test_raw_verifier_distinguishes_invalid_signature_from_operational_error(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            verifier = root / "verifier"
+            verifier.write_text(
+                "#!/bin/sh\ncase \"$(cat \"$4\")\" in\n"
+                "  invalid) exit 1 ;;\n  operational) echo verifier-error >&2; exit 2 ;;\n"
+                "  *) exit 0 ;;\nesac\n",
+                encoding="utf-8",
+            )
+            verifier.chmod(0o755)
+            check = _raw_verifier(verifier)
+            self.assertFalse(check(b"k", b"m", b"", b"invalid"))
+            self.assertTrue(check(b"k", b"m", b"", b"valid"))
+            with self.assertRaisesRegex(EvidenceError, "operational/input failure"):
+                check(b"k", b"m", b"", b"operational")
+
     def test_domain_separated_signed_messages_match_exact_encodings(self) -> None:
         manifest, envelope, authorization, revocations, timestamp = trust_fixture()
         self.assertEqual(
@@ -178,6 +204,24 @@ class TrustEvidenceTests(unittest.TestCase):
                                 ANCHOR, ANCHOR, ANCHOR, lambda *_: True)
         self.assertEqual(report["revocation_status_at_attested_time"], "invalid")
         self.assertEqual(report["authorized_signer_at_attested_time"], "invalid")
+
+    def test_validity_and_revocation_coverage_endpoints_are_inclusive(self) -> None:
+        manifest, envelope, auth, revocations, timestamp = trust_fixture(
+            covered_from=200, covered_through=200, signing_time=200)
+        auth["not_before"] = 200
+        auth["not_after"] = 200
+        report = evaluate_trust(manifest, envelope, auth, revocations, timestamp,
+                                ANCHOR, ANCHOR, ANCHOR, lambda *_: True)
+        self.assertEqual(report["key_validity_at_attested_time"], "valid")
+        self.assertEqual(report["revocation_status_at_attested_time"], "valid")
+
+        manifest, envelope, auth, revocations, timestamp = trust_fixture(
+            covered_from=200, covered_through=200, signing_time=200, revoked_at=200)
+        auth["not_before"] = 200
+        auth["not_after"] = 200
+        report = evaluate_trust(manifest, envelope, auth, revocations, timestamp,
+                                ANCHOR, ANCHOR, ANCHOR, lambda *_: True)
+        self.assertEqual(report["revocation_status_at_attested_time"], "invalid")
 
     def test_unknown_compromise_time_remains_unknown(self) -> None:
         manifest, envelope, auth, revocations, timestamp = trust_fixture(revoked_at=None)
@@ -298,6 +342,37 @@ class CheckpointTests(unittest.TestCase):
         rejected = evaluate_checkpoint(accepted, accepted, manifest, ANCHOR, lambda *_: False)
         self.assertEqual(rejected["checkpoint_signature"], "invalid")
         self.assertEqual(rejected["decision"], "invalid")
+        self.assertEqual(rejected["freshness_relative_to_accepted_checkpoint"], "unknown")
+        self.assertIn("profile", rejected)
+        self.assertIn("candidate_generation", rejected)
+        self.assertIn("relation", rejected)
+
+    def test_candidate_manifest_binding_is_separate_from_accepted_archive_binding(self) -> None:
+        manifest = fixture_manifest()
+        candidate = self.make_checkpoint(2, manifest, bytes.fromhex("55" * 32))
+        accepted = self.make_checkpoint(1, manifest, ZERO_DIGEST, archive_id=bytes.fromhex("99" * 32))
+        report = evaluate_checkpoint(candidate, accepted, manifest, ANCHOR, lambda *_: True)
+        self.assertEqual(report["manifest_binding"], "valid")
+        self.assertEqual(report["accepted_head_archive_binding"], "invalid")
+        self.assertEqual(report["freshness_relative_to_accepted_checkpoint"], "unknown")
+        self.assertEqual(report["decision"], "invalid")
+
+    def test_candidate_and_accepted_signature_failures_are_reported_separately(self) -> None:
+        manifest = fixture_manifest()
+        accepted = self.make_checkpoint(1, manifest, ZERO_DIGEST)
+        candidate = self.make_checkpoint(2, manifest, signed_checkpoint_digest(accepted))
+        for rejected_body, expected_candidate, expected_accepted in (
+            (checkpoint_body(candidate), "invalid", "valid"),
+            (checkpoint_body(accepted), "valid", "invalid"),
+        ):
+            report = evaluate_checkpoint(
+                candidate, accepted, manifest, ANCHOR,
+                lambda _key, message, _context, _signature: message != rejected_body,
+            )
+            self.assertEqual(report["candidate_checkpoint_signature"], expected_candidate)
+            self.assertEqual(report["accepted_head_signature"], expected_accepted)
+            self.assertEqual(report["freshness_relative_to_accepted_checkpoint"], "unknown")
+            self.assertEqual(report["decision"], "invalid")
 
     def test_genesis_and_strict_json_shape_are_enforced(self) -> None:
         manifest = fixture_manifest()

@@ -34,4 +34,6 @@ Reports should include the affected revision, component, reproduction steps, imp
 
 ## Current assurance
 
-The repository contains an allocation-free Rust reference kernel and an independent standard-library Python reference implementation. The RustCrypto ML-DSA verifier remains unaudited reference code; no production cryptographic assurance, formal verification, side-channel assurance or complete embedded deployment claim is made. This policy is a threat model and disclosure policy, not a completed security assessment.
+The repository contains an allocation-free Rust reference kernel and an independent standard-library Python reference implementation. Host CI and safe capsule-intake tests do not establish target-device behavior or publisher identity. The RustCrypto ML-DSA verifier remains unaudited reference code; no production cryptographic assurance, formal verification, side-channel assurance or complete embedded deployment claim is made. This policy is a threat model and disclosure policy, not a completed security assessment.
+
+The current open gates, accountable parties and evidence required for production consideration are tracked in [`reports/production-readiness-gates.md`](reports/production-readiness-gates.md). External cryptographic review, deployment-specific key/trust operations, rollback-resistant storage and target-hardware evidence require an accountable organization and cannot be closed by repository tests alone.

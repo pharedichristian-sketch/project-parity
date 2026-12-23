@@ -146,6 +146,15 @@ def run(command: list[str], *, expect_success: bool) -> dict[str, Any]:
     return result
 
 
+def create_work_directory(requested: Path) -> Path:
+    """Create a new retained work directory without ever removing existing data."""
+    work = Path(os.path.abspath(requested))
+    if work.exists() or work.is_symlink():
+        raise ValueError(f"work directory already exists; refusing to modify it: {work}")
+    work.mkdir(parents=True, exist_ok=False)
+    return work
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=ROOT / "reports" / "tier1-host-report.json")
@@ -159,10 +168,10 @@ def main() -> int:
 
     owned_temp: tempfile.TemporaryDirectory[str] | None = None
     if args.work_dir:
-        work = args.work_dir.resolve()
-        if work.exists():
-            shutil.rmtree(work)
-        work.mkdir(parents=True)
+        try:
+            work = create_work_directory(args.work_dir)
+        except (OSError, ValueError) as error:
+            raise SystemExit(f"cannot create trial work directory: {error}") from error
     else:
         owned_temp = tempfile.TemporaryDirectory(prefix="rr001-tier1-")
         work = Path(owned_temp.name)

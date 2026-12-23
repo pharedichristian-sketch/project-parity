@@ -23,6 +23,8 @@ try:  # Support both `python -m tools.evaluate_checkpoint` and direct execution.
         _object,
         _raw_verifier,
         _uint,
+        read_bounded,
+        read_exact,
         validate_manifest,
     )
 except ImportError:  # pragma: no cover - exercised by the offline capsule CLI.
@@ -34,6 +36,8 @@ except ImportError:  # pragma: no cover - exercised by the offline capsule CLI.
         _object,
         _raw_verifier,
         _uint,
+        read_bounded,
+        read_exact,
         validate_manifest,
     )
 
@@ -56,9 +60,7 @@ def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 
 def load_json(path: Path) -> dict[str, Any]:
     try:
-        raw = path.read_bytes()
-        if len(raw) > 2_000_000:
-            raise EvidenceError("checkpoint JSON exceeds 2,000,000 bytes")
+        raw = read_bounded(path, 2_000_000, "checkpoint JSON")
         value = json.loads(
             raw.decode("utf-8"), object_pairs_hook=_unique_object,
             parse_constant=lambda token: (_ for _ in ()).throw(
@@ -66,7 +68,7 @@ def load_json(path: Path) -> dict[str, Any]:
         )
     except EvidenceError:
         raise
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError, RecursionError) as error:
         raise EvidenceError(f"cannot parse checkpoint JSON: {error}") from error
     if not isinstance(value, dict):
         raise EvidenceError("checkpoint must be a JSON object")
@@ -118,58 +120,55 @@ def evaluate(candidate: dict[str, Any], accepted: dict[str, Any], manifest: byte
     archive_id, manifest_digest = _check_manifest(manifest)
     if len(anchor) != PUBLIC_KEY_LEN:
         raise EvidenceError("checkpoint anchor must be exactly 1,952 bytes")
-    if candidate["archive_id"] != archive_id or accepted["archive_id"] != archive_id:
-        binding = "invalid"
-    else:
-        binding = "valid"
-    candidate_matches_manifest = candidate["manifest_sha256"] == manifest_digest
+
+    # These are independent report dimensions: the candidate must bind to this
+    # manifest; the accepted head must belong to the same archive identity.
+    candidate_binding = ("valid" if candidate["archive_id"] == archive_id
+                         and candidate["manifest_sha256"] == manifest_digest else "invalid")
+    accepted_archive_binding = "valid" if accepted["archive_id"] == archive_id else "invalid"
     accepted_sig_valid = verify(anchor, checkpoint_body(accepted), CHECKPOINT_CONTEXT, accepted["signature"])
     candidate_sig_valid = verify(anchor, checkpoint_body(candidate), CHECKPOINT_CONTEXT, candidate["signature"])
+    candidate_digest = signed_checkpoint_digest(candidate)
+    accepted_digest = signed_checkpoint_digest(accepted)
+
     if not accepted_sig_valid or not candidate_sig_valid:
-        return {
-            "format": "RR001-CHECKPOINT-EVALUATION-REPORT-V1",
-            "checkpoint_signature": "invalid",
-            "manifest_binding": "invalid" if not candidate_matches_manifest else binding,
-            "freshness_relative_to_accepted_checkpoint": "invalid",
-            "rollback_relative_to_accepted_checkpoint": "unknown",
-            "equivocation": "unknown",
-            "decision": "invalid",
-            "limitations": ["checkpoint signature verification failed"],
-        }
-    if binding == "invalid" or not candidate_matches_manifest:
-        decision = "invalid"
-        freshness = "invalid"
-        rollback = "unknown"
-        equivocation = "unknown"
-        relation = "manifest_or_archive_identity_mismatch"
+        decision, freshness, rollback, equivocation = "invalid", "unknown", "unknown", "unknown"
+        relation = "checkpoint_signature_verification_failed"
+    elif accepted_archive_binding != "valid":
+        decision, freshness, rollback, equivocation = "invalid", "unknown", "unknown", "unknown"
+        relation = "accepted_head_archive_identity_mismatch"
+    elif candidate_binding != "valid":
+        decision, freshness, rollback, equivocation = "invalid", "unknown", "unknown", "unknown"
+        relation = "candidate_manifest_or_archive_identity_mismatch"
+    elif candidate_digest == accepted_digest:
+        decision, freshness, rollback, equivocation = "valid", "valid", "valid", "unknown"
+        relation = "same_accepted_checkpoint"
+    elif candidate["generation"] < accepted["generation"]:
+        decision, freshness, rollback, equivocation = "invalid", "invalid", "invalid", "unknown"
+        relation = "candidate_is_older_than_accepted_head"
+    elif candidate["generation"] == accepted["generation"]:
+        decision, freshness, rollback, equivocation = "invalid", "invalid", "unknown", "invalid"
+        relation = "conflicting_authenticated_checkpoint_at_same_generation"
+    elif (candidate["generation"] == accepted["generation"] + 1
+          and candidate["previous_checkpoint_sha256"] == accepted_digest):
+        decision, freshness, rollback, equivocation = "valid", "valid", "valid", "unknown"
+        relation = "direct_authenticated_successor"
     else:
-        candidate_digest = signed_checkpoint_digest(candidate)
-        accepted_digest = signed_checkpoint_digest(accepted)
-        if candidate_digest == accepted_digest:
-            decision, freshness, rollback, equivocation = "valid", "valid", "valid", "unknown"
-            relation = "same_accepted_checkpoint"
-        elif candidate["generation"] < accepted["generation"]:
-            decision, freshness, rollback, equivocation = "invalid", "invalid", "invalid", "unknown"
-            relation = "candidate_is_older_than_accepted_head"
-        elif candidate["generation"] == accepted["generation"]:
-            decision, freshness, rollback, equivocation = "invalid", "invalid", "unknown", "invalid"
-            relation = "conflicting_authenticated_checkpoint_at_same_generation"
-        elif (candidate["generation"] == accepted["generation"] + 1
-              and candidate["previous_checkpoint_sha256"] == accepted_digest):
-            decision, freshness, rollback, equivocation = "valid", "valid", "valid", "unknown"
-            relation = "direct_authenticated_successor"
-        else:
-            decision, freshness, rollback, equivocation = "unknown", "unknown", "unknown", "unknown"
-            relation = "missing_or_unproven_checkpoint_chain"
+        decision, freshness, rollback, equivocation = "unknown", "unknown", "unknown", "unknown"
+        relation = "missing_or_unproven_checkpoint_chain"
+
     return {
         "format": "RR001-CHECKPOINT-EVALUATION-REPORT-V1",
         "profile": FORMAT,
-        "checkpoint_signature": "valid",
-        "manifest_binding": binding if candidate_matches_manifest else "invalid",
+        "checkpoint_signature": "valid" if candidate_sig_valid and accepted_sig_valid else "invalid",
+        "candidate_checkpoint_signature": "valid" if candidate_sig_valid else "invalid",
+        "accepted_head_signature": "valid" if accepted_sig_valid else "invalid",
+        "manifest_binding": candidate_binding,
+        "accepted_head_archive_binding": accepted_archive_binding,
         "candidate_generation": candidate["generation"],
         "accepted_generation": accepted["generation"],
-        "candidate_checkpoint_body_sha256": signed_checkpoint_digest(candidate).hex(),
-        "accepted_checkpoint_body_sha256": signed_checkpoint_digest(accepted).hex(),
+        "candidate_checkpoint_body_sha256": candidate_digest.hex(),
+        "accepted_checkpoint_body_sha256": accepted_digest.hex(),
         "relation": relation,
         "freshness_relative_to_accepted_checkpoint": freshness,
         "rollback_relative_to_accepted_checkpoint": rollback,
@@ -196,7 +195,9 @@ def main() -> int:
     try:
         candidate = parse_checkpoint(load_json(args.candidate), "candidate")
         accepted = parse_checkpoint(load_json(args.accepted), "accepted")
-        report = evaluate(candidate, accepted, args.manifest.read_bytes(), args.anchor_public_key.read_bytes(),
+        report = evaluate(candidate, accepted,
+                          read_exact(args.manifest, 140, "manifest"),
+                          read_exact(args.anchor_public_key, PUBLIC_KEY_LEN, "checkpoint anchor"),
                           _raw_verifier(args.verifier))
     except (EvidenceError, OSError) as error:
         print(f"checkpoint evaluation input error: {error}", file=sys.stderr)

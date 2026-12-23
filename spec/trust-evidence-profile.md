@@ -10,7 +10,7 @@ The evaluator accepts the exact 140-byte RR-001 v1 manifest and checks every v1 
 
 Each evidence signature is raw ML-DSA-65 over the exact binary message defined below, with the named FIPS 204 context. The 1,952-byte raw public key is supplied separately by the caller. The anchor key and the process by which it was selected must be independent of the bundle or checkpoint under evaluation. JSON objects reject duplicate members, non-finite numbers, wrong field sets, malformed hex, and unsupported formats. Hex fields are lowercase, exact-length hexadecimal strings. Timestamps are unsigned Unix/POSIX seconds; validity and coverage interval endpoints are inclusive.
 
-The `rr001-mldsa-verify` executable checks only the supplied message, context, public key and signature. It does not resolve identity, install trust anchors, select policy, or interpret evidence. The Python tools invoke it as a subprocess. Reports use `valid`, `invalid`, or `unknown`; `unknown` is not success for any action that requires the corresponding claim. CLI exit codes are 0 for `valid`, 1 for `invalid`, 2 for malformed input or execution errors, and 3 for `unknown`; JSON reports are printed for all three decision results.
+The `rr001-mldsa-verify` executable checks only the supplied message, context, public key and signature. It does not resolve identity, install trust anchors, select policy, or interpret evidence. Its exit code is 0 for a valid signature, 1 for an invalid or malformed signature encoding, and 2 for malformed key/context input or file/runtime errors. The Python evaluators treat exit 1 as invalid evidence and propagate other nonzero results as an evaluation error. Evaluator reports use `valid`, `invalid`, or `unknown`; `unknown` is not success for any action that requires the corresponding claim. Evaluator exit codes are 0 for `valid`, 1 for `invalid`, 2 for malformed input or execution errors, and 3 for `unknown`; JSON reports are printed for all three decision results.
 
 ## 2. `RR001-TRUST-EVIDENCE-JSON-V1`
 
@@ -100,7 +100,9 @@ The evaluator checks both candidate and accepted checkpoint signatures against t
 - Different authenticated checkpoint body at the same generation: `invalid`, with an observed same-generation conflict reported as equivocation.
 - Exactly the next generation with predecessor digest equal to the accepted body digest: `valid` as a direct authenticated successor relative to that head.
 - A larger generation with a missing or unproven chain link: `unknown`.
-- A candidate archive ID or manifest digest mismatch, or an invalid signature: `invalid`.
+- A candidate archive ID or manifest digest mismatch, or an invalid signature: overall `invalid`.
+
+The report's `manifest_binding` describes only the candidate checkpoint's binding to the supplied manifest. `accepted_head_archive_binding` separately reports whether the accepted checkpoint belongs to that archive. `candidate_checkpoint_signature` and `accepted_head_signature` identify which signature verified. The combined `checkpoint_signature` is `valid` only when both pass. If either signature fails, the overall decision is `invalid`, but freshness, rollback and equivocation remain `unknown` because the comparison is not authenticated. Binding failures also leave relative freshness and rollback `unknown`; the report does not mislabel a candidate binding as a freshness result.
 
 A single signed checkpoint or chain cannot prove that no newer checkpoint or sibling branch exists. Absent an observed conflict, `equivocation` remains `unknown`. This tool does not store the accepted head in rollback-resistant hardware or other durable trust state. A local accepted-head file can be replaced or rolled back, and freshness is only relative to the independently accepted head the operator actually supplies. It does not establish globally latestness or upgrade RR-001 v1's default freshness/rollback/equivocation results.
 

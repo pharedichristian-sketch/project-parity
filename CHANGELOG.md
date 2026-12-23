@@ -4,6 +4,11 @@ All notable project changes are recorded here.
 
 ## Unreleased
 
+- Added `tools/extract_capsule.py` to preflight and safely extract capsule tar archives, verify their inventory before publication, and optionally check a digest obtained through an independent trusted channel. CI now uses the safe extractor instead of blind `tar` extraction.
+- Changed the Tier 1 trial to refuse any pre-existing work directory or symlink instead of recursively deleting it; added sentinel-preservation regressions.
+- Separated raw ML-DSA CLI invalid-signature status from malformed-key, file and runtime errors, and made the Python policy adapter propagate operational failures instead of reporting them as invalid evidence.
+- Bounded manifest, envelope and anchor file reads; made checkpoint JSON nesting failures controlled errors; split candidate manifest binding from accepted-head archive binding and keep freshness `unknown` when a signature cannot authenticate the comparison.
+- Added adversarial archive intake tests, checkpoint result-semantics tests, verifier exit-code integration coverage, inclusive validity/revocation boundary tests, and an offline operator runbook plus production-readiness gate matrix.
 - Added a reusable raw-message ML-DSA-65 verification API and `rr001-mldsa-verify` CLI with explicit FIPS 204 context handling; the existing detached COSE profile remains unchanged.
 - Added versioned `RR001-TRUST-EVIDENCE-JSON-V1` and `RR001-CHECKPOINT-JSON-V1` reference sidecar evaluators with exact domain-separated signed messages, independent out-of-band anchors, strict JSON/profile parsing, and explicit `valid`/`invalid`/`unknown` outcomes.
 - Added manifest profile/count validation and operator-pinned checkpoint comparison. The checkpoint result is relative only to the supplied accepted head; local state is not anti-rollback storage, and global freshness/equivocation are not claimed.
