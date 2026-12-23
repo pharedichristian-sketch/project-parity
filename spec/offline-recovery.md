@@ -22,8 +22,8 @@ Data names use the zero-based record sequence: `data/00000000.bin`. Parity names
 For every stripe, at least ten of the fourteen data and parity positions must be present. The decoder reconstructs all ten data records, checks every supplied shard for consistency, regenerates all four parity shards and writes a new complete single-file bundle.
 
 ```text
-cargo run --release --bin rr001-recover -- input-directory recovered.rr001
-cargo run --release --bin rr001-verify -- recovered.rr001
+cargo run --locked --release --bin rr001-recover -- input-directory recovered.rr001
+cargo run --locked --release --bin rr001-verify -- recovered.rr001
 ```
 
 Recovery fails closed when a stripe has fewer than ten surviving shards, when surviving shards are inconsistent, when a recovered record fails its CRC or identity/sequence checks, or when the resulting bundle does not match both manifest commitment roots.

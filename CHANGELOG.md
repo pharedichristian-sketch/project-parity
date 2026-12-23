@@ -4,11 +4,17 @@ All notable project changes are recorded here.
 
 ## Unreleased
 
+- Added source-pinned NIST ACVP FIPS 204 and C2SP Wycheproof ML-DSA-65 verification corpora with SHA-256 provenance; Rust runs the selected 15 ACVP pure/external and all 210 Wycheproof cases.
+- Added a CI-only cross-check of the same verification vectors using PyCA `cryptography` 51.0.1, with exact-version, transitive dependency, and wheel-hash locks; no third-party crypto dependency is added to runtime recovery.
+- Specified conservative offline trust-anchor bootstrap and explicit `valid`/`invalid`/`unknown` outcomes. RR-001 v1 is explicitly history/integrity-only, with freshness, rollback, and equivocation `unknown` absent independent checkpoint evidence; no production trust evaluator is claimed.
+- Hardened capsule verification against malformed/duplicate-key manifests, traversal and non-portable paths, symlinks, special files, unlisted files/directories, and size/hash mismatches; added regression tests and safe-source checks in the builder.
+- Pinned GitHub Actions to immutable commit SHAs and applied `--locked` to Cargo dependency-resolving CI, documentation, and capsule-vendoring commands.
+- Added exact-pinned `serde_json` as a test-only dependency to execute the frozen cryptographic JSON corpora; regenerated the lockfile and recovery capsule after validation.
 - Made the capsule's PQC contents explicit: `RR001-COSE-MLDSA65-1`, ML-DSA-65 verification, COSE key thumbprints, signature fixtures and vendored `ml-dsa` 0.1.3 source. Recorded that key generation, private-key custody and production assurance are not included.
 - Made capsule archives byte-reproducible by normalizing gzip metadata, including the `tools` package marker and excluding Python bytecode caches; regenerated the checked-in capsule and checksum.
 - Added CI coverage for the committed capsule inventory, reproducible capsule rebuilding, and the offline host Tier 1 recovery/signature trial. Uploaded trial reports include the exact Git commit and capsule hash; this remains host evidence, not a Raspberry Pi measurement.
-- Added a complete generated `dist/rr001-recovery-capsule.tar.gz` containing the current kernel, specifications, vectors, independent reference implementation, vendored Rust dependencies, an offline build script and hashes for 1,004 included files.
-- Added `tools/build_capsule.py` and `tools/verify_capsule.py`. The extracted capsule's offline build was executed successfully with Rust tests, Clippy, release binaries and Python reference tests.
+- Rebuilt `dist/rr001-recovery-capsule.tar.gz` with the current kernel, specifications, pinned cryptographic vectors, independent reference implementation, vendored Rust dependencies, and offline build script; its strict inventory covers 1,589 files. The archive's current digest is recorded in its `.sha256` sidecar.
+- Added `tools/build_capsule.py` and `tools/verify_capsule.py`. Two local rebuilds were byte-identical; the extracted capsule passed strict inventory verification, offline Rust format/test/lint/release builds, all 21 Python tests, and the host Tier 1 recovery/signature trial. This is not Raspberry Pi or QEMU evidence.
 - Added `rr001-recover`, a non-destructive offline wrapper that reconstructs missing shard files when at least ten of fourteen stripe shards survive, regenerates parity, writes a new bundle and verifies it before reporting success.
 - Added `spec/offline-recovery.md` with the shard-directory layout and fail-closed recovery rules.
 - Added the first executable offline bundle profile and `rr001-verify` streaming verifier. It checks exact bundle length, reads one fixed-size shard at a time, never overwrites the source and has no network or cloud/API dependency.

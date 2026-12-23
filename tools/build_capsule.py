@@ -13,7 +13,9 @@ import argparse
 import gzip
 import hashlib
 import json
+import os
 import shutil
+import stat
 import subprocess
 import tarfile
 import tempfile
@@ -41,16 +43,18 @@ REQUIRED_PATHS = (
     "tools/extract_sample_documents.py",
     "tools/build_capsule.py",
     "tools/verify_capsule.py",
+    "tools/verify_mldsa_vectors_pyca.py",
+    "tools/requirements-crypto-tests.txt",
     "tools/tier1_resurrection.py",
     "tools/run_tier1_trial.sh",
-    "vectors/rr001_v1.json",
+    "vectors",
 )
 
 OFFLINE_BUILD = """#!/bin/sh
 set -eu
 
-ROOT=$(CDPATH= cd -- \"$(dirname -- \"$0\")\" && pwd)
-cd \"$ROOT\"
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+cd "$ROOT"
 
 cargo test --offline --locked --all-targets
 cargo fmt --all -- --check
@@ -61,6 +65,10 @@ printf '%s\\n' 'RR-001 capsule build and verification succeeded.'
 """
 
 
+class UnsafeCapsuleInput(ValueError):
+    """Raised when a source tree contains a symlink or special filesystem entry."""
+
+
 def sha256(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as handle:
@@ -69,11 +77,34 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def assert_safe_tree(path: Path) -> None:
+    try:
+        mode = path.lstat().st_mode
+    except OSError as error:
+        raise UnsafeCapsuleInput(f"cannot inspect capsule input {path}: {error}") from error
+    if stat.S_ISLNK(mode):
+        raise UnsafeCapsuleInput(f"symlink is not allowed in capsule input: {path}")
+    if stat.S_ISREG(mode):
+        return
+    if not stat.S_ISDIR(mode):
+        raise UnsafeCapsuleInput(f"special filesystem entry is not allowed in capsule input: {path}")
+    try:
+        with os.scandir(path) as entries:
+            children = sorted((Path(entry.path) for entry in entries), key=lambda item: item.name)
+    except OSError as error:
+        raise UnsafeCapsuleInput(f"cannot inspect capsule input directory {path}: {error}") from error
+    for child in children:
+        assert_safe_tree(child)
+
+
 def copy_required(root: Path, stage: Path) -> None:
     for relative in REQUIRED_PATHS:
         source = root / relative
-        if not source.exists():
-            raise SystemExit(f"required capsule input is missing: {relative}")
+        try:
+            source.lstat()
+        except OSError as error:
+            raise UnsafeCapsuleInput(f"required capsule input is missing: {relative}") from error
+        assert_safe_tree(source)
         destination = stage / relative
         if source.is_dir():
             shutil.copytree(
@@ -88,7 +119,7 @@ def copy_required(root: Path, stage: Path) -> None:
 
 def vendor_dependencies(root: Path, stage: Path) -> None:
     vendor = stage / "vendor"
-    subprocess.run(["cargo", "vendor", str(vendor)], cwd=root, check=True)
+    subprocess.run(["cargo", "vendor", "--locked", str(vendor)], cwd=root, check=True)
     cargo_config = stage / ".cargo" / "config.toml"
     cargo_config.parent.mkdir(parents=True, exist_ok=True)
     cargo_config.write_text(
@@ -159,11 +190,15 @@ def main() -> None:
     with tempfile.TemporaryDirectory(prefix="rr001-capsule-") as temporary:
         stage = Path(temporary) / "capsule"
         stage.mkdir()
-        copy_required(root, stage)
-        vendor_dependencies(root, stage)
+        try:
+            copy_required(root, stage)
+            vendor_dependencies(root, stage)
+        except (UnsafeCapsuleInput, subprocess.CalledProcessError) as error:
+            raise SystemExit(str(error)) from error
         build_script = stage / "BUILD-OFFLINE.sh"
         build_script.write_text(OFFLINE_BUILD, encoding="utf-8")
         build_script.chmod(0o755)
+        assert_safe_tree(stage)
         write_inventory(stage)
         reproducible_tar(stage, output)
     print(f"wrote {output}")

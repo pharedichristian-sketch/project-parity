@@ -64,6 +64,8 @@ The first operational bundle profile is documented in [`spec/offline-bundle.md`]
 
 The recovery profile is documented in [`spec/offline-recovery.md`](spec/offline-recovery.md). It accepts a directory of surviving shard files, treats absent files as erasures, reconstructs each stripe when at least ten of fourteen shards survive, and writes a new bundle without modifying the source directory.
 
+The trust policy and bootstrap limits are in [`spec/trust-evidence.md`](spec/trust-evidence.md). RR-001 v1 is history/integrity-only: it has no authenticated monotonic generation, trusted checkpoint, or freshness guarantee. Unless separately preserved evidence resolves them, signer identity, authorization, trusted time, revocation, freshness, rollback, and equivocation remain `unknown`; an unknown result is not a trusted result. The exact pinned NIST ACVP and C2SP Wycheproof vectors are in `vectors/upstream/`, with source commits and SHA-256 provenance recorded alongside them.
+
 ## Current implementation
 
 The Rust crate is `no_std`, forbids unsafe code and uses caller-provided storage in the recovery path. It currently includes:
@@ -76,7 +78,8 @@ The Rust crate is `no_std`, forbids unsafe code and uses caller-provided storage
 - slice-based and sequential full-archive verification;
 - detached COSE/ML-DSA-65 envelope parsing and verification;
 - RFC 9679 COSE key-thumbprint calculation;
-- an independent standard-library Python implementation and language-neutral vectors.
+- an independent standard-library Python implementation and language-neutral archive vectors;
+- source-pinned NIST ACVP and C2SP ML-DSA-65 verification tests, plus a CI-only independent PyCA cross-check.
 
 The current ML-DSA implementation is RustCrypto `ml-dsa` 0.1.3. It is pinned for protocol development and reference verification only. It has not received the independent audit or production cryptographic assurance required for a final deployment claim. See [`spec/crypto-dependency-review.md`](spec/crypto-dependency-review.md).
 
@@ -87,16 +90,16 @@ Successful compilation for a Cortex-M target is a portability check. It is not e
 The repository has no runtime network dependency. From a checkout with the pinned Rust toolchain:
 
 ```text
-cargo test --all-targets
+cargo test --locked --all-targets
 cargo fmt --all -- --check
-cargo clippy --all-targets -- -D warnings
+cargo clippy --locked --all-targets -- -D warnings
 python3 -m unittest discover -s tests -v
-cargo run --release --bin rr001-verify -- path/to/archive.rr001
-cargo run --release --bin rr001-verify -- path/to/archive.rr001 --signature manifest.cose --public-key signer.pub
-cargo run --release --bin rr001-recover -- shard-directory recovered.rr001
+cargo run --locked --release --bin rr001-verify -- path/to/archive.rr001
+cargo run --locked --release --bin rr001-verify -- path/to/archive.rr001 --signature manifest.cose --public-key signer.pub
+cargo run --locked --release --bin rr001-recover -- shard-directory recovered.rr001
 ```
 
-The optional signature arguments verify the detached ML-DSA-65 signature over the bundle manifest against the supplied public key. This proves only that the key verifies the signature; it does not establish key identity, authorization, revocation status or trusted time. The Python reference uses only the standard library. `rr001-verify` and `rr001-recover` are thin offline `std` wrappers around the no_std kernel: they never use a network, verify exact bundle structure, preserve the source, and fail closed on malformed or inconsistent content. The Rust library remains the recovery kernel; server restoration tools remain separate consumers to keep the trusted core small.
+The optional signature arguments verify the detached ML-DSA-65 signature over the bundle manifest against the supplied public key. This proves only that the key verifies the signature; it does not establish key identity, authorization, revocation status, trusted time, or freshness. The Python reference and capsule checks use only the standard library. `rr001-verify` and `rr001-recover` are thin offline `std` wrappers around the no_std kernel: they never use a network, verify exact bundle structure, preserve the source, and fail closed on malformed or inconsistent content. The Rust library remains the recovery kernel; server restoration tools remain separate consumers to keep the trusted core small. CI's independent PyCA vector cross-check is test-only and is not required for recovery.
 
 ## Tier 1 offline resurrection trial
 
@@ -111,7 +114,7 @@ The trial performs the full offline build gates, creates a reproducible 20-recor
 
 ## Guarantees and non-guarantees
 
-RR-001 can provide declared accidental-error detection, erasure recovery and commitment verification when enough independent archive material survives. Reed–Solomon does not authenticate data, and a matching unsigned manifest does not establish provenance. A valid PQC signature still requires an explicit trust policy and preserved trust evidence.
+RR-001 can provide declared accidental-error detection, erasure recovery and commitment verification when enough independent archive material survives. Reed–Solomon does not authenticate data, and a matching unsigned manifest does not establish provenance. A valid PQC signature still requires an explicit trust policy and preserved trust evidence. RR-001 v1 does not identify the newest archive state; freshness, rollback, and equivocation remain unknown without a future checkpoint-capable profile.
 
 The protocol defines hardware tiers instead of promising recovery on arbitrary hardware:
 
@@ -129,6 +132,8 @@ Each implementation must publish tested RAM, stack, storage, CPU, archive-size a
 - `spec/offline-recovery.md` — shard-directory recovery profile and failure rules.
 - `spec/signature-envelope.md` — detached COSE/ML-DSA-65 profile.
 - `spec/security-and-signatures.md` — security boundary and PQC architecture.
+- `spec/trust-evidence.md` — conservative offline trust bootstrap and unknown outcomes.
+- `spec/freshness-policy.md` — v1 history-only freshness, rollback, and equivocation semantics.
 - `spec/crypto-dependency-review.md` — current ML-DSA assurance limits.
 - `src/` — allocation-free Rust kernel components.
 - `src/bin/rr001-verify.rs` — offline, non-destructive streaming verifier wrapper.
@@ -140,7 +145,7 @@ Each implementation must publish tested RAM, stack, storage, CPU, archive-size a
 - `examples/tier1_sign_fixture.rs` — public deterministic signer, test fixtures only; never for production.
 - `dist/rr001-recovery-capsule.tar.gz` — generated, hash-inventoried recovery capsule.
 - `tests/` — Rust and Python conformance tests.
-- `vectors/` — language-neutral frozen vectors.
+- `vectors/` — language-neutral and source-pinned cryptographic vectors with provenance.
 
 ## Development rule
 

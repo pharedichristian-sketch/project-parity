@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install pinned Rust toolchain
         run: rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy
@@ -27,26 +27,26 @@ jobs:
         run: cargo +1.100.1 fmt --all -- --check
 
       - name: Run Clippy
-        run: cargo +1.100.1 clippy --all-targets -- -D warnings
+        run: cargo +1.100.1 clippy --locked --all-targets -- -D warnings
 
-      - name: Run unit tests
-        run: cargo +1.100.1 test --all-targets
+      - name: Run unit and integration tests
+        run: cargo +1.100.1 test --locked --all-targets
 
       - name: Cross-compile no_std library for embedded ARM
-        run: cargo +1.100.1 check --lib --target thumbv7em-none-eabihf
+        run: cargo +1.100.1 check --locked --lib --target thumbv7em-none-eabihf
 
   capsule-tier1:
     name: Offline capsule and host Tier 1 trial
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install pinned Rust toolchain
         run: rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
@@ -77,23 +77,43 @@ jobs:
 
       - name: Upload host trial report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rr001-tier1-host-report
           path: ${{ runner.temp }}/tier1-report.json
           if-no-files-found: ignore
 
   python-reference:
-    name: Independent Python reference vectors
+    name: Standard-library reference and capsule tests
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
-      - name: Run independent reference tests offline
+      - name: Run independent reference and capsule regression tests offline
         run: python -m unittest discover -s tests -v
+
+  mldsa-independent:
+    name: Independent ML-DSA-65 vector cross-check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install exact-hash-locked independent verifier
+        run: >-
+          python -m pip install --require-hashes --only-binary=:all:
+          -r tools/requirements-crypto-tests.txt
+
+      - name: Cross-check NIST ACVP and Wycheproof vectors
+        run: python tools/verify_mldsa_vectors_pyca.py
