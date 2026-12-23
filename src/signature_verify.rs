@@ -107,6 +107,8 @@ mod tests {
         encode_signature_envelope, parse_signature_envelope,
     };
 
+    use sha2::{Digest, Sha256};
+
     use super::{ManifestSignatureError, build_cose_sig_structure, verify_manifest_signature};
 
     fn signed_fixture() -> ([u8; 140], [u8; ML_DSA_65_PUBLIC_KEY_LEN], [u8; 3_408]) {
@@ -135,6 +137,30 @@ mod tests {
         let envelope = encode_signature_envelope(&key_id, &signature_bytes);
 
         (manifest, public_key, envelope)
+    }
+
+    #[test]
+    fn sig_structure_matches_independent_frozen_digest() {
+        let manifest = ManifestHeader::new([0x11; 32], 10, [0x22; 32], [0x33; 32])
+            .unwrap()
+            .encode();
+        let mut key_id = [0u8; 32];
+        for (index, byte) in key_id.iter_mut().enumerate() {
+            *byte = index as u8;
+        }
+        let placeholder_signature = [0u8; ML_DSA_65_SIGNATURE_LEN];
+        let envelope = encode_signature_envelope(&key_id, &placeholder_signature);
+        let parsed = parse_signature_envelope(&envelope).unwrap();
+        let transcript = build_cose_sig_structure(&manifest, parsed);
+
+        assert_eq!(transcript.len(), 263);
+        let digest = Sha256::digest(transcript);
+        let expected = [
+            0xfe, 0x10, 0x4c, 0x2e, 0x2d, 0x1d, 0xd4, 0x6b, 0xf9, 0xdb, 0x3a, 0xa0, 0xa3, 0x1d,
+            0x4e, 0xe0, 0xe3, 0xc8, 0x38, 0x43, 0x44, 0xe2, 0xb2, 0xdc, 0x64, 0x04, 0xe5, 0x23,
+            0xa6, 0x9e, 0x0c, 0xc4,
+        ];
+        assert_eq!(&digest[..], &expected);
     }
 
     #[test]
