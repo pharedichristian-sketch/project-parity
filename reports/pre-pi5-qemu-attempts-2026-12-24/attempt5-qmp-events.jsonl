@@ -1,0 +1,4 @@
+{"timestamp_utc": "2026-12-24T11:00:17.766462+00:00", "message": {"QMP": {"version": {"qemu": {"micro": 2, "minor": 2, "major": 8}, "package": "Debian 1:8.2.2+ds-0ubuntu1.20"}, "capabilities": ["oob"]}}}
+{"timestamp_utc": "2026-12-24T11:00:17.901336+00:00", "message": {"return": {}, "id": "capabilities"}}
+{"timestamp_utc": "2026-12-24T11:58:04.581676+00:00", "message": {"timestamp": {"seconds": 1798113484, "microseconds": 527355}, "event": "SHUTDOWN", "data": {"guest": true, "reason": "guest-shutdown"}}}
+{"timestamp_utc": "2026-12-24T11:58:09.582454+00:00", "message": {"timestamp": {"seconds": 1798113484, "microseconds": 527505}, "event": "STOP"}}

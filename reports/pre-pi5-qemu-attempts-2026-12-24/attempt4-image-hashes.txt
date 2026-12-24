@@ -1,0 +1,5 @@
+Attempt 4 — watchdog override, harness work-directory refusal
+Source image SHA-256 before staging and after the run: eeb76a2bec3d755afe14cca833dded457e31dbdc5048bfbef50d8d855d7c5d86
+Guest disk SHA-256 after staging, before QEMU: de62fb7f0c918520391d63047dfe497613bca9a7c900e7547cff2867438d5a50
+Guest disk SHA-256 after QEMU host watchdog stop: ae864c881f140a0e4e9ea480b2a0040b0a9aeb504a81ed9778acfb1c305fda04
+The guest disk was a disposable clone. The pristine source image was not modified.

@@ -1,0 +1,2 @@
+{"timestamp_utc": "2026-12-24T08:51:56.036716+00:00", "message": {"QMP": {"version": {"qemu": {"micro": 2, "minor": 2, "major": 8}, "package": "Debian 1:8.2.2+ds-0ubuntu1.20"}, "capabilities": ["oob"]}}}
+{"timestamp_utc": "2026-12-24T08:51:56.182898+00:00", "message": {"return": {}, "id": "capabilities"}}

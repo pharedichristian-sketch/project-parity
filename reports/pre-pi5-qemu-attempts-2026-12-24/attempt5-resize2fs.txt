@@ -1,0 +1,3 @@
+Resizing the filesystem on /dev/loop16 to 1964032 (4k) blocks.
+The filesystem on /dev/loop16 is now 1964032 (4k) blocks long.
+

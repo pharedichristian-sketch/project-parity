@@ -33,6 +33,12 @@ The available host is an AArch64 Neoverse-N1 cloud sandbox with six CPUs, 12 GiB
 
 The current PR has passing exact-head CI and a verified capsule. Neither retained QEMU attempt tested the current capsule. The three-hour attempt stopped during in-guest toolchain extraction without diagnostic telemetry. The separate pre-staged attempt stopped without serial output or guest completion evidence. The failure mechanism remains unproven; a new current-capsule QEMU run must capture startup markers, serial output, and host process resource samples before any cause is attributed.
 
+## 2026-12-24 QEMU evidence addendum
+
+This section updates the historical 2026-12-23 snapshot without rewriting it. A fresh clone of the pinned pristine image, tested against source commit `10ef3cedd19a4f82d7c2a7fac5b4cbf54eb17195` and capsule SHA-256 `70e7f3cf8aaca3800aceaeb5c6118f457ffc3e010bade5f312e3359b3050f45f`, completed the existing Tier 1 runner under QEMU 8.2.2 `raspi3b` emulation. Attempt 5 had zero QMP resets, wrote the guest pass marker, requested graceful poweroff, emitted QMP guest shutdown/STOP, and exited QEMU with code 0. Attempt 4 remains separate: the watchdog override prevented observed resets, but a harness-created work-directory collision correctly stopped the runner, after which `userconfig.service` waited until the two-hour host timeout. Attempt 5 corrected only that temporary harness setup; RR-001, the capsule, and normative specifications were unchanged.
+
+This closes the current-capsule QEMU emulation milestone for the recorded `raspi3b` scope only; it does not constitute Pi 5 or physical-board evidence, production authorization, or a claim of multiple-run statistical reliability. The SIGINT temporary-file cleanup issue remains separate and unresolved. See the [updated QEMU report](pre-pi5-validation-qemu-2026-12-23.md), [resource measurements](pre-pi5-validation-resource-2026-12-23.md), and [hash-manifested attempt artifacts](pre-pi5-qemu-attempts-2026-12-24/README.md).
+
 ## References
 
 [1]: https://github.com/pharedichristian-sketch/project-parity/actions/runs/51357158113 "Actions run 51357158113"

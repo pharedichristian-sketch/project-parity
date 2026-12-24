@@ -1,0 +1,59 @@
+{
+  "child_maxrss_kib": 2145192,
+  "child_system_cpu_seconds": 213.267757,
+  "child_user_cpu_seconds": 8668.790241,
+  "ended_utc": "2026-12-24T11:58:09.783211+00:00",
+  "format": "PROJECT-PARITY-QEMU-QMP-HOST-MONITOR-V1",
+  "guest_shutdown_seen": true,
+  "host_log": "/tmp/project-parity-qemu-success-20261224/qemu-host.log",
+  "limitations": [
+    "QEMU host-process RSS and /proc I/O counters are not guest-application resource measures.",
+    "Sampled RSS can miss brief peaks.",
+    "TCG QEMU is Pi 3B emulation on the recorded host, not physical Pi 5 evidence."
+  ],
+  "max_sampled_rss_bytes": 2192093184,
+  "pid": 69110,
+  "proc_samples": "/tmp/project-parity-qemu-success-20261224/qemu-proc-samples.jsonl",
+  "qemu_command_record": "/tmp/project-parity-qemu-success-20261224/qemu-command.json",
+  "qmp_event_log": "/tmp/project-parity-qemu-success-20261224/qmp-events.jsonl",
+  "qmp_events": [
+    {
+      "message": {
+        "data": {
+          "guest": true,
+          "reason": "guest-shutdown"
+        },
+        "event": "SHUTDOWN",
+        "timestamp": {
+          "microseconds": 527355,
+          "seconds": 1798113484
+        }
+      },
+      "timestamp_utc": "2026-12-24T11:58:04.581676+00:00"
+    },
+    {
+      "message": {
+        "event": "STOP",
+        "timestamp": {
+          "microseconds": 527505,
+          "seconds": 1798113484
+        }
+      },
+      "timestamp_utc": "2026-12-24T11:58:09.582454+00:00"
+    }
+  ],
+  "qmp_quit_sent_after_shutdown": true,
+  "qmp_reset_count": 0,
+  "return_code": 0,
+  "sample_count": 693,
+  "sample_interval_seconds": 5,
+  "serial_logs": [
+    "/tmp/project-parity-qemu-success-20261224/serial0.log",
+    "/tmp/project-parity-qemu-success-20261224/serial1.log"
+  ],
+  "signal_name": null,
+  "started_utc": "2026-12-24T11:00:17.636277+00:00",
+  "timed_out": false,
+  "wall_seconds": 3472.1465495810044,
+  "watchdog_seconds": 14400
+}

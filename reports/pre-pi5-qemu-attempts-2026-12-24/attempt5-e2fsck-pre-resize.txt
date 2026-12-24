@@ -1,0 +1,1 @@
+rootfs: 73713/157440 files (0.1% non-contiguous), 516294/628736 blocks
