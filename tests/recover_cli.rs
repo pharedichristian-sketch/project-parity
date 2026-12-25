@@ -4,6 +4,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use rr001::record::encode_record;
+
 static TEMP_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 
 struct TestDirectory(PathBuf);
@@ -75,6 +77,15 @@ fn recover(input: &Path, output: &Path) -> Output {
         .expect("run rr001-recover")
 }
 
+fn recover_force(input: &Path, output: &Path) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_rr001-recover"))
+        .arg(input)
+        .arg(output)
+        .arg("--force")
+        .output()
+        .expect("run rr001-recover --force")
+}
+
 fn raw_verify(public_key: &Path, message: &Path, signature: &Path) -> Output {
     Command::new(env!("CARGO_BIN_EXE_rr001-mldsa-verify"))
         .arg(public_key)
@@ -104,56 +115,240 @@ fn rejects_output_inside_input_without_modifying_source() {
 }
 
 #[test]
-fn failed_recovery_preserves_existing_output_and_cleans_temporary_files() {
+fn conflicting_shard_rejection_preserves_existing_output_and_cleans_temporary_files() {
     let temporary = TestDirectory::new();
     let input = temporary.path().join("input");
-    copy_tree(&fixture("shards-conflicting"), &input).expect("copy conflicting fixture");
+    copy_tree(&fixture("shards-complete"), &input).expect("copy complete fixture");
+    let manifest = fs::read(input.join("manifest.bin")).expect("read manifest");
+    let archive_id: [u8; 32] = manifest[16..48].try_into().expect("manifest archive id");
+    let conflict = encode_record(
+        &archive_id,
+        0,
+        b"valid record inconsistent with supplied parity",
+    )
+    .expect("encode valid conflicting record");
+    let conflicting_shard = input.join("data/00000000.bin");
+    fs::write(&conflicting_shard, conflict).expect("write conflicting record");
+    let conflict_bytes = fs::read(&conflicting_shard).expect("read conflicting record");
     let output_directory = temporary.path().join("output");
     fs::create_dir(&output_directory).expect("create output directory");
     let output = output_directory.join("recovered.rr001");
     let sentinel = b"keep the old output if recovery fails";
     fs::write(&output, sentinel).expect("write existing output sentinel");
 
-    let result = recover(&input, &output);
+    let result = recover_force(&input, &output);
 
     assert!(
         !result.status.success(),
-        "conflicting fixture unexpectedly recovered"
+        "structurally valid conflicting shard unexpectedly recovered"
     );
     assert_eq!(fs::read(&output).expect("read preserved output"), sentinel);
-    let remaining = fs::read_dir(&output_directory)
-        .expect("list output directory")
-        .count();
-    assert_eq!(remaining, 1, "failed recovery left temporary files");
-}
-
-#[test]
-fn successful_recovery_publishes_verified_bundle() {
-    let temporary = TestDirectory::new();
-    let input = temporary.path().join("input");
-    copy_tree(&fixture("shards-damaged"), &input).expect("copy damaged fixture");
-    let output_directory = temporary.path().join("output");
-    fs::create_dir(&output_directory).expect("create output directory");
-    let output = output_directory.join("recovered.rr001");
-    fs::write(&output, b"replace only after successful verification").expect("write old output");
-
-    let result = recover(&input, &output);
-
-    assert!(
-        result.status.success(),
-        "recovery failed: {}",
-        String::from_utf8_lossy(&result.stderr)
-    );
     assert_eq!(
-        fs::read(&output).expect("read recovered bundle"),
-        fs::read(expected_bundle()).expect("read expected bundle")
+        fs::read(&conflicting_shard).expect("read input after recovery"),
+        conflict_bytes
     );
     assert_eq!(
         fs::read_dir(&output_directory)
             .expect("list output directory")
             .count(),
-        1,
-        "successful recovery left temporary files"
+        1
+    );
+}
+
+#[test]
+fn crc_invalid_data_record_is_reported_and_recovered_as_an_erasure() {
+    let temporary = TestDirectory::new();
+    let input = temporary.path().join("input");
+    copy_tree(&fixture("shards-complete"), &input).expect("copy complete fixture");
+    let shard = input.join("data/00000000.bin");
+    let mut damaged = fs::read(&shard).expect("read data shard");
+    damaged[40] ^= 1;
+    fs::write(&shard, &damaged).expect("write corrupted data shard");
+    let output = temporary.path().join("recovered.rr001");
+
+    let result = recover(&input, &output);
+
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    assert!(String::from_utf8_lossy(&result.stderr).contains("as erasure"));
+    assert_eq!(
+        fs::read(&shard).expect("read input shard after recovery"),
+        damaged
+    );
+    assert_eq!(
+        fs::read(&output).expect("read recovered bundle"),
+        fs::read(expected_bundle()).unwrap()
+    );
+    assert_eq!(
+        fs::read_dir(temporary.path())
+            .expect("list temp dir")
+            .count(),
+        2
+    );
+}
+
+#[test]
+fn truncated_data_record_is_reported_and_recovered_as_an_erasure() {
+    let temporary = TestDirectory::new();
+    let input = temporary.path().join("input");
+    copy_tree(&fixture("shards-complete"), &input).expect("copy complete fixture");
+    let shard = input.join("data/00000000.bin");
+    let original = fs::read(&shard).expect("read data shard");
+    fs::write(&shard, &original[..original.len() - 1]).expect("truncate data shard");
+    let output = temporary.path().join("recovered.rr001");
+
+    let result = recover(&input, &output);
+
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let stderr = String::from_utf8_lossy(&result.stderr);
+    assert!(stderr.contains("has 4139 bytes, expected 4140"));
+    assert!(stderr.contains("as erasure"));
+    assert_eq!(
+        fs::read(&output).expect("read recovered bundle"),
+        fs::read(expected_bundle()).unwrap()
+    );
+}
+
+#[test]
+fn five_invalid_data_records_exceed_the_four_erasure_limit() {
+    let temporary = TestDirectory::new();
+    let input = temporary.path().join("input");
+    copy_tree(&fixture("shards-complete"), &input).expect("copy complete fixture");
+    for sequence in 0..5 {
+        let shard = input.join(format!("data/{sequence:08}.bin"));
+        let mut bytes = fs::read(&shard).expect("read data shard");
+        bytes[40] ^= 1;
+        fs::write(shard, bytes).expect("corrupt data shard");
+    }
+    let output = temporary.path().join("recovered.rr001");
+
+    let result = recover(&input, &output);
+
+    assert!(!result.status.success());
+    assert!(
+        String::from_utf8_lossy(&result.stderr)
+            .contains("has 9 surviving shards; ten are required")
+    );
+    assert!(!output.exists());
+}
+
+#[test]
+fn corrupted_fixed_length_parity_is_rejected() {
+    let temporary = TestDirectory::new();
+    let input = temporary.path().join("input");
+    copy_tree(&fixture("shards-complete"), &input).expect("copy complete fixture");
+    let parity = input.join("parity/00000000-00.bin");
+    let mut bytes = fs::read(&parity).expect("read parity shard");
+    bytes[0] ^= 1;
+    fs::write(&parity, bytes).expect("corrupt parity shard");
+    let output = temporary.path().join("recovered.rr001");
+
+    let result = recover(&input, &output);
+
+    assert!(!result.status.success());
+    assert!(String::from_utf8_lossy(&result.stderr).contains("InconsistentShard"));
+    assert!(!output.exists());
+    assert_eq!(
+        fs::read_dir(temporary.path())
+            .expect("list temp dir")
+            .count(),
+        1
+    );
+}
+
+#[test]
+fn truncated_parity_is_rejected() {
+    let temporary = TestDirectory::new();
+    let input = temporary.path().join("input");
+    copy_tree(&fixture("shards-complete"), &input).expect("copy complete fixture");
+    let parity = input.join("parity/00000000-00.bin");
+    let bytes = fs::read(&parity).expect("read parity shard");
+    fs::write(&parity, &bytes[..bytes.len() - 1]).expect("truncate parity shard");
+    let output = temporary.path().join("recovered.rr001");
+
+    let result = recover(&input, &output);
+
+    assert!(!result.status.success());
+    assert!(String::from_utf8_lossy(&result.stderr).contains("has 4139 bytes, expected 4140"));
+    assert!(!output.exists());
+    assert_eq!(
+        fs::read_dir(temporary.path())
+            .expect("list temp dir")
+            .count(),
+        1
+    );
+}
+
+#[test]
+fn successful_recovery_publishes_verified_bundle_without_overwriting() {
+    let temporary = TestDirectory::new();
+    let input = temporary.path().join("input");
+    copy_tree(&fixture("shards-damaged"), &input).expect("copy damaged fixture");
+    let output = temporary.path().join("recovered.rr001");
+
+    let result = recover(&input, &output);
+
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    assert_eq!(
+        fs::read(&output).expect("read recovered bundle"),
+        fs::read(expected_bundle()).unwrap()
+    );
+    assert_eq!(
+        fs::read_dir(temporary.path())
+            .expect("list temp dir")
+            .count(),
+        2
+    );
+}
+
+#[test]
+fn existing_output_is_preserved_unless_force_is_explicit() {
+    let temporary = TestDirectory::new();
+    let input = temporary.path().join("input");
+    copy_tree(&fixture("shards-damaged"), &input).expect("copy damaged fixture");
+    let output = temporary.path().join("recovered.rr001");
+    let sentinel = b"pre-existing output must not be replaced implicitly";
+    fs::write(&output, sentinel).expect("write existing output");
+
+    let refused = recover(&input, &output);
+
+    assert!(!refused.status.success());
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("pass --force to replace it"));
+    assert_eq!(fs::read(&output).expect("read preserved output"), sentinel);
+    assert_eq!(
+        fs::read_dir(temporary.path())
+            .expect("list temp dir")
+            .count(),
+        2
+    );
+
+    let replaced = recover_force(&input, &output);
+
+    assert!(
+        replaced.status.success(),
+        "{}",
+        String::from_utf8_lossy(&replaced.stderr)
+    );
+    assert_eq!(
+        fs::read(&output).expect("read replaced output"),
+        fs::read(expected_bundle()).unwrap()
+    );
+    assert_eq!(
+        fs::read_dir(temporary.path())
+            .expect("list temp dir")
+            .count(),
+        2
     );
 }
 

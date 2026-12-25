@@ -1,8 +1,8 @@
 {
-  "archive_id_hex": "4f00b8750c49197d723841a647d049a3b2a8b0c7b2b8fb638cad3fb355896072",
+  "archive_id_hex": "94e12dc87977560584c9f75d3b794977b332ad9a10a3f0c34612e86f8d433fe2",
   "authentication": "unsigned sample; commitments do not establish signer identity or authorization",
-  "document_pack_bytes": 23741,
-  "document_pack_sha256": "773fa2c67012eaeb3bd9ae832ab2f9a3bee9a14a2804c17db8c40008765d6f2c",
+  "document_pack_bytes": 24910,
+  "document_pack_sha256": "4c12d7d61d11618702e7985a5b7e1056b5e6e41bb9aba0a183aa46b1cb047ab6",
   "documents": [
     {
       "bytes": 12768,
@@ -15,9 +15,9 @@
       "sha256": "8b586a3abed9b094d63b8d1d58d4cc472cbae2bcb81157a22f6f65dd396bfc39"
     },
     {
-      "bytes": 2284,
+      "bytes": 3453,
       "path": "spec/offline-recovery.md",
-      "sha256": "5485b36f3d38fa86edc8cb52b5d912522af47b32c737cc512cf9e9c95d5ae00a"
+      "sha256": "aa23c84ac77ee5716ea724dad8a282d491c82bd8f8d026849772ff57bc757071"
     },
     {
       "bytes": 6043,
@@ -34,7 +34,7 @@
     ]
   },
   "expected_bundle_bytes": 58100,
-  "expected_bundle_sha256": "2bdefa3809956137162973cde69fe1ee47edb5df218e12d333b3525cbf30ecb0",
+  "expected_bundle_sha256": "10eee11f193ebc5a6a74ee00875444edc1a42a1b2f2a31e24ce5075e8c95663b",
   "format": "RR-001-PROJECT-PARITY-DOC-ARCHIVE-V1",
   "payload_format": "PROJECT-PARITY-DOCSET-V1",
   "record_bytes": 4140,

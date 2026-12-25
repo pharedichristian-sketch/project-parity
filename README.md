@@ -62,7 +62,7 @@ PQC is part of the capsule and protocol boundary. It includes the normative `RR0
 
 The first operational bundle profile is documented in [`spec/offline-bundle.md`](spec/offline-bundle.md). It places the fixed manifest, ordered data records and ordered parity shards in one file that can be copied to removable media and verified without a network.
 
-The recovery profile is documented in [`spec/offline-recovery.md`](spec/offline-recovery.md). It accepts a directory of surviving shard files, treats absent files as erasures, reconstructs each stripe when at least ten of fourteen shards survive, and writes a new bundle without modifying the source directory.
+The recovery profile is documented in [`spec/offline-recovery.md`](spec/offline-recovery.md). It accepts a directory of surviving shard files, treats missing or invalid data records as reported erasures, fails closed on malformed or inconsistent parity, reconstructs each stripe when at least ten valid shard positions survive, and writes a new bundle without modifying the source directory. Existing outputs are preserved unless `--force` is explicitly supplied.
 
 The step-by-step preservation, intake, recovery and evidence-retention procedure is in the [offline operator runbook](spec/operator-runbook.md). Current production blockers and the evidence needed to close them are tracked in the [production-readiness gate matrix](reports/production-readiness-gates.md).
 

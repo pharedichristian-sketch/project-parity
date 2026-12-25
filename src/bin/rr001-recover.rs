@@ -14,6 +14,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use rr001::RECORD_LEN;
 use rr001::archive_verify::{ArchiveSource, verify_archive_streaming};
 use rr001::manifest::{MANIFEST_HEADER_LEN, parse_manifest_header};
+use rr001::record::validate_record;
 use rr001::reed_solomon::{DATA_SHARDS, PARITY_SHARDS, decode_data, encode_parity_shard};
 
 fn shard_path(root: &Path, kind: &str, stripe: u64, index: usize) -> PathBuf {
@@ -25,11 +26,18 @@ fn shard_path(root: &Path, kind: &str, stripe: u64, index: usize) -> PathBuf {
     root.join(kind).join(filename)
 }
 
-fn read_optional(path: &Path) -> io::Result<Option<Box<[u8; RECORD_LEN]>>> {
-    if !path.exists() {
-        return Ok(None);
+fn read_optional_bytes(path: &Path) -> io::Result<Option<Vec<u8>>> {
+    match fs::read(path) {
+        Ok(bytes) => Ok(Some(bytes)),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(error),
     }
-    let bytes = fs::read(path)?;
+}
+
+fn read_optional(path: &Path) -> io::Result<Option<Box<[u8; RECORD_LEN]>>> {
+    let Some(bytes) = read_optional_bytes(path)? else {
+        return Ok(None);
+    };
     let array: [u8; RECORD_LEN] = bytes.try_into().map_err(|bytes: Vec<u8>| {
         io::Error::new(
             io::ErrorKind::InvalidData,
@@ -41,6 +49,36 @@ fn read_optional(path: &Path) -> io::Result<Option<Box<[u8; RECORD_LEN]>>> {
             ),
         )
     })?;
+    Ok(Some(Box::new(array)))
+}
+
+fn read_data_optional(
+    path: &Path,
+    archive_id: &[u8; 32],
+    sequence: u32,
+) -> io::Result<Option<Box<[u8; RECORD_LEN]>>> {
+    let Some(bytes) = read_optional_bytes(path)? else {
+        return Ok(None);
+    };
+    let array: [u8; RECORD_LEN] = match bytes.try_into() {
+        Ok(array) => array,
+        Err(bytes) => {
+            eprintln!(
+                "rr001-recover: treating invalid data shard {} as erasure: has {} bytes, expected {}",
+                path.display(),
+                bytes.len(),
+                RECORD_LEN
+            );
+            return Ok(None);
+        }
+    };
+    if let Err(error) = validate_record(&array, archive_id, sequence) {
+        eprintln!(
+            "rr001-recover: treating invalid data shard {} as erasure: {error:?}",
+            path.display()
+        );
+        return Ok(None);
+    }
     Ok(Some(Box::new(array)))
 }
 
@@ -191,8 +229,23 @@ impl ArchiveSource for FileSource {
     }
 }
 
-fn recover(input: &Path, output: &Path) -> io::Result<()> {
+fn recover(input: &Path, output: &Path, force: bool) -> io::Result<()> {
     let output = validated_output_path(input, output)?;
+    if !force {
+        match fs::symlink_metadata(&output) {
+            Ok(_) => {
+                return Err(io::Error::new(
+                    io::ErrorKind::AlreadyExists,
+                    format!(
+                        "output already exists: {}; pass --force to replace it",
+                        output.display()
+                    ),
+                ));
+            }
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error),
+        }
+    }
     let output_parent = output.parent().ok_or_else(|| {
         io::Error::new(
             io::ErrorKind::InvalidInput,
@@ -214,7 +267,17 @@ fn recover(input: &Path, output: &Path) -> io::Result<()> {
             core::array::from_fn(|_| None);
         for (data_index, shard_slot) in shards.iter_mut().enumerate().take(DATA_SHARDS) {
             let sequence = stripe * DATA_SHARDS as u64 + data_index as u64;
-            *shard_slot = read_optional(&shard_path(input, "data", sequence, 0))?;
+            let sequence_u32 = u32::try_from(sequence).map_err(|_| {
+                io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "record sequence exceeds v1 range",
+                )
+            })?;
+            *shard_slot = read_data_optional(
+                &shard_path(input, "data", sequence, 0),
+                manifest.archive_id(),
+                sequence_u32,
+            )?;
         }
         for parity_index in 0..PARITY_SHARDS {
             shards[DATA_SHARDS + parity_index] =
@@ -286,13 +349,20 @@ fn recover(input: &Path, output: &Path) -> io::Result<()> {
         )
     })?;
     drop(source);
-    fs::rename(&bundle_tmp.path, &output)?;
+    if force {
+        fs::rename(&bundle_tmp.path, &output)?;
+    } else {
+        // Linking the verified same-directory temporary file publishes without
+        // replacing an output created concurrently after the initial check.
+        fs::hard_link(&bundle_tmp.path, &output)?;
+    }
     Ok(())
 }
 
 fn usage(program: &str) {
-    eprintln!("usage: {program} <shard-directory> <output.rr001>");
+    eprintln!("usage: {program} <shard-directory> <output.rr001> [--force]");
     eprintln!("reconstructs missing shards into a new verified offline bundle");
+    eprintln!("existing outputs are preserved unless --force is specified");
 }
 
 fn main() {
@@ -302,7 +372,15 @@ fn main() {
         usage(&program);
         std::process::exit(2);
     };
-    if args.next().is_some() || input == "--help" || input == "-h" {
+    let force = match args.next() {
+        None => false,
+        Some(flag) if flag == "--force" && args.next().is_none() => true,
+        _ => {
+            usage(&program);
+            std::process::exit(2);
+        }
+    };
+    if input == "--help" || input == "-h" {
         usage(&program);
         std::process::exit(if input == "--help" || input == "-h" {
             0
@@ -310,7 +388,7 @@ fn main() {
             2
         });
     }
-    if let Err(error) = recover(Path::new(&input), Path::new(&output)) {
+    if let Err(error) = recover(Path::new(&input), Path::new(&output), force) {
         eprintln!("{program}: {error}");
         std::process::exit(1);
     }
