@@ -266,16 +266,37 @@ def main() -> int:
         expect_success=False,
     )
 
+    invalid_data = work / "shards-invalid-data"
+    shutil.copytree(damaged.parent / "shards-complete", invalid_data)
+    invalid_data_path = invalid_data / "data" / "00000003.bin"
+    invalid_record = bytearray(invalid_data_path.read_bytes())
+    invalid_record[100] ^= 0x01
+    invalid_data_path.write_bytes(invalid_record)
+    invalid_data_output = work / "invalid-data-output.rr001"
+    invalid_data_result = run(
+        [str(recover_bin), str(invalid_data), str(invalid_data_output)],
+        expect_success=True,
+    )
+    if "as erasure" not in invalid_data_result["stderr"]:
+        raise RuntimeError("invalid data record was not reported as an erasure")
+    if sha256(invalid_data_output) != sha256(expected):
+        raise RuntimeError("invalid-data erasure recovery differs from the expected bundle")
+
     conflicting = work / "shards-conflicting"
     shutil.copytree(damaged.parent / "shards-complete", conflicting)
     conflict_path = conflicting / "data" / "00000003.bin"
-    conflict = bytearray(conflict_path.read_bytes())
-    conflict[100] ^= 0x01
-    conflict_path.write_bytes(conflict)
+    manifest = (conflicting / "manifest.bin").read_bytes()
+    archive_id = manifest[16:48]
+    conflict_path.write_bytes(
+        encode_record(archive_id, 3, b"valid record inconsistent with supplied parity")
+    )
+    conflict_output = work / "conflict-output.rr001"
     conflict_result = run(
-        [str(recover_bin), str(conflicting), str(work / "conflict-output.rr001")],
+        [str(recover_bin), str(conflicting), str(conflict_output)],
         expect_success=False,
     )
+    if conflict_output.exists():
+        raise RuntimeError("valid-looking conflicting data unexpectedly published an output")
 
     signature_test = run(
         ["cargo", "test", "--offline", "--locked", "--lib",
@@ -314,7 +335,8 @@ def main() -> int:
             "byte_identical_to_original": byte_identical,
             "packaged_document_archive_recovery": document_archive,
             "insufficient_shards_rejected": insufficient_result,
-            "conflicting_shard_rejected": conflict_result,
+            "invalid_data_shard_recovered_as_erasure": invalid_data_result,
+            "valid_conflicting_shard_rejected": conflict_result,
             "invalid_signature_rejected_by_unit_test": signature_test,
             "valid_detached_signature_accepted_by_unit_test": valid_signature_test,
         },
@@ -346,8 +368,9 @@ def main() -> int:
         "byte_identical_recovery": byte_identical,
         "packaged_document_archive_recovered": document_sources_match,
         "document_archive_sha256": document_bundle_sha,
-        "insufficient_shards_rejected": True,
-        "conflicting_shard_rejected": True,
+        "insufficient_shards_rejected": insufficient_result["exit_code"] != 0,
+        "invalid_data_shard_recovered_as_erasure": invalid_data_result["exit_code"] == 0,
+        "valid_conflicting_shard_rejected": conflict_result["exit_code"] != 0,
         "raspberry_pi_trial": "not_run",
     }, indent=2))
     if owned_temp is not None:
