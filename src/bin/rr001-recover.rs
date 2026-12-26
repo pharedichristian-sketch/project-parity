@@ -229,6 +229,47 @@ impl ArchiveSource for FileSource {
     }
 }
 
+fn hard_link_unavailable(error: &io::Error) -> bool {
+    matches!(
+        error.kind(),
+        io::ErrorKind::Unsupported | io::ErrorKind::PermissionDenied
+    )
+}
+
+fn copy_bundle_to_new_path(source_path: &Path, output_path: &Path) -> io::Result<()> {
+    let mut source = File::open(source_path)?;
+    let mut output = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(output_path)?;
+    let result = io::copy(&mut source, &mut output).and_then(|_| output.sync_all());
+    drop(output);
+    if let Err(error) = result {
+        let _ = fs::remove_file(output_path);
+        return Err(error);
+    }
+    Ok(())
+}
+
+fn publish_no_replace_with<F>(source_path: &Path, output_path: &Path, link: F) -> io::Result<()>
+where
+    F: FnOnce(&Path, &Path) -> io::Result<()>,
+{
+    match link(source_path, output_path) {
+        Ok(()) => Ok(()),
+        Err(error) if hard_link_unavailable(&error) => {
+            copy_bundle_to_new_path(source_path, output_path)
+        }
+        Err(error) => Err(error),
+    }
+}
+
+fn publish_no_replace(source_path: &Path, output_path: &Path) -> io::Result<()> {
+    publish_no_replace_with(source_path, output_path, |source, output| {
+        fs::hard_link(source, output)
+    })
+}
+
 fn recover(input: &Path, output: &Path, force: bool) -> io::Result<()> {
     let output = validated_output_path(input, output)?;
     if !force {
@@ -352,9 +393,10 @@ fn recover(input: &Path, output: &Path, force: bool) -> io::Result<()> {
     if force {
         fs::rename(&bundle_tmp.path, &output)?;
     } else {
-        // Linking the verified same-directory temporary file publishes without
-        // replacing an output created concurrently after the initial check.
-        fs::hard_link(&bundle_tmp.path, &output)?;
+        // Hard links provide atomic no-clobber publication where supported.
+        // Other filesystems use create_new + copy + sync and may leave a
+        // partial output if the process is interrupted during the copy.
+        publish_no_replace(&bundle_tmp.path, &output)?;
     }
     Ok(())
 }
@@ -393,4 +435,81 @@ fn main() {
         std::process::exit(1);
     }
     println!("recovered and verified: {output}");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::publish_no_replace_with;
+    use std::fs;
+    use std::io;
+    use std::path::PathBuf;
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    static TEST_SEQUENCE: AtomicU64 = AtomicU64::new(0);
+
+    struct TestDirectory(PathBuf);
+
+    impl TestDirectory {
+        fn new() -> Self {
+            for _ in 0..128 {
+                let sequence = TEST_SEQUENCE.fetch_add(1, Ordering::Relaxed);
+                let path = std::env::temp_dir().join(format!(
+                    "rr001-recover-publish-{}-{sequence}",
+                    std::process::id()
+                ));
+                match fs::create_dir(&path) {
+                    Ok(()) => return Self(path),
+                    Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,
+                    Err(error) => panic!("create test directory {}: {error}", path.display()),
+                }
+            }
+            panic!("could not allocate a unique test directory");
+        }
+    }
+
+    impl Drop for TestDirectory {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn unsupported_or_denied_hard_links_fall_back_to_synced_no_clobber_copy() {
+        let temporary = TestDirectory::new();
+        let source = temporary.0.join("verified-bundle.rr001");
+        let bundle = b"verified bundle bytes";
+        fs::write(&source, bundle).expect("write verified bundle");
+
+        for (index, hard_link_error) in
+            [io::ErrorKind::Unsupported, io::ErrorKind::PermissionDenied]
+                .into_iter()
+                .enumerate()
+        {
+            let output = temporary.0.join(format!("recovered-{index}.rr001"));
+            publish_no_replace_with(&source, &output, |_, _| {
+                Err(io::Error::new(
+                    hard_link_error,
+                    "hard links are unavailable on this filesystem",
+                ))
+            })
+            .expect("copy fallback should publish the bundle");
+            assert_eq!(fs::read(&output).expect("read published bundle"), bundle);
+
+            let existing = b"preserve an output created before the fallback";
+            fs::write(&output, existing).expect("write sentinel for no-clobber check");
+            let result = publish_no_replace_with(&source, &output, |_, _| {
+                Err(io::Error::new(
+                    hard_link_error,
+                    "hard links are unavailable on this filesystem",
+                ))
+            });
+            assert_eq!(
+                result
+                    .expect_err("existing output must be preserved")
+                    .kind(),
+                io::ErrorKind::AlreadyExists
+            );
+            assert_eq!(fs::read(&output).expect("read preserved output"), existing);
+        }
+    }
 }
