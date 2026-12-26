@@ -1,0 +1,51 @@
+{
+  "format": "PROJECT-PARITY-QEMU-HOST-MONITOR-V1",
+  "started_utc": "2026-12-23T15:01:49.275557+00:00",
+  "ended_utc": "2026-12-23T15:02:19.279575+00:00",
+  "wall_seconds": 30.00401759147644,
+  "watchdog_seconds": 7200,
+  "timed_out": false,
+  "return_code": 0,
+  "signal_name": null,
+  "pid": 59762,
+  "sample_interval_seconds": 5,
+  "sample_count": 6,
+  "max_sampled_rss_bytes": 1247703040,
+  "child_user_cpu_seconds": 31.408073,
+  "child_system_cpu_seconds": 2.679932,
+  "child_maxrss_kib": 1223448,
+  "last_process_sample": {
+    "timestamp_utc": "2026-12-23T15:02:14.279141+00:00",
+    "pid": 59762,
+    "state": "S",
+    "cpu_user_seconds": 30.84,
+    "cpu_system_seconds": 2.62,
+    "virtual_bytes": 2414227456,
+    "resident_bytes_stat": 1247703040,
+    "vmrss_status": "1218876 kB",
+    "threads": 7,
+    "read_bytes": 2129920,
+    "write_bytes": 3493888,
+    "rchar": 29059494,
+    "wchar": 5761253,
+    "host_mem_available_kib": 20980200,
+    "host_loadavg": [
+      1.39013671875,
+      0.6474609375,
+      0.34765625
+    ]
+  },
+  "serial_logs": [
+    "/tmp/project-parity-qemu-current-serialfix-10ef3ce-20261223/serial0.log",
+    "/tmp/project-parity-qemu-current-serialfix-10ef3ce-20261223/serial1.log"
+  ],
+  "host_log": "/tmp/project-parity-qemu-current-serialfix-10ef3ce-20261223/qemu-host.log",
+  "proc_samples": "/tmp/project-parity-qemu-current-serialfix-10ef3ce-20261223/qemu-proc-samples.jsonl",
+  "qemu_command_record": "/tmp/project-parity-qemu-current-serialfix-10ef3ce-20261223/qemu-command.json",
+  "host_machine": "aarch64",
+  "limitations": [
+    "Process I/O counters are cumulative Linux /proc values for the QEMU process, not guest block-device-only throughput.",
+    "Sampled RSS can miss short peaks; child_maxrss_kib is the host wait4 maximum for this process.",
+    "QEMU/TCG resource values describe this cloud host and are not Raspberry Pi measurements."
+  ]
+}

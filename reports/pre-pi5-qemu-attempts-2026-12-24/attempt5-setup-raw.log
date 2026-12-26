@@ -1,0 +1,62 @@
+Checking that no-one is using this disk right now ... OK
+
+Disk /tmp/project-parity-qemu-success-20261224/raspios-watchdogfix.raw: 8 GiB, 8589934592 bytes, 16777216 sectors
+Units: sectors of 1 * 512 = 512 bytes
+Sector size (logical/physical): 512 bytes / 512 bytes
+I/O size (minimum/optimal): 512 bytes / 512 bytes
+Disklabel type: dos
+Disk identifier: 0x2cbb566d
+
+Old situation:
+
+Device                                                             Boot   Start     End Sectors  Size Id Type
+/tmp/project-parity-qemu-success-20261224/raspios-watchdogfix.raw1        16384 1064959 1048576  512M  c W95 FAT32 (LBA)
+/tmp/project-parity-qemu-success-20261224/raspios-watchdogfix.raw2      1064960 6094847 5029888  2.4G 83 Linux
+
+>>> Script header accepted.
+>>> Script header accepted.
+>>> Script header accepted.
+>>> Script header accepted.
+>>> Script header accepted.
+>>> Created a new DOS (MBR) disklabel with disk identifier 0x2cbb566d.
+/tmp/project-parity-qemu-success-20261224/raspios-watchdogfix.raw1: Created a new partition 1 of type 'W95 FAT32 (LBA)' and of size 512 MiB.
+Partition #1 contains a vfat signature.
+/tmp/project-parity-qemu-success-20261224/raspios-watchdogfix.raw2: Created a new partition 2 of type 'Linux' and of size 7.5 GiB.
+Partition #2 contains a ext4 signature.
+/tmp/project-parity-qemu-success-20261224/raspios-watchdogfix.raw3: Done.
+
+New situation:
+Disklabel type: dos
+Disk identifier: 0x2cbb566d
+
+Device                                                             Boot   Start      End  Sectors  Size Id Type
+/tmp/project-parity-qemu-success-20261224/raspios-watchdogfix.raw1        16384  1064959  1048576  512M  c W95 FAT32 (LBA)
+/tmp/project-parity-qemu-success-20261224/raspios-watchdogfix.raw2      1064960 16777215 15712256  7.5G 83 Linux
+
+The partition table has been altered.
+Syncing disks.
+Disk /tmp/project-parity-qemu-success-20261224/raspios-watchdogfix.raw: 8 GiB, 8589934592 bytes, 16777216 sectors
+Units: sectors of 1 * 512 = 512 bytes
+Sector size (logical/physical): 512 bytes / 512 bytes
+I/O size (minimum/optimal): 512 bytes / 512 bytes
+Disklabel type: dos
+Disk identifier: 0x2cbb566d
+
+Device                                                             Boot   Start      End  Sectors  Size Id Type
+/tmp/project-parity-qemu-success-20261224/raspios-watchdogfix.raw1        16384  1064959  1048576  512M  c W95 FAT32 (LBA)
+/tmp/project-parity-qemu-success-20261224/raspios-watchdogfix.raw2      1064960 16777215 15712256  7.5G 83 Linux
+rootfs: 73713/157440 files (0.1% non-contiguous), 516294/628736 blocks
+resize2fs 1.47.0 (5-Feb-2023)
+Resizing the filesystem on /dev/loop16 to 1964032 (4k) blocks.
+The filesystem on /dev/loop16 is now 1964032 (4k) blocks long.
+
+--- trial inputs ---
+pristine-image eeb76a2bec3d755afe14cca833dded457e31dbdc5048bfbef50d8d855d7c5d86
+capsule 70e7f3cf8aaca3800aceaeb5c6118f457ffc3e010bade5f312e3359b3050f45f
+toolchain 2d09b3f40ba1f0eb01d5cc6d984b2241ea775b69c1c995c61b4381efab9487c0
+kernel 893b8a6de21c16d7e1031df0083a62b35804f5b9e7a0c44d60a5a8898fb1fecd
+dtb f8c5188a8e16ed64455491898fc9292f5a95e849e7e9909856c4198ff1b38a01
+runner b934952ba7978a711ad06d7167ca70937d5cd62db96e5247e7271ac59b41f221
+disk-image 0093c53f1ba79e9c18d9c2c3852a09391b59ea97d04030a5c2ecceecca7cbc87
+--- pristine source image unchanged ---
+eeb76a2bec3d755afe14cca833dded457e31dbdc5048bfbef50d8d855d7c5d86  /tmp/parity-qemu-20261223/raspios-lite-arm64-2026-12-22.img

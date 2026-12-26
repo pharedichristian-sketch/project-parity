@@ -93,11 +93,16 @@ impl ArchiveSource for FileSource {
 }
 
 fn usage(program: &str) {
-    eprintln!("usage: {program} <rr001-bundle>");
-    eprintln!("verifies one offline RR-001 v1 bundle without network access");
+    eprintln!("usage: {program} <rr001-bundle> [--signature <envelope> --public-key <key>]");
+    eprintln!(
+        "verifies an offline RR-001 v1 bundle and optionally its detached ML-DSA-65 signature"
+    );
+    eprintln!(
+        "signature verification proves only that the supplied key verifies; it does not establish trust or authorization"
+    );
 }
 
-fn run(path: &Path) -> io::Result<()> {
+fn run(path: &Path, signature_paths: Option<(&Path, &Path)>) -> io::Result<()> {
     let mut manifest_bytes = [0u8; MANIFEST_HEADER_LEN];
     File::open(path)?.read_exact(&mut manifest_bytes)?;
     let manifest = parse_manifest_header(&manifest_bytes).map_err(|error| {
@@ -130,6 +135,20 @@ fn run(path: &Path) -> io::Result<()> {
         DATA_SHARDS,
         PARITY_SHARDS
     );
+    if let Some((envelope_path, public_key_path)) = signature_paths {
+        let envelope = std::fs::read(envelope_path)?;
+        let public_key = std::fs::read(public_key_path)?;
+        rr001::signature_verify::verify_manifest_signature(&manifest_bytes, &envelope, &public_key)
+            .map_err(|error| {
+                io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    format!("detached manifest signature verification failed: {error:?}"),
+                )
+            })?;
+        println!(
+            "verified detached ML-DSA-65 signature against the supplied public key; signer trust and authorization are not established"
+        );
+    }
     Ok(())
 }
 
@@ -142,15 +161,24 @@ fn main() {
         usage(&program);
         std::process::exit(2);
     };
-    if arguments.next().is_some() || path == "--help" || path == "-h" {
+    if path == "--help" || path == "-h" {
         usage(&program);
-        std::process::exit(if path == "--help" || path == "-h" {
-            0
-        } else {
-            2
-        });
+        std::process::exit(0);
     }
-    if let Err(error) = run(Path::new(&path)) {
+    let remaining: Vec<String> = arguments.collect();
+    let signature_paths = match remaining.as_slice() {
+        [] => None,
+        [signature_flag, envelope, key_flag, key]
+            if signature_flag == "--signature" && key_flag == "--public-key" =>
+        {
+            Some((Path::new(envelope), Path::new(key)))
+        }
+        _ => {
+            usage(&program);
+            std::process::exit(2);
+        }
+    };
+    if let Err(error) = run(Path::new(&path), signature_paths) {
         eprintln!("{program}: {error}");
         std::process::exit(1);
     }

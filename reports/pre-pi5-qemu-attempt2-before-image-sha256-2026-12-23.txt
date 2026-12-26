@@ -1,0 +1,1 @@
+775861a8d92329029494db4fd4985971e3f5fdbdb376118a1ee4e24b96e8845b  /tmp/project-parity-qemu-current-serialfix-10ef3ce-20261223/raspios-current.img

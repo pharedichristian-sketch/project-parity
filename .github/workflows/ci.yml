@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install pinned Rust toolchain
         run: rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy
@@ -27,25 +27,91 @@ jobs:
         run: cargo +1.100.1 fmt --all -- --check
 
       - name: Run Clippy
-        run: cargo +1.100.1 clippy --all-targets -- -D warnings
+        run: cargo +1.100.1 clippy --locked --all-targets -- -D warnings
 
-      - name: Run unit tests
-        run: cargo +1.100.1 test --all-targets
+      - name: Run unit and integration tests
+        run: cargo +1.100.1 test --locked --all-targets
 
       - name: Cross-compile no_std library for embedded ARM
-        run: cargo +1.100.1 check --lib --target thumbv7em-none-eabihf
+        run: cargo +1.100.1 check --locked --lib --target thumbv7em-none-eabihf
 
-  python-reference:
-    name: Independent Python reference vectors
+  capsule-tier1:
+    name: Offline capsule and host Tier 1 trial
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install pinned Rust toolchain
+        run: rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
-      - name: Run independent reference tests offline
+      - name: Verify checked-in recovery capsule
+        run: |
+          sha256sum -c dist/rr001-recovery-capsule.tar.gz.sha256
+          python3 tools/extract_capsule.py dist/rr001-recovery-capsule.tar.gz "$RUNNER_TEMP/committed-capsule" \
+            --expected-sha256 "$(cut -d ' ' -f1 dist/rr001-recovery-capsule.tar.gz.sha256)"
+
+      - name: Rebuild capsule twice and verify reproducibility
+        run: |
+          python3 tools/build_capsule.py --output "$RUNNER_TEMP/capsule-a.tar.gz"
+          python3 tools/build_capsule.py --output "$RUNNER_TEMP/capsule-b.tar.gz"
+          cmp "$RUNNER_TEMP/capsule-a.tar.gz" "$RUNNER_TEMP/capsule-b.tar.gz"
+          cmp "$RUNNER_TEMP/capsule-a.tar.gz" dist/rr001-recovery-capsule.tar.gz
+
+      - name: Run capsule offline build and host Tier 1 trial
+        run: |
+          python3 tools/extract_capsule.py "$RUNNER_TEMP/capsule-a.tar.gz" "$RUNNER_TEMP/capsule"
+          cd "$RUNNER_TEMP/capsule"
+          RR001_GIT_COMMIT="$GITHUB_SHA" \
+            RR001_CAPSULE_SHA256="$(sha256sum "$RUNNER_TEMP/capsule-a.tar.gz" | cut -d ' ' -f1)" \
+            sh tools/run_tier1_trial.sh \
+            --work-dir "$RUNNER_TEMP/tier1-artifacts" \
+            --output "$RUNNER_TEMP/tier1-report.json"
+
+      - name: Upload host trial report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rr001-tier1-host-report
+          path: ${{ runner.temp }}/tier1-report.json
+          if-no-files-found: ignore
+
+  python-reference:
+    name: Standard-library reference, trust and capsule tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Run reference, trust/checkpoint and capsule regression tests offline
         run: python -m unittest discover -s tests -v
+
+  mldsa-independent:
+    name: Independent ML-DSA-65 vector cross-check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install exact-hash-locked independent verifier
+        run: >-
+          python -m pip install --require-hashes --only-binary=:all:
+          -r tools/requirements-crypto-tests.txt
+
+      - name: Cross-check NIST ACVP and Wycheproof vectors
+        run: python tools/verify_mldsa_vectors_pyca.py

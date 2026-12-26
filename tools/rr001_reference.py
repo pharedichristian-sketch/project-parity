@@ -50,6 +50,23 @@ def encode_record(archive_id: bytes, sequence: int, payload: bytes) -> bytes:
     return body + struct.pack(">I", checksum)
 
 
+def _valid_data_record(record: bytes, archive_id: bytes, sequence: int) -> bool:
+    """Return whether bytes form the exact expected canonical data record."""
+    if len(record) != RECORD_LEN or len(archive_id) != 32:
+        return False
+    record_archive = record[:32]
+    record_sequence, payload_length = struct.unpack(">II", record[32:40])
+    if record_archive != archive_id or record_sequence != sequence:
+        return False
+    if payload_length > PAYLOAD_CAPACITY:
+        return False
+    padding_start = 40 + payload_length
+    if any(record[padding_start:RECORD_LEN - 4]):
+        return False
+    stored_crc = struct.unpack(">I", record[-4:])[0]
+    return stored_crc == crc32c(record[:padding_start])
+
+
 def hash_leaf(archive_id: bytes, sequence: int, payload: bytes) -> bytes:
     """Hash one logical record payload using the RR-001 v1 leaf domain."""
     if len(payload) > PAYLOAD_CAPACITY:
@@ -239,6 +256,43 @@ def decode_data(shards: list[bytes | None]) -> list[bytes]:
         if supplied is not None and expected_parity[parity_index] != supplied:
             raise ValueError("inconsistent surviving parity shard")
     return recovered
+
+
+def decode_validated_stripe(
+    shards: list[bytes | None], archive_id: bytes, stripe_index: int
+) -> tuple[list[bytes], tuple[int, ...]]:
+    """Recover a stripe, treating invalid data records as erasures.
+
+    Parity shards must have the fixed RR-001 length and are never discarded by
+    this validation wrapper. Returns the ten validated records and the absolute
+    sequence numbers of data positions treated as erasures.
+    """
+    if len(shards) != DATA_SHARDS + PARITY_SHARDS:
+        raise ValueError("RS(14,10) requires fourteen shard positions")
+    if len(archive_id) != 32 or stripe_index < 0:
+        raise ValueError("invalid archive identity or stripe index")
+    first_sequence = stripe_index * DATA_SHARDS
+    if first_sequence + DATA_SHARDS - 1 > 0xFFFFFFFF:
+        raise ValueError("stripe sequence exceeds the v1 range")
+
+    usable = list(shards)
+    invalid_sequences = []
+    for index in range(DATA_SHARDS):
+        record = usable[index]
+        if record is not None and not _valid_data_record(
+            record, archive_id, first_sequence + index
+        ):
+            invalid_sequences.append(first_sequence + index)
+            usable[index] = None
+    for parity in usable[DATA_SHARDS:]:
+        if parity is not None and len(parity) != RECORD_LEN:
+            raise ValueError("parity shards must be exactly 4,140 bytes")
+
+    recovered = decode_data(usable)
+    for index, record in enumerate(recovered):
+        if not _valid_data_record(record, archive_id, first_sequence + index):
+            raise ValueError("reconstructed data record failed validation")
+    return recovered, tuple(invalid_sequences)
 
 
 def parity_shard_hash(

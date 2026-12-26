@@ -1,0 +1,44 @@
+# Terminal Full Output
+# Terminal: qemu-attempt1-postinspect
+# Command: set -euo pipefail
+#   BASE=/tmp/project-parity-qemu-current-10ef3ce-20261223
+#   IMG=$BASE/raspios-current.img
+#   MNT=/mnt/project-parity-qemu-current-attempt1-post
+#   sudo mkdir -p "$MNT"
+#   LOOP=$(sudo losetup --find --show --read-only --offset $((1064960*512)) --sizelimit $((15712256*512)) "$IMG")
+#   cleanup(){ sudo umount "$MNT" 2>/dev/null || true; sudo losetup -d "$LOOP" 2>/dev/null || true; }
+#   trap cleanup EXIT
+#   sudo mount -o ro,noload "$LOOP" "$MNT"
+#   printf 'AFTER_IMAGE_SHA256='; sha256sum "$IMG"
+#   for f in UNIT_START.marker guest-progress.log tier1-qemu-report.json TIER1_PASS.marker; do if sudo test -f "$MNT/opt/parity-trial/$f"; then echo "$f PRESENT"; else echo "$f ABSENT"; fi; done
+#   printf '%s\n' '--- runner directory ---'
+#   sudo find "$MNT/opt/parity-trial" -maxdepth 2 -type f -printf '%P %s bytes\n' | sort | tail -20
+# PID: 412
+# Timestamp: 2026-12-23_15-20-21.026794
+# Original Length: 1318 characters
+# ----------------------------------------
+
+ubuntu@sandbox:~$ set -euo pipefail
+BASE=/tmp/project-parity-qemu-current-10ef3ce-20261223
+IMG=$BASE/raspios-current.img
+MNT=/mnt/project-parity-qemu-current-attempt1-post
+sudo mkdir -p "$MNT"
+LOOP=$(sudo losetup --find --show --read-only --offset $((1064960*512)) --sizelimit $((15712256*512)) "$IMG")
+cleanup(){ sudo umount "$MNT" 2>/dev/null || true; sudo losetup -d "$LOOP" 2>/dev/null || true; }
+trap cleanup EXIT
+sudo mount -o ro,noload "$LOOP" "$MNT"
+printf 'AFTER_IMAGE_SHA256='; sha256sum "$IMG"
+for f in UNIT_START.marker guest-progress.log tier1-qemu-report.json TIER1_PASS.marker; do if sudo test -f "$MNT/opt/parity-trial/$f"; then echo "$f PRESENT"; else echo "$f ABSENT"; fi; done
+printf '%s\n' '--- runner directory ---'
+sudo find "$MNT/opt/parity-trial" -maxdepth 2 -type f -printf '%P %s bytes\n' | sort | tail -20
+AFTER_IMAGE_SHA256=8beaf54a44aba94abca17925148b6dc6441f318e90a0c3629567caf415167a95  /tmp/project-parity-qemu-current-10ef3ce-20261223/raspios-current.img
+UNIT_START.marker ABSENT
+guest-progress.log ABSENT
+tier1-qemu-report.json ABSENT
+TIER1_PASS.marker ABSENT
+--- runner directory ---
+rr001-recovery-capsule.tar.gz 5539795 bytes
+run_guest_trial.sh 2011 bytes
+rust-toolchain-provenance.txt 201 bytes
+rust-toolchain-source.tar.gz 205459823 bytes
+ubuntu@sandbox:~/project-parity-github$ 

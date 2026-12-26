@@ -1,0 +1,10 @@
+Disk /tmp/project-parity-qemu-success-20261224/raspios-watchdogfix.raw: 8 GiB, 8589934592 bytes, 16777216 sectors
+Units: sectors of 1 * 512 = 512 bytes
+Sector size (logical/physical): 512 bytes / 512 bytes
+I/O size (minimum/optimal): 512 bytes / 512 bytes
+Disklabel type: dos
+Disk identifier: 0x2cbb566d
+
+Device                                                             Boot   Start      End  Sectors  Size Id Type
+/tmp/project-parity-qemu-success-20261224/raspios-watchdogfix.raw1        16384  1064959  1048576  512M  c W95 FAT32 (LBA)
+/tmp/project-parity-qemu-success-20261224/raspios-watchdogfix.raw2      1064960 16777215 15712256  7.5G 83 Linux

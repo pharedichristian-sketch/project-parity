@@ -1,0 +1,379 @@
+source_commit=10ef3cedd19a4f82d7c2a7fac5b4cbf54eb17195
+capsule_sha256=70e7f3cf8aaca3800aceaeb5c6118f457ffc3e010bade5f312e3359b3050f45f
+capsule_bytes=5539795
+dist/rr001-recovery-capsule.tar.gz: OK
+--- deterministic offline rebuild A ---
+   Vendoring autocfg v1.5.2 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/autocfg-1.5.2) to /tmp/rr001-capsule-a72yh99w/capsule/vendor/autocfg
+   Vendoring block-buffer v0.10.4 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/block-buffer-0.10.4) to /tmp/rr001-capsule-a72yh99w/capsule/vendor/block-buffer-0.10.4
+   Vendoring block-buffer v0.12.3 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/block-buffer-0.12.3) to /tmp/rr001-capsule-a72yh99w/capsule/vendor/block-buffer
+   Vendoring cfg-if v1.0.5 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cfg-if-1.0.5) to /tmp/rr001-capsule-a72yh99w/capsule/vendor/cfg-if
+   Vendoring cmov v0.5.4 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cmov-0.5.4) to /tmp/rr001-capsule-a72yh99w/capsule/vendor/cmov
+   Vendoring cpufeatures v0.2.17 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cpufeatures-0.2.17) to /tmp/rr001-capsule-a72yh99w/capsule/vendor/cpufeatures-0.2.17
+   Vendoring cpufeatures v0.3.2 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cpufeatures-0.3.2) to /tmp/rr001-capsule-a72yh99w/capsule/vendor/cpufeatures
+   Vendoring crypto-common v0.1.7 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crypto-common-0.1.7) to /tmp/rr001-capsule-a72yh99w/capsule/vendor/crypto-common-0.1.7
+   Vendoring crypto-common v0.2.2 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crypto-common-0.2.2) to /tmp/rr001-capsule-a72yh99w/capsule/vendor/crypto-common
+   Vendoring ctutils v0.4.9 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctutils-0.4.9) to /tmp/rr001-capsule-a72yh99w/capsule/vendor/ctutils
+   Vendoring digest v0.10.7 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/digest-0.10.7) to /tmp/rr001-capsule-a72yh99w/capsule/vendor/digest-0.10.7
+   Vendoring digest v0.11.3 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/digest-0.11.3) to /tmp/rr001-capsule-a72yh99w/capsule/vendor/digest
+   Vendoring generic-array v0.14.7 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/generic-array-0.14.7) to /tmp/rr001-capsule-a72yh99w/capsule/vendor/generic-array
+   Vendoring hybrid-array v0.4.16 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/hybrid-array-0.4.16) to /tmp/rr001-capsule-a72yh99w/capsule/vendor/hybrid-array
+   Vendoring itoa v1.0.19 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/itoa-1.0.19) to /tmp/rr001-capsule-a72yh99w/capsule/vendor/itoa
+   Vendoring keccak v0.2.2 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/keccak-0.2.2) to /tmp/rr001-capsule-a72yh99w/capsule/vendor/keccak
+   Vendoring libc v0.2.192 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.192) to /tmp/rr001-capsule-a72yh99w/capsule/vendor/libc
+   Vendoring memchr v2.8.4 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/memchr-2.8.4) to /tmp/rr001-capsule-a72yh99w/capsule/vendor/memchr
+   Vendoring ml-dsa v0.1.3 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ml-dsa-0.1.3) to /tmp/rr001-capsule-a72yh99w/capsule/vendor/ml-dsa
+   Vendoring module-lattice v0.2.7 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7) to /tmp/rr001-capsule-a72yh99w/capsule/vendor/module-lattice
+   Vendoring num-traits v0.2.19 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.19) to /tmp/rr001-capsule-a72yh99w/capsule/vendor/num-traits
+   Vendoring proc-macro2 v1.0.107 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.107) to /tmp/rr001-capsule-a72yh99w/capsule/vendor/proc-macro2
+   Vendoring quote v1.0.47 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.47) to /tmp/rr001-capsule-a72yh99w/capsule/vendor/quote
+   Vendoring serde v1.0.230 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230) to /tmp/rr001-capsule-a72yh99w/capsule/vendor/serde
+   Vendoring serde_core v1.0.230 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.230) to /tmp/rr001-capsule-a72yh99w/capsule/vendor/serde_core
+   Vendoring serde_derive v1.0.230 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_derive-1.0.230) to /tmp/rr001-capsule-a72yh99w/capsule/vendor/serde_derive
+   Vendoring serde_json v1.0.157 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.157) to /tmp/rr001-capsule-a72yh99w/capsule/vendor/serde_json
+   Vendoring sha2 v0.10.9 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sha2-0.10.9) to /tmp/rr001-capsule-a72yh99w/capsule/vendor/sha2
+   Vendoring shake v0.1.0 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/shake-0.1.0) to /tmp/rr001-capsule-a72yh99w/capsule/vendor/shake
+   Vendoring signature v3.0.0 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/signature-3.0.0) to /tmp/rr001-capsule-a72yh99w/capsule/vendor/signature
+   Vendoring sponge-cursor v0.1.0 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sponge-cursor-0.1.0) to /tmp/rr001-capsule-a72yh99w/capsule/vendor/sponge-cursor
+   Vendoring syn v3.0.10 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/syn-3.0.10) to /tmp/rr001-capsule-a72yh99w/capsule/vendor/syn
+   Vendoring typenum v1.20.1 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.20.1) to /tmp/rr001-capsule-a72yh99w/capsule/vendor/typenum
+   Vendoring unicode-ident v1.0.27 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-ident-1.0.27) to /tmp/rr001-capsule-a72yh99w/capsule/vendor/unicode-ident
+   Vendoring version_check v0.9.5 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/version_check-0.9.5) to /tmp/rr001-capsule-a72yh99w/capsule/vendor/version_check
+   Vendoring zeroize v1.9.2 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.9.2) to /tmp/rr001-capsule-a72yh99w/capsule/vendor/zeroize
+   Vendoring zmij v1.0.23 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zmij-1.0.23) to /tmp/rr001-capsule-a72yh99w/capsule/vendor/zmij
+To use vendored sources, add this to your .cargo/config.toml for this project:
+
+[source.crates-io]
+replace-with = "vendored-sources"
+
+[source.vendored-sources]
+directory = "/tmp/rr001-capsule-a72yh99w/capsule/vendor"
+wrote /tmp/project-parity-validation-10ef3ce/capsule-a.tar.gz
+sha256 70e7f3cf8aaca3800aceaeb5c6118f457ffc3e010bade5f312e3359b3050f45f
+--- deterministic offline rebuild B ---
+   Vendoring autocfg v1.5.2 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/autocfg-1.5.2) to /tmp/rr001-capsule-ty6uvddw/capsule/vendor/autocfg
+   Vendoring block-buffer v0.10.4 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/block-buffer-0.10.4) to /tmp/rr001-capsule-ty6uvddw/capsule/vendor/block-buffer-0.10.4
+   Vendoring block-buffer v0.12.3 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/block-buffer-0.12.3) to /tmp/rr001-capsule-ty6uvddw/capsule/vendor/block-buffer
+   Vendoring cfg-if v1.0.5 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cfg-if-1.0.5) to /tmp/rr001-capsule-ty6uvddw/capsule/vendor/cfg-if
+   Vendoring cmov v0.5.4 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cmov-0.5.4) to /tmp/rr001-capsule-ty6uvddw/capsule/vendor/cmov
+   Vendoring cpufeatures v0.2.17 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cpufeatures-0.2.17) to /tmp/rr001-capsule-ty6uvddw/capsule/vendor/cpufeatures-0.2.17
+   Vendoring cpufeatures v0.3.2 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cpufeatures-0.3.2) to /tmp/rr001-capsule-ty6uvddw/capsule/vendor/cpufeatures
+   Vendoring crypto-common v0.1.7 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crypto-common-0.1.7) to /tmp/rr001-capsule-ty6uvddw/capsule/vendor/crypto-common-0.1.7
+   Vendoring crypto-common v0.2.2 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crypto-common-0.2.2) to /tmp/rr001-capsule-ty6uvddw/capsule/vendor/crypto-common
+   Vendoring ctutils v0.4.9 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctutils-0.4.9) to /tmp/rr001-capsule-ty6uvddw/capsule/vendor/ctutils
+   Vendoring digest v0.10.7 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/digest-0.10.7) to /tmp/rr001-capsule-ty6uvddw/capsule/vendor/digest-0.10.7
+   Vendoring digest v0.11.3 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/digest-0.11.3) to /tmp/rr001-capsule-ty6uvddw/capsule/vendor/digest
+   Vendoring generic-array v0.14.7 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/generic-array-0.14.7) to /tmp/rr001-capsule-ty6uvddw/capsule/vendor/generic-array
+   Vendoring hybrid-array v0.4.16 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/hybrid-array-0.4.16) to /tmp/rr001-capsule-ty6uvddw/capsule/vendor/hybrid-array
+   Vendoring itoa v1.0.19 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/itoa-1.0.19) to /tmp/rr001-capsule-ty6uvddw/capsule/vendor/itoa
+   Vendoring keccak v0.2.2 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/keccak-0.2.2) to /tmp/rr001-capsule-ty6uvddw/capsule/vendor/keccak
+   Vendoring libc v0.2.192 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.192) to /tmp/rr001-capsule-ty6uvddw/capsule/vendor/libc
+   Vendoring memchr v2.8.4 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/memchr-2.8.4) to /tmp/rr001-capsule-ty6uvddw/capsule/vendor/memchr
+   Vendoring ml-dsa v0.1.3 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ml-dsa-0.1.3) to /tmp/rr001-capsule-ty6uvddw/capsule/vendor/ml-dsa
+   Vendoring module-lattice v0.2.7 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7) to /tmp/rr001-capsule-ty6uvddw/capsule/vendor/module-lattice
+   Vendoring num-traits v0.2.19 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/num-traits-0.2.19) to /tmp/rr001-capsule-ty6uvddw/capsule/vendor/num-traits
+   Vendoring proc-macro2 v1.0.107 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.107) to /tmp/rr001-capsule-ty6uvddw/capsule/vendor/proc-macro2
+   Vendoring quote v1.0.47 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.47) to /tmp/rr001-capsule-ty6uvddw/capsule/vendor/quote
+   Vendoring serde v1.0.230 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230) to /tmp/rr001-capsule-ty6uvddw/capsule/vendor/serde
+   Vendoring serde_core v1.0.230 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.230) to /tmp/rr001-capsule-ty6uvddw/capsule/vendor/serde_core
+   Vendoring serde_derive v1.0.230 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_derive-1.0.230) to /tmp/rr001-capsule-ty6uvddw/capsule/vendor/serde_derive
+   Vendoring serde_json v1.0.157 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.157) to /tmp/rr001-capsule-ty6uvddw/capsule/vendor/serde_json
+   Vendoring sha2 v0.10.9 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sha2-0.10.9) to /tmp/rr001-capsule-ty6uvddw/capsule/vendor/sha2
+   Vendoring shake v0.1.0 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/shake-0.1.0) to /tmp/rr001-capsule-ty6uvddw/capsule/vendor/shake
+   Vendoring signature v3.0.0 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/signature-3.0.0) to /tmp/rr001-capsule-ty6uvddw/capsule/vendor/signature
+   Vendoring sponge-cursor v0.1.0 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sponge-cursor-0.1.0) to /tmp/rr001-capsule-ty6uvddw/capsule/vendor/sponge-cursor
+   Vendoring syn v3.0.10 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/syn-3.0.10) to /tmp/rr001-capsule-ty6uvddw/capsule/vendor/syn
+   Vendoring typenum v1.20.1 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.20.1) to /tmp/rr001-capsule-ty6uvddw/capsule/vendor/typenum
+   Vendoring unicode-ident v1.0.27 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-ident-1.0.27) to /tmp/rr001-capsule-ty6uvddw/capsule/vendor/unicode-ident
+   Vendoring version_check v0.9.5 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/version_check-0.9.5) to /tmp/rr001-capsule-ty6uvddw/capsule/vendor/version_check
+   Vendoring zeroize v1.9.2 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.9.2) to /tmp/rr001-capsule-ty6uvddw/capsule/vendor/zeroize
+   Vendoring zmij v1.0.23 (/usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zmij-1.0.23) to /tmp/rr001-capsule-ty6uvddw/capsule/vendor/zmij
+To use vendored sources, add this to your .cargo/config.toml for this project:
+
+[source.crates-io]
+replace-with = "vendored-sources"
+
+[source.vendored-sources]
+directory = "/tmp/rr001-capsule-ty6uvddw/capsule/vendor"
+wrote /tmp/project-parity-validation-10ef3ce/capsule-b.tar.gz
+sha256 70e7f3cf8aaca3800aceaeb5c6118f457ffc3e010bade5f312e3359b3050f45f
+70e7f3cf8aaca3800aceaeb5c6118f457ffc3e010bade5f312e3359b3050f45f  /tmp/project-parity-validation-10ef3ce/capsule-a.tar.gz
+70e7f3cf8aaca3800aceaeb5c6118f457ffc3e010bade5f312e3359b3050f45f  /tmp/project-parity-validation-10ef3ce/capsule-b.tar.gz
+70e7f3cf8aaca3800aceaeb5c6118f457ffc3e010bade5f312e3359b3050f45f  dist/rr001-recovery-capsule.tar.gz
+--- safe extraction and inventory verification ---
+verified and extracted 1600 capsule files to /tmp/project-parity-validation-10ef3ce/extracted
+--- full offline Tier 1 build and host trial ---
+verified 1600 capsule files
+   Compiling typenum v1.20.1
+   Compiling libc v0.2.192
+   Compiling zeroize v1.9.2
+   Compiling cmov v0.5.4
+   Compiling version_check v0.9.5
+   Compiling cpufeatures v0.3.2
+   Compiling autocfg v1.5.2
+   Compiling ctutils v0.4.9
+   Compiling generic-array v0.14.7
+   Compiling cfg-if v1.0.5
+   Compiling sponge-cursor v0.1.0
+   Compiling zmij v1.0.23
+   Compiling num-traits v0.2.19
+   Compiling serde_core v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling memchr v2.8.4
+   Compiling hybrid-array v0.4.16
+   Compiling itoa v1.0.19
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling cpufeatures v0.2.17
+   Compiling keccak v0.2.2
+   Compiling digest v0.10.7
+   Compiling sha2 v0.10.9
+   Compiling crypto-common v0.2.2
+   Compiling module-lattice v0.2.7
+   Compiling digest v0.11.3
+   Compiling signature v3.0.0
+   Compiling shake v0.1.0
+   Compiling ml-dsa v0.1.3
+   Compiling rr001 v0.1.0 (/tmp/project-parity-validation-10ef3ce/extracted)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.05s
+     Running unittests src/lib.rs (target/debug/build/rr001/f7e65c5c77da9434/out/rr001-f7e65c5c77da9434)
+
+running 67 tests
+test archive_verify::tests::streaming_source_errors_are_propagated ... ok
+test archive_verify::tests::streaming_verifier_has_a_fixed_bounded_scratch_footprint ... ok
+test archive_verify::tests::streaming_verifier_state_stays_within_fixed_memory_budget ... ok
+test archive_verify::tests::rejects_data_and_parity_count_mismatches ... ok
+test crc32c::tests::empty_input_is_zero ... ok
+test crc32c::tests::standard_check_value ... ok
+test manifest::tests::constructor_rejects_invalid_record_counts ... ok
+test archive_verify::tests::rejects_bad_record_before_root_comparison ... ok
+test manifest::tests::frozen_manifest_header_parses_and_round_trips ... ok
+test manifest::tests::manifest_domain_is_exactly_sixteen_bytes ... ok
+test manifest::tests::parser_handles_every_single_bit_manifest_mutation_without_panicking ... ok
+test manifest::tests::parser_rejects_bad_length_domain_version_and_profile ... ok
+test manifest::tests::parser_rejects_invalid_profile_parameters_and_counts ... ok
+test manifest::tests::sequence_number_space_bounds_archive_size ... ok
+test merkle::tests::leaf_hash_matches_frozen_vector ... ok
+test merkle::tests::rejects_empty_tree_and_bad_indices ... ok
+test merkle::tests::rejects_missing_and_extra_proof_siblings ... ok
+test merkle::tests::rejects_payload_over_capacity ... ok
+test archive_verify::tests::rejects_wrong_manifest_root ... ok
+test archive_verify::tests::rejects_parity_that_does_not_match_data ... ok
+test merkle::tests::streaming_accumulator_rejects_count_overflow_and_empty_root ... ok
+test parity_commitment::tests::parity_leaf_and_single_stripe_root_match_frozen_vector ... ok
+test merkle::tests::ten_leaf_root_matches_frozen_vector ... ok
+test merkle::tests::verifies_first_and_last_inclusion_proofs_with_odd_duplication ... ok
+test parity_commitment::tests::rejects_invalid_parity_index_and_proof_shapes ... ok
+test parity_commitment::tests::parity_tree_odd_width_proofs_verify ... ok
+test parity_commitment::tests::streaming_parity_accumulator_rejects_overflow_and_empty_root ... ok
+test parity_commitment::tests::stripe_commitment_matches_frozen_vector ... ok
+test record::tests::empty_payload_is_valid ... ok
+test record::tests::maximum_payload_is_valid ... ok
+test record::tests::rejects_crc_mismatch ... ok
+test record::tests::rejects_encoded_payload_length_over_capacity ... ok
+test archive_verify::tests::streaming_source_verifier_matches_slice_verifier ... ok
+test record::tests::rejects_nonzero_padding_even_with_recomputed_crc ... ok
+test record::tests::rejects_oversized_payload ... ok
+test record::tests::rejects_wrong_archive_and_sequence ... ok
+test record::tests::rejects_wrong_length ... ok
+test record::tests::round_trip_and_exact_size ... ok
+test reed_solomon::tests::cauchy_matrix_matches_frozen_vector ... ok
+test merkle::tests::streaming_accumulator_matches_in_place_roots_for_odd_and_even_sizes ... ok
+test parity_commitment::tests::parity_shard_commitments_match_frozen_vectors ... ok
+test parity_commitment::tests::streaming_parity_accumulator_matches_in_place_roots ... ok
+test reed_solomon::tests::rejects_fewer_than_ten_shards ... ok
+test archive_verify::tests::verifies_complete_frozen_archive ... ok
+test reed_solomon::tests::rejects_out_of_range_matrix_indices ... ok
+test signature_envelope::tests::cose_key_thumbprint_matches_independent_frozen_vectors ... ok
+test signature_envelope::tests::exact_envelope_encodes_and_parses_without_copying_payload ... ok
+test signature_envelope::tests::parser_rejects_each_single_bit_mutation_of_structural_bytes ... ok
+test signature_envelope::tests::parser_rejects_wrong_envelope_lengths ... ok
+test signature_envelope::tests::parser_treats_key_id_and_signature_as_opaque_values ... ok
+test reed_solomon::tests::parity_shard_hashes_match_frozen_vector ... ok
+test reed_solomon::tests::rejects_inconsistent_surviving_parity ... ok
+test signature_verify::tests::raw_verifier_accepts_context_bound_signature ... ok
+test signature_verify::tests::raw_verifier_accepts_exact_message_and_context ... ok
+test reed_solomon::tests::every_erasure_pattern_up_to_four_has_an_invertible_decode_matrix ... ok
+test reed_solomon::tests::reconstructs_data_with_four_erasures ... ok
+test signature_verify::tests::rejects_invalid_manifest_header_before_signature_work ... ok
+test signature_verify::tests::raw_verifier_rejects_oversized_context_and_nonmatching_key ... ok
+test signature_verify::tests::rejects_manifest_changed_after_signing ... ok
+test signature_verify::tests::rejects_malformed_signature_encoding ... ok
+test signature_verify::tests::sig_structure_matches_independent_frozen_digest ... ok
+test record::tests::rejects_every_single_bit_mutation_of_a_valid_record ... ok
+test signature_verify::tests::rejects_public_key_that_does_not_match_protected_key_id ... ok
+test signature_verify::tests::rejects_signature_mutation ... ok
+test signature_verify::tests::rejects_repeated_hint_indices ... ok
+test signature_verify::tests::rejects_wrong_public_key_length ... ok
+test signature_verify::tests::verifies_valid_detached_manifest_signature ... ok
+
+test result: ok. 67 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.64s
+
+     Running unittests src/bin/rr001-mldsa-verify.rs (target/debug/build/rr001/7e79a495c25b64e7/out/rr001_mldsa_verify-7e79a495c25b64e7)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/rr001-recover.rs (target/debug/build/rr001/51b275ef9f9e9235/out/rr001_recover-51b275ef9f9e9235)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/rr001-verify.rs (target/debug/build/rr001/feb2a216db38543e/out/rr001_verify-feb2a216db38543e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mldsa_vectors.rs (target/debug/build/rr001/5d0a893c3a1e0536/out/mldsa_vectors-5d0a893c3a1e0536)
+
+running 2 tests
+test nist_acvp_mldsa65_pure_external_sigver_vectors ... ok
+test c2sp_wycheproof_mldsa65_verify_vectors ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.78s
+
+     Running tests/recover_cli.rs (target/debug/build/rr001/98627a2826cff7d1/out/recover_cli-98627a2826cff7d1)
+
+running 4 tests
+test rejects_output_inside_input_without_modifying_source ... ok
+test raw_verifier_cli_distinguishes_valid_invalid_and_operational_results ... ok
+test failed_recovery_preserves_existing_output_and_cleans_temporary_files ... ok
+test successful_recovery_publishes_verified_bundle ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.62s
+
+     Running unittests examples/tier1_sign_fixture.rs (target/debug/build/rr001/090229366d48306c/out/tier1_sign_fixture-090229366d48306c)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Checking typenum v1.20.1
+    Checking zeroize v1.9.2
+    Checking cmov v0.5.4
+    Checking libc v0.2.192
+    Checking cfg-if v1.0.5
+    Checking num-traits v0.2.19
+    Checking serde_core v1.0.230
+    Checking sponge-cursor v0.1.0
+    Checking ctutils v0.4.9
+    Checking zmij v1.0.23
+    Checking itoa v1.0.19
+    Checking memchr v2.8.4
+    Checking hybrid-array v0.4.16
+    Checking generic-array v0.14.7
+    Checking cpufeatures v0.3.2
+    Checking cpufeatures v0.2.17
+    Checking keccak v0.2.2
+    Checking crypto-common v0.1.7
+    Checking block-buffer v0.10.4
+    Checking digest v0.10.7
+    Checking sha2 v0.10.9
+    Checking crypto-common v0.2.2
+    Checking module-lattice v0.2.7
+    Checking serde_json v1.0.157
+    Checking digest v0.11.3
+    Checking shake v0.1.0
+    Checking signature v3.0.0
+    Checking ml-dsa v0.1.3
+    Checking rr001 v0.1.0 (/tmp/project-parity-validation-10ef3ce/extracted)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.51s
+   Compiling typenum v1.20.1
+   Compiling libc v0.2.192
+   Compiling cmov v0.5.4
+   Compiling zeroize v1.9.2
+   Compiling version_check v0.9.5
+   Compiling autocfg v1.5.2
+   Compiling cpufeatures v0.3.2
+   Compiling ctutils v0.4.9
+   Compiling generic-array v0.14.7
+   Compiling cfg-if v1.0.5
+   Compiling num-traits v0.2.19
+   Compiling sponge-cursor v0.1.0
+   Compiling hybrid-array v0.4.16
+   Compiling cpufeatures v0.2.17
+   Compiling keccak v0.2.2
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling digest v0.10.7
+   Compiling sha2 v0.10.9
+   Compiling crypto-common v0.2.2
+   Compiling module-lattice v0.2.7
+   Compiling digest v0.11.3
+   Compiling shake v0.1.0
+   Compiling signature v3.0.0
+   Compiling ml-dsa v0.1.3
+   Compiling rr001 v0.1.0 (/tmp/project-parity-validation-10ef3ce/extracted)
+    Finished `release` profile [optimized] target(s) in 6.13s
+test_accepts_exact_inventory (test_capsule.CapsuleVerifierTests.test_accepts_exact_inventory) ... ok
+test_rejects_bad_file_size_and_boolean_byte_count (test_capsule.CapsuleVerifierTests.test_rejects_bad_file_size_and_boolean_byte_count) ... ok
+test_rejects_duplicate_manifest_keys (test_capsule.CapsuleVerifierTests.test_rejects_duplicate_manifest_keys) ... ok
+test_rejects_malformed_manifest_even_with_matching_sidecar (test_capsule.CapsuleVerifierTests.test_rejects_malformed_manifest_even_with_matching_sidecar) ... ok
+test_rejects_symlink (test_capsule.CapsuleVerifierTests.test_rejects_symlink) ... ok
+test_rejects_traversal_inventory_path (test_capsule.CapsuleVerifierTests.test_rejects_traversal_inventory_path) ... ok
+test_rejects_unlisted_extra_file (test_capsule.CapsuleVerifierTests.test_rejects_unlisted_extra_file) ... ok
+test_document_pack_round_trips_exact_allowlisted_sources (test_document_archive.DocumentArchiveTests.test_document_pack_round_trips_exact_allowlisted_sources) ... ok
+test_generated_shard_sample_matches_checked_in_sample (test_document_archive.DocumentArchiveTests.test_generated_shard_sample_matches_checked_in_sample) ... ok
+test_record_payloads_are_nonempty_and_form_complete_stripes (test_document_archive.DocumentArchiveTests.test_record_payloads_are_nonempty_and_form_complete_stripes) ... ok
+test_unpacker_rejects_trailing_bytes (test_document_archive.DocumentArchiveTests.test_unpacker_rejects_trailing_bytes) ... ok
+test_acvp_prompt_and_expected_results_align (test_mldsa_vector_files.MlDsaVectorFileTests.test_acvp_prompt_and_expected_results_align) ... ok
+test_upstream_files_match_recorded_digests (test_mldsa_vector_files.MlDsaVectorFileTests.test_upstream_files_match_recorded_digests) ... ok
+test_wycheproof_declared_test_count_is_correct (test_mldsa_vector_files.MlDsaVectorFileTests.test_wycheproof_declared_test_count_is_correct) ... ok
+test_all_1001_ten_shard_subsets_recover (test_reference.ReferenceImplementationTests.test_all_1001_ten_shard_subsets_recover) ... ok
+test_complete_language_neutral_vector_set (test_reference.ReferenceImplementationTests.test_complete_language_neutral_vector_set) ... ok
+test_crc32c_standard_check_value (test_reference.ReferenceImplementationTests.test_crc32c_standard_check_value) ... ok
+test_field_inverse_identity (test_reference.ReferenceImplementationTests.test_field_inverse_identity) ... ok
+test_independent_decoder_recovers_four_erasures (test_reference.ReferenceImplementationTests.test_independent_decoder_recovers_four_erasures) ... ok
+test_independent_decoder_rejects_inconsistent_and_insufficient_shards (test_reference.ReferenceImplementationTests.test_independent_decoder_rejects_inconsistent_and_insufficient_shards) ... ok
+test_record_bounds_are_enforced (test_reference.ReferenceImplementationTests.test_record_bounds_are_enforced) ... ok
+test_enforces_member_size_limit (test_safe_capsule_extract.SafeCapsuleExtractionTests.test_enforces_member_size_limit) ... ok
+test_existing_destination_is_preserved (test_safe_capsule_extract.SafeCapsuleExtractionTests.test_existing_destination_is_preserved) ... ok
+test_extracts_inventory_verified_capsule_and_checks_trusted_digest (test_safe_capsule_extract.SafeCapsuleExtractionTests.test_extracts_inventory_verified_capsule_and_checks_trusted_digest) ... ok
+test_rejects_symlink_hardlink_and_special_entries (test_safe_capsule_extract.SafeCapsuleExtractionTests.test_rejects_symlink_hardlink_and_special_entries) ... ok
+test_rejects_traversal_absolute_duplicate_and_path_collision (test_safe_capsule_extract.SafeCapsuleExtractionTests.test_rejects_traversal_absolute_duplicate_and_path_collision) ... ok
+test_rejects_truncated_archive_and_removes_staging_directory (test_safe_capsule_extract.SafeCapsuleExtractionTests.test_rejects_truncated_archive_and_removes_staging_directory) ... ok
+test_rejects_wrong_expected_digest_before_extraction (test_safe_capsule_extract.SafeCapsuleExtractionTests.test_rejects_wrong_expected_digest_before_extraction) ... ok
+test_existing_directory_and_sentinel_are_left_untouched (test_tier1_safety.Tier1WorkDirectorySafetyTests.test_existing_directory_and_sentinel_are_left_untouched) ... ok
+test_existing_file_is_refused_without_modification (test_tier1_safety.Tier1WorkDirectorySafetyTests.test_existing_file_is_refused_without_modification) ... ok
+test_new_work_directory_is_created_exclusively (test_tier1_safety.Tier1WorkDirectorySafetyTests.test_new_work_directory_is_created_exclusively) ... ok
+test_symlink_work_directory_is_refused_without_following_or_deleting_target (test_tier1_safety.Tier1WorkDirectorySafetyTests.test_symlink_work_directory_is_refused_without_following_or_deleting_target) ... ok
+test_accepts_direct_successor_only_relative_to_pinned_head (test_trust_checkpoint.CheckpointTests.test_accepts_direct_successor_only_relative_to_pinned_head) ... ok
+test_accepts_exact_accepted_head (test_trust_checkpoint.CheckpointTests.test_accepts_exact_accepted_head) ... ok
+test_candidate_and_accepted_signature_failures_are_reported_separately (test_trust_checkpoint.CheckpointTests.test_candidate_and_accepted_signature_failures_are_reported_separately) ... ok
+test_candidate_manifest_binding_is_separate_from_accepted_archive_binding (test_trust_checkpoint.CheckpointTests.test_candidate_manifest_binding_is_separate_from_accepted_archive_binding) ... ok
+test_checkpoint_body_has_exact_fixed_binary_layout (test_trust_checkpoint.CheckpointTests.test_checkpoint_body_has_exact_fixed_binary_layout) ... ok
+test_detects_rollback_and_same_generation_fork (test_trust_checkpoint.CheckpointTests.test_detects_rollback_and_same_generation_fork) ... ok
+test_genesis_and_strict_json_shape_are_enforced (test_trust_checkpoint.CheckpointTests.test_genesis_and_strict_json_shape_are_enforced) ... ok
+test_missing_checkpoint_link_is_unknown_and_bad_signature_is_invalid (test_trust_checkpoint.CheckpointTests.test_missing_checkpoint_link_is_unknown_and_bad_signature_is_invalid) ... ok
+test_bad_scope_or_timestamp_digest_does_not_authorize (test_trust_checkpoint.TrustEvidenceTests.test_bad_scope_or_timestamp_digest_does_not_authorize) ... ok
+test_complete_anchor_backed_evidence_evaluates_at_attested_time (test_trust_checkpoint.TrustEvidenceTests.test_complete_anchor_backed_evidence_evaluates_at_attested_time) ... ok
+test_domain_separated_signed_messages_match_exact_encodings (test_trust_checkpoint.TrustEvidenceTests.test_domain_separated_signed_messages_match_exact_encodings) ... ok
+test_exact_file_reader_rejects_short_and_oversized_files (test_trust_checkpoint.TrustEvidenceTests.test_exact_file_reader_rejects_short_and_oversized_files) ... ok
+test_json_loaders_reject_duplicate_members_and_nonfinite_values (test_trust_checkpoint.TrustEvidenceTests.test_json_loaders_reject_duplicate_members_and_nonfinite_values) ... ok
+test_manifest_requires_every_fixed_profile_field_and_valid_counts (test_trust_checkpoint.TrustEvidenceTests.test_manifest_requires_every_fixed_profile_field_and_valid_counts) ... ok
+test_missing_status_coverage_keeps_revocation_unknown (test_trust_checkpoint.TrustEvidenceTests.test_missing_status_coverage_keeps_revocation_unknown) ... ok
+test_raw_verifier_distinguishes_invalid_signature_from_operational_error (test_trust_checkpoint.TrustEvidenceTests.test_raw_verifier_distinguishes_invalid_signature_from_operational_error) ... ok
+test_rejects_bad_identifiers_and_unsorted_or_duplicate_revocations (test_trust_checkpoint.TrustEvidenceTests.test_rejects_bad_identifiers_and_unsorted_or_duplicate_revocations) ... ok
+test_revocation_effective_before_signature_is_invalid (test_trust_checkpoint.TrustEvidenceTests.test_revocation_effective_before_signature_is_invalid) ... ok
+test_unknown_compromise_time_remains_unknown (test_trust_checkpoint.TrustEvidenceTests.test_unknown_compromise_time_remains_unknown) ... ok
+test_untrusted_authority_is_unknown_and_bad_signature_is_invalid (test_trust_checkpoint.TrustEvidenceTests.test_untrusted_authority_is_unknown_and_bad_signature_is_invalid) ... ok
+test_validity_and_revocation_coverage_endpoints_are_inclusive (test_trust_checkpoint.TrustEvidenceTests.test_validity_and_revocation_coverage_endpoints_are_inclusive) ... ok
+
+----------------------------------------------------------------------
+Ran 53 tests in 6.202s
+
+OK
+RR-001 capsule build and verification succeeded.
+{
+  "report": "/tmp/project-parity-validation-10ef3ce/tier1-report.json",
+  "fixture_sha256": "88d1eefe51e8bc0133bc5f0417fc0f63a984c86e23eecdd579ae6c8eb00111bd",
+  "byte_identical_recovery": true,
+  "packaged_document_archive_recovered": true,
+  "document_archive_sha256": "2bdefa3809956137162973cde69fe1ee47edb5df218e12d333b3525cbf30ecb0",
+  "insufficient_shards_rejected": true,
+  "conflicting_shard_rejected": true,
+  "raspberry_pi_trial": "not_run"
+}
+fixture artifacts retained at /tmp/project-parity-validation-10ef3ce/tier1-work

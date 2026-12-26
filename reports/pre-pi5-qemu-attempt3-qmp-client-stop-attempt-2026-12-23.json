@@ -1,0 +1,11 @@
+{
+  "timestamp_utc": "2026-12-23T15:17:24.239563+00:00",
+  "action": "QMP quit",
+  "reason": "Stopped after at least 10 minutes of repeated guest-reset events and no trial progress; the two-hour watchdog had not expired.",
+  "evidence_before_stop": {
+    "qmp_reset_events": 26,
+    "runner_marker_not_observed": true
+  },
+  "error": "TimeoutError('timed out')",
+  "recorded_timestamp_utc": "2026-12-23T15:17:34.241684+00:00"
+}

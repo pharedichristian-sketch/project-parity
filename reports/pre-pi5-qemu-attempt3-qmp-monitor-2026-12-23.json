@@ -1,0 +1,363 @@
+{
+  "format": "PROJECT-PARITY-QEMU-QMP-HOST-MONITOR-V1",
+  "started_utc": "2026-12-23T15:06:23.914460+00:00",
+  "ended_utc": "2026-12-23T15:17:53.983308+00:00",
+  "wall_seconds": 690.0688483715057,
+  "watchdog_seconds": 7200,
+  "timed_out": false,
+  "return_code": 0,
+  "signal_name": null,
+  "pid": 60188,
+  "sample_interval_seconds": 5,
+  "sample_count": 135,
+  "max_sampled_rss_bytes": 1308700672,
+  "child_user_cpu_seconds": 867.251645,
+  "child_system_cpu_seconds": 65.106537,
+  "child_maxrss_kib": 1279544,
+  "last_process_sample": {
+    "timestamp_utc": "2026-12-23T15:17:48.440880+00:00",
+    "pid": 60188,
+    "state": "S",
+    "cpu_user_seconds": 866.69,
+    "cpu_system_seconds": 65.06,
+    "virtual_bytes": 2430775296,
+    "resident_bytes_stat": 1303863296,
+    "vmrss_status": "1273440 kB",
+    "threads": 8,
+    "read_bytes": 138084352,
+    "write_bytes": 59932672,
+    "rchar": 517197790,
+    "wchar": 132212317,
+    "host_mem_available_kib": 20927348,
+    "host_loadavg": [
+      1.32177734375,
+      1.2763671875,
+      0.89697265625
+    ]
+  },
+  "qmp_events": [
+    {
+      "timestamp": {
+        "seconds": 1798038409,
+        "microseconds": 980088
+      },
+      "event": "RESET",
+      "data": {
+        "guest": true,
+        "reason": "guest-reset"
+      }
+    },
+    {
+      "timestamp": {
+        "seconds": 1798038435,
+        "microseconds": 147914
+      },
+      "event": "RESET",
+      "data": {
+        "guest": true,
+        "reason": "guest-reset"
+      }
+    },
+    {
+      "timestamp": {
+        "seconds": 1798038460,
+        "microseconds": 805491
+      },
+      "event": "RESET",
+      "data": {
+        "guest": true,
+        "reason": "guest-reset"
+      }
+    },
+    {
+      "timestamp": {
+        "seconds": 1798038486,
+        "microseconds": 940361
+      },
+      "event": "RESET",
+      "data": {
+        "guest": true,
+        "reason": "guest-reset"
+      }
+    },
+    {
+      "timestamp": {
+        "seconds": 1798038513,
+        "microseconds": 90286
+      },
+      "event": "RESET",
+      "data": {
+        "guest": true,
+        "reason": "guest-reset"
+      }
+    },
+    {
+      "timestamp": {
+        "seconds": 1798038538,
+        "microseconds": 710479
+      },
+      "event": "RESET",
+      "data": {
+        "guest": true,
+        "reason": "guest-reset"
+      }
+    },
+    {
+      "timestamp": {
+        "seconds": 1798038565,
+        "microseconds": 14674
+      },
+      "event": "RESET",
+      "data": {
+        "guest": true,
+        "reason": "guest-reset"
+      }
+    },
+    {
+      "timestamp": {
+        "seconds": 1798038590,
+        "microseconds": 169210
+      },
+      "event": "RESET",
+      "data": {
+        "guest": true,
+        "reason": "guest-reset"
+      }
+    },
+    {
+      "timestamp": {
+        "seconds": 1798038615,
+        "microseconds": 891242
+      },
+      "event": "RESET",
+      "data": {
+        "guest": true,
+        "reason": "guest-reset"
+      }
+    },
+    {
+      "timestamp": {
+        "seconds": 1798038641,
+        "microseconds": 9159
+      },
+      "event": "RESET",
+      "data": {
+        "guest": true,
+        "reason": "guest-reset"
+      }
+    },
+    {
+      "timestamp": {
+        "seconds": 1798038666,
+        "microseconds": 4309
+      },
+      "event": "RESET",
+      "data": {
+        "guest": true,
+        "reason": "guest-reset"
+      }
+    },
+    {
+      "timestamp": {
+        "seconds": 1798038692,
+        "microseconds": 132767
+      },
+      "event": "RESET",
+      "data": {
+        "guest": true,
+        "reason": "guest-reset"
+      }
+    },
+    {
+      "timestamp": {
+        "seconds": 1798038717,
+        "microseconds": 124269
+      },
+      "event": "RESET",
+      "data": {
+        "guest": true,
+        "reason": "guest-reset"
+      }
+    },
+    {
+      "timestamp": {
+        "seconds": 1798038742,
+        "microseconds": 957983
+      },
+      "event": "RESET",
+      "data": {
+        "guest": true,
+        "reason": "guest-reset"
+      }
+    },
+    {
+      "timestamp": {
+        "seconds": 1798038767,
+        "microseconds": 648140
+      },
+      "event": "RESET",
+      "data": {
+        "guest": true,
+        "reason": "guest-reset"
+      }
+    },
+    {
+      "timestamp": {
+        "seconds": 1798038793,
+        "microseconds": 402215
+      },
+      "event": "RESET",
+      "data": {
+        "guest": true,
+        "reason": "guest-reset"
+      }
+    },
+    {
+      "timestamp": {
+        "seconds": 1798038818,
+        "microseconds": 390119
+      },
+      "event": "RESET",
+      "data": {
+        "guest": true,
+        "reason": "guest-reset"
+      }
+    },
+    {
+      "timestamp": {
+        "seconds": 1798038843,
+        "microseconds": 232569
+      },
+      "event": "RESET",
+      "data": {
+        "guest": true,
+        "reason": "guest-reset"
+      }
+    },
+    {
+      "timestamp": {
+        "seconds": 1798038868,
+        "microseconds": 406865
+      },
+      "event": "RESET",
+      "data": {
+        "guest": true,
+        "reason": "guest-reset"
+      }
+    },
+    {
+      "timestamp": {
+        "seconds": 1798038893,
+        "microseconds": 556453
+      },
+      "event": "RESET",
+      "data": {
+        "guest": true,
+        "reason": "guest-reset"
+      }
+    },
+    {
+      "timestamp": {
+        "seconds": 1798038918,
+        "microseconds": 217275
+      },
+      "event": "RESET",
+      "data": {
+        "guest": true,
+        "reason": "guest-reset"
+      }
+    },
+    {
+      "timestamp": {
+        "seconds": 1798038943,
+        "microseconds": 520308
+      },
+      "event": "RESET",
+      "data": {
+        "guest": true,
+        "reason": "guest-reset"
+      }
+    },
+    {
+      "timestamp": {
+        "seconds": 1798038967,
+        "microseconds": 962468
+      },
+      "event": "RESET",
+      "data": {
+        "guest": true,
+        "reason": "guest-reset"
+      }
+    },
+    {
+      "timestamp": {
+        "seconds": 1798038991,
+        "microseconds": 677142
+      },
+      "event": "RESET",
+      "data": {
+        "guest": true,
+        "reason": "guest-reset"
+      }
+    },
+    {
+      "timestamp": {
+        "seconds": 1798039015,
+        "microseconds": 466156
+      },
+      "event": "RESET",
+      "data": {
+        "guest": true,
+        "reason": "guest-reset"
+      }
+    },
+    {
+      "timestamp": {
+        "seconds": 1798039039,
+        "microseconds": 352739
+      },
+      "event": "RESET",
+      "data": {
+        "guest": true,
+        "reason": "guest-reset"
+      }
+    },
+    {
+      "timestamp": {
+        "seconds": 1798039063,
+        "microseconds": 434891
+      },
+      "event": "RESET",
+      "data": {
+        "guest": true,
+        "reason": "guest-reset"
+      }
+    },
+    {
+      "timestamp": {
+        "seconds": 1798039068,
+        "microseconds": 982710
+      },
+      "event": "SHUTDOWN",
+      "data": {
+        "guest": false,
+        "reason": "host-signal"
+      }
+    }
+  ],
+  "serial_logs": [
+    "/tmp/project-parity-qemu-current-qmp-10ef3ce-20261223/serial0.log",
+    "/tmp/project-parity-qemu-current-qmp-10ef3ce-20261223/serial1.log"
+  ],
+  "host_log": "/tmp/project-parity-qemu-current-qmp-10ef3ce-20261223/qemu-host.log",
+  "proc_samples": "/tmp/project-parity-qemu-current-qmp-10ef3ce-20261223/qemu-proc-samples.jsonl",
+  "qmp_event_log": "/tmp/project-parity-qemu-current-qmp-10ef3ce-20261223/qmp-events.jsonl",
+  "qemu_command_record": "/tmp/project-parity-qemu-current-qmp-10ef3ce-20261223/qemu-command.json",
+  "host_machine": "aarch64",
+  "limitations": [
+    "Process I/O counters are cumulative Linux /proc values for the QEMU process, not guest block-device-only throughput.",
+    "Sampled RSS can miss short peaks; child_maxrss_kib is the host wait4 maximum for this process.",
+    "QEMU/TCG resource values describe this cloud host and are not Raspberry Pi measurements.",
+    "QMP state/events report emulator-level guest reset/shutdown events; they do not by themselves diagnose a guest service failure."
+  ]
+}

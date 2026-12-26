@@ -1,0 +1,5 @@
+Attempt 5 — clean-clone QEMU Tier 1 pass
+Pristine source image SHA-256 before and after the run: eeb76a2bec3d755afe14cca833dded457e31dbdc5048bfbef50d8d855d7c5d86
+Fresh raw guest disk SHA-256 after staging, before QEMU: 0093c53f1ba79e9c18d9c2c3852a09391b59ea97d04030a5c2ecceecca7cbc87
+Guest disk SHA-256 after guest poweroff and QEMU stop: 8fbdb80449ea84b1c13d3f46c97ef796ff32d084ec4de3f1c47707fb6d66f1f2
+The guest disk was an 8 GiB logical disposable clone and is not included in this evidence directory. The pinned pristine source image was not modified.

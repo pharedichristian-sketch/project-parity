@@ -1,0 +1,1 @@
+b449b216a23c30df77f9761c4d6cc1e31f3557978147852f45f3cf6402a40848  /tmp/project-parity-qemu-current-10ef3ce-20261223/raspios-current.img

@@ -1,0 +1,72 @@
+{
+  "code_changes": "None; source and existing commit were not modified.",
+  "fixture": {
+    "bundle_bytes": 11592140,
+    "damaged_surviving_shard_files_including_manifest": 2001,
+    "data_shards_per_stripe": 10,
+    "erasure_patterns_cycle": [
+      [
+        0,
+        1,
+        10,
+        13
+      ],
+      [
+        2,
+        5,
+        11,
+        12
+      ],
+      [
+        1,
+        3,
+        10,
+        12
+      ],
+      [
+        0,
+        4,
+        11,
+        13
+      ]
+    ],
+    "erasures_per_stripe": 4,
+    "expected_bundle_sha256": "4dafdf3fc153c2eb1922e8609360a84265aa0ab42f669d5b90105a2580611d87",
+    "parity_shards_per_stripe": 4,
+    "payload_bytes_per_record": 4096,
+    "record_bytes": 4140,
+    "records": 2000,
+    "recovered_bundle_sha256": "4dafdf3fc153c2eb1922e8609360a84265aa0ab42f669d5b90105a2580611d87",
+    "stripes": 200
+  },
+  "format": "RR001-HOST-SCALE-SMOKE-REPORT-V1",
+  "host": {
+    "cpu_count": 6,
+    "machine": "aarch64",
+    "python": "3.12.3",
+    "release": "6.18.38+",
+    "system": "Linux"
+  },
+  "measurements": {
+    "bundle_verification_wall_ns": 109059927,
+    "child_peak_rss_kib_cumulative": 49632,
+    "child_system_cpu_seconds_delta": 0.050029,
+    "child_user_cpu_seconds_delta": 3.191909,
+    "fixture_generation_wall_ns": 64240160516,
+    "host_process_peak_rss_kib": 49632,
+    "measurement_note": "Timings/RSS are native AArch64 host smoke-test measurements, not Pi or QEMU measurements. Child CPU counters cover recover/verify subprocesses only; host process peak RSS covers the Python generator. Stack high-water was not measured.",
+    "recovery_wall_ns": 3134719323,
+    "stack_high_water_bytes": null,
+    "total_test_wall_ns": 68005592449
+  },
+  "results": {
+    "recovered_bundle_byte_identical": true,
+    "recovery_exit_code": 0,
+    "recovery_stderr": "",
+    "recovery_stdout": "recovered and verified: /tmp/rr001-scale-200stripe-q8803p3h/recovered.rr001",
+    "verify_exit_code": 0,
+    "verify_stderr": "",
+    "verify_stdout": "verified RR-001 v1: 2000 records, 200 stripes, 10 data shards and 4 parity shards"
+  },
+  "trial_scope": "Deterministic synthetic multi-stripe test using the existing Project Parity reference encoder and existing QEMU-built release CLIs on the native AArch64 sandbox host; not Raspberry Pi evidence."
+}

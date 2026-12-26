@@ -1,0 +1,44 @@
+{
+  "archive_id_hex": "d776f7993ee2f688c30ccf6eb8166d684b1095c83b5ca5d7c9a30b92e5748c7b",
+  "authentication": "unsigned sample; commitments do not establish signer identity or authorization",
+  "document_pack_bytes": 25265,
+  "document_pack_sha256": "d84c1e85c5c3822b9ad491ce0b3107d0361c22288421f8eb80366c73562c03f7",
+  "documents": [
+    {
+      "bytes": 12768,
+      "path": "spec/RR-001.md",
+      "sha256": "a0c364209d53e8678d05db752fdbc1ae9b7e8fcd3c7a191ef439596c2474c8d3"
+    },
+    {
+      "bytes": 2366,
+      "path": "spec/offline-bundle.md",
+      "sha256": "8b586a3abed9b094d63b8d1d58d4cc472cbae2bcb81157a22f6f65dd396bfc39"
+    },
+    {
+      "bytes": 3808,
+      "path": "spec/offline-recovery.md",
+      "sha256": "44c2670d372471022ebbc3dfa631877ac7fd39f8886e0144cc1e751fef02e908"
+    },
+    {
+      "bytes": 6043,
+      "path": "spec/survivor-kernel.md",
+      "sha256": "2d5360de508fa772e08ff3289c8a093536646347dc396fb82c409331f5e2dc9c"
+    }
+  ],
+  "erased_positions_by_stripe": {
+    "0": [
+      0,
+      1,
+      10,
+      13
+    ]
+  },
+  "expected_bundle_bytes": 58100,
+  "expected_bundle_sha256": "2751c17c4555dcda1ef4d323e398f2a08f07575d19c9d8c336644aac607f2f42",
+  "format": "RR-001-PROJECT-PARITY-DOC-ARCHIVE-V1",
+  "payload_format": "PROJECT-PARITY-DOCSET-V1",
+  "record_bytes": 4140,
+  "record_count": 10,
+  "stripe_count": 1,
+  "surviving_shards_per_stripe": 10
+}

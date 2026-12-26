@@ -13,7 +13,7 @@ RR-001 v1 currently provides:
 - SHA-256 data and parity Merkle commitments for integrity relative to manifest roots.
 - A fixed 140-byte manifest header that carries those roots.
 
-The v1 manifest is **unsigned**. A matching Merkle root proves that content matches the supplied commitment; it does not prove who created the archive, who authorized the signer, when the archive existed, or whether its knowledge is true.
+The v1 manifest is **unsigned**. A matching Merkle root proves that content matches the supplied commitment; it does not prove who created the archive, who authorized the signer, when the archive existed, whether its knowledge is true, or whether it is current.
 
 No current RR-001 release claims authenticated provenance, confidentiality, FIPS 140 validation, or end-to-end post-quantum security.
 
@@ -26,9 +26,10 @@ These functions MUST remain distinct:
 | Accidental-error detection | Detect damaged record bytes | CRC-32C |
 | Erasure recovery | Reconstruct missing known shards | RS(14,10) |
 | Content integrity | Match archive bytes to committed roots | SHA-256 in v1 |
-| Signer authentication | Verify a signer authorized a manifest | ML-DSA-65 candidate |
-| Key trust | Bind a public key to an organization/person and authority | Separate trust evidence |
-| Time evidence | Establish that a signature existed by a trusted time | Trusted timestamp evidence |
+| Signer authentication | Verify a signer authorized a manifest | ML-DSA-65 signature mathematics plus separate trust evidence |
+| Key trust | Bind a public key to an organization/person and authority | Offline trust-anchor policy |
+| Time evidence | Establish that a signature existed by a trusted time | Independent timestamp evidence |
+| Freshness | Establish that an archive is the accepted current history | Not provided by v1; see `freshness-policy.md` |
 | Confidentiality | Protect private archive contents or transport sessions | Not required for public archives; KEM plus symmetric authenticated encryption if later required |
 
 A KEM is not a signature algorithm. ML-KEM MUST NOT be used to authenticate a manifest.
@@ -49,33 +50,17 @@ Normative source: [NIST FIPS 204](https://csrc.nist.gov/pubs/fips/204/final), es
 
 ## 4. Manifest-signing operation
 
-The normative detached envelope is now defined by [`spec/signature-envelope.md`](signature-envelope.md), profile `RR001-COSE-MLDSA65-1`.
+The normative detached envelope is defined by [`signature-envelope.md`](signature-envelope.md), profile `RR001-COSE-MLDSA65-1`.
 
-The profile uses the registered COSE ML-DSA-65 algorithm identifier -49 from IETF RFC 9964. RFC 9964 requires an empty ML-DSA context parameter for its registered COSE algorithms. An earlier architecture proposal for a non-empty application context is superseded and MUST NOT be implemented.
+The profile uses the registered COSE ML-DSA-65 algorithm identifier -49 from IETF RFC 9964. RFC 9964 requires an empty ML-DSA context parameter for its registered COSE algorithms. RR-001 domain separation is carried in the signed payload as defined by the envelope specification.
 
-RR-001 domain separation is instead provided by the exact 16-byte ASCII prefix `PARITY_SIGNED_M1` prepended to the exact 140-byte manifest header. The resulting 156-byte payload is signed through the RFC 9052 COSE `Signature1` structure, with an empty COSE external_aad value and the empty ML-DSA context required by RFC 9964.
+The envelope is a tagged, detached COSE_Sign1 object with a deterministic CBOR protected header, a SHA-256 COSE Key Thumbprint identifier, and exactly one ML-DSA-65 signature. Its exact encoding and verification procedure are normative in `signature-envelope.md`.
 
-The envelope is a tagged, detached COSE_Sign1 object with a deterministic CBOR protected header, a SHA-256 COSE Key Thumbprint identifier, and exactly one ML-DSA-65 signature. Its exact encoding and verification procedure are normative in `spec/signature-envelope.md`.
+## 5. Detached envelope and offline trust evidence
 
-## 5. Detached envelope and trust evidence
+A detached signature is preferred so the 140-byte manifest format remains stable and multiple signature algorithms can be added without changing archive data format. The envelope carries a key identifier and signature but does not embed or authenticate the public key.
 
-A detached signature is preferred so the 140-byte manifest format remains stable and multiple signature algorithms can be added without changing the archive data format.
-
-The detached signature envelope is normatively defined in `spec/signature-envelope.md`. It carries a key identifier and signature but does not embed or authenticate the public key.
-
-A public key supplied by an archive or envelope is not self-authenticating. It does not establish that the key belongs to a claimed person or organization.
-
-A separate, portable trust bundle must preserve enough evidence for future offline verification:
-
-- The public-key authorization chain or explicit trust anchor.
-- The signer identity and scope of authority.
-- Key validity interval and purpose restrictions.
-- Key rotation and successor-key relationships.
-- Revocation or compromise status evidence, including its effective time.
-- Trusted timestamp evidence for the signed manifest.
-- The trust policy and its version used to make the verification decision.
-
-The trust-bundle format, timestamp authority model, revocation model and signer identity model remain open design decisions. They MUST be specified before a production authenticated-provenance profile is declared complete.
+A public key supplied by an archive or envelope is not self-authenticating. It does not establish that the key belongs to a claimed person or organization. Conservative offline bootstrap and separate `valid`/`invalid`/`unknown` outcomes are documented in [`trust-evidence.md`](trust-evidence.md). The additive `RR001-TRUST-EVIDENCE-JSON-V1` reference profile checks a narrow authorization, revocation-status, and timestamp evidence set against independently supplied anchors; it does not provide a general identity, delegation, key lifecycle, or production trust system. RR-001 v1 has no monotonic generation or trusted checkpoint and therefore does not claim freshness; see [`freshness-policy.md`](freshness-policy.md). The separate checkpoint profile is only a comparison relative to an operator-pinned accepted head.
 
 ## 6. ML-KEM is conditional, not part of signing
 
@@ -95,24 +80,20 @@ The signature profile must not claim a stronger end-to-end security level than t
 
 ## 8. Implementation gates
 
-Before enabling production signatures, the project must:
+Before authenticated provenance or production crypto use, the project must:
 
-1. Freeze the signature-envelope and trust-bundle formats.
-2. Define key authorization, rotation, compromise, revocation and timestamp evidence.
-3. Select an ML-DSA-65 implementation and document its provenance, maintenance status, constant-time properties and applicable validation status.
-4. Test against official FIPS 204 known-answer and validation vectors.
-5. Enforce exact key and signature lengths, context length and algorithm identifiers.
-6. Define secure key generation, custody, backup, rotation and destruction.
-7. Define how historical verification survives algorithm deprecation and trust-service disappearance.
-8. Add an independent implementation and cross-language signature vectors.
-9. State clearly whether any cryptographic module is FIPS 140 validated; algorithm conformance alone is not module validation.
+1. Independently review the implemented offline evidence encodings and decision logic; define identity canonicalization, general delegation, anchor distribution/lifecycle, and operational verifier policy.
+2. Define and implement production key rotation, compromise handling, trusted-time and revocation authority lifecycle, rollback-resistant checkpoint storage, and robust fork/equivocation handling.
+3. Select and review the eventual ML-DSA-65 production provider; assess target-specific timing and memory behavior.
+4. Define secure key generation, entropy, custody, backup, rotation, and destruction.
+5. Commission an independent cryptographic implementation review.
+6. State clearly whether any cryptographic module is FIPS 140 validated; algorithm conformance alone is not module validation.
 
-Until these gates are met, RR-001 remains an integrity-and-recovery format with an unsigned manifest. No signature or PQC capability is claimed as implemented.
-
+Source-pinned NIST ACVP and C2SP Wycheproof ML-DSA-65 verification vectors are now exercised by Rust tests and independently cross-checked in CI with pinned PyCA/OpenSSL. This improves conformance evidence but does not close the production gates above. See `crypto-dependency-review.md`.
 
 ## 9. Current reference implementation boundary
 
-The repository now includes an allocation-free, `no_std` ML-DSA-65 verification path using RustCrypto `ml-dsa` version 0.1.3. It verifies the exact detached COSE `Signature1` structure defined in `spec/signature-envelope.md`, including the empty ML-DSA context parameter, exact protected-header bytes and RFC 9679 key thumbprint.
+The repository includes an allocation-free, `no_std` ML-DSA-65 verification path using RustCrypto `ml-dsa` version 0.1.3. It verifies the exact detached COSE `Signature1` structure defined in `signature-envelope.md`, including the empty ML-DSA context parameter, exact protected-header bytes and RFC 9679 key thumbprint. A separate raw-message verification entry point and thin offline CLI accept an explicit ML-DSA context for the versioned trust/checkpoint evidence messages; they do not change or relax the COSE profile.
 
 The upstream RustCrypto crate explicitly states that it has never been independently audited. Project Parity uses it as a reference implementation for protocol development and interoperability testing only. It is not approved as a production cryptographic provider. The repository does not claim FIPS 140 validation, independent cryptographic audit, hardware key custody or production signing capability.
 

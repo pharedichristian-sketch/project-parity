@@ -43,7 +43,7 @@ A bundle with any other length is invalid. The verifier reads the manifest first
 From the repository root:
 
 ```text
-cargo run --release --bin rr001-verify -- path/to/archive.rr001
+cargo run --locked --release --bin rr001-verify -- path/to/archive.rr001
 ```
 
 The command is offline and non-destructive. It never overwrites the source bundle. It verifies record structure, CRCs, data commitments, generated parity, parity commitments and both manifest roots. A successful result proves internal consistency relative to the supplied manifest. It does not by itself establish that the manifest came from an authorized signer; use the detached signature and preserved trust evidence for that decision.
